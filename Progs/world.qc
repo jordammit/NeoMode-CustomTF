@@ -12,6 +12,7 @@ void() ResetVoteEnt;
 void() PrecacheRuneModels;
 void() ReteamTimer;
 void() RTD_Init;  // STAL: RTD entity mode init; see rtd.qc
+void() VWEP_Precache; // STLA: visible weapons; see vwep.qc
 //==============//
 
 void() InitBodyQue;
@@ -357,6 +358,8 @@ void() worldspawn =
 	precache_model ("progs/gib1.mdl");
 	precache_model ("progs/gib2.mdl");
 	precache_model ("progs/gib3.mdl");
+
+	VWEP_Precache();	// visible weapons, if the server supports ZQ_VWEP
 
 	precache_model ("progs/s_bubble.spr");	// drowning bubbles
 	precache_model ("progs/s_explod.spr");	// sprite explosion
