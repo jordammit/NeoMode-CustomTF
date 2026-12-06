@@ -657,6 +657,14 @@ static qbool SV_MVDWritePacketsEx (int num)
 			if (cl->weaponframe != last_cl->weaponframe)
 				flags |= DF_WEAPONFRAME;
 
+			// MVD playerinfo has no vwep field, so send changes as a comment
+			// line. Stock clients run it as a no-op; ours applies it.
+			if (cl->vw_index != last_cl->vw_index)
+			{
+				MSG_WriteByte (&msg, svc_stufftext);
+				MSG_WriteString (&msg, va("//vwi %i %i\n", i, cl->vw_index));
+			}
+
 			MSG_WriteByte (&msg, svc_playerinfo);
 			MSG_WriteByte (&msg, i);
 			MSG_WriteShort (&msg, flags);
@@ -1077,6 +1085,7 @@ void MVD_PlayerReset(int player)
 	}
 
 	memset(&(demo.clients[player]), 0, sizeof(demo.clients[0]));
+	demo.clients[player].vw_index = -1;	// force a "//vwi" so playback drops the old occupant's vwep
 }
 
 qbool SV_MVD_Record (mvddest_t *dest, qbool mapchange)
@@ -1228,6 +1237,17 @@ void SV_MVD_SendInitialGamestate(mvddest_t *dest)
 	// send server info string
 	MSG_WriteByte (&buf, svc_stufftext);
 	MSG_WriteString (&buf, va("fullserverinfo \"%s\"\n", svs.info) );
+
+	// the mod's vwep list, same as live clients get before the modellist
+	{
+		char vwlist[1024];
+
+		if (SV_VWepListString(vwlist, sizeof(vwlist)))
+		{
+			MSG_WriteByte (&buf, svc_stufftext);
+			MSG_WriteString (&buf, vwlist);
+		}
+	}
 
 	// flush packet
 	SV_WriteRecordMVDMessage (&buf);
@@ -1470,6 +1490,13 @@ void SV_MVD_SendInitialGamestate(mvddest_t *dest)
 			angles[0] = 0;
 			angles[1] = ent->v.angles[1];
 			angles[2] = 0;
+		}
+
+		// current vwep, for streams/demos that start mid-game
+		if (sv.vw_model_name[0])
+		{
+			MSG_WriteByte (&buf, svc_stufftext);
+			MSG_WriteString (&buf, va("//vwi %i %i\n", i, SV_VWepIndex(ent)));
 		}
 
 		MSG_WriteByte (&buf, svc_playerinfo);

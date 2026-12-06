@@ -413,6 +413,7 @@ typedef struct
 	int				model;
 	int				effects;
 	int				flags;
+	int				vw_index;	// ZQ_VWEP slot, mirrored into MVDs as "//vwi"
 
 	qbool			fixangle;
 
@@ -926,6 +927,7 @@ void SV_UserInit (void);
 void SV_TogglePause (const char *msg, int bit);
 void ProcessUserInfoChange (client_t* sv_client, const char* key, const char* old_value);
 void SV_RotateCmd(client_t* cl, usercmd_t* cmd);
+qbool SV_VWepListString (char *out, size_t size);
 
 #ifdef FTE_PEXT2_VOICECHAT
 void SV_VoiceInitClient(client_t *client);
@@ -944,6 +946,7 @@ void SV_SendServerInfoChange (char *key, char *value);
 //
 void SV_WriteEntitiesToClient (client_t *client, sizebuf_t *msg, qbool recorder);
 void SV_SetVisibleEntitiesForBot (client_t* client);
+int SV_VWepIndex (edict_t *ent);
 
 //
 // sv_nchan.c

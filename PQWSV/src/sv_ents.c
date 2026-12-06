@@ -401,6 +401,22 @@ static int TranslateEffects (edict_t *ent)
 
 /*
 =============
+SV_VWepIndex
+
+The ZQ_VWEP slot the mod set on this player, or 0 if vweps are off.
+Live clients get this in the player's usercmd impulse.
+=============
+*/
+int SV_VWepIndex (edict_t *ent)
+{
+	if (!sv.vw_model_name[0] || !fofs_vw_index)
+		return 0;
+
+	return (int)EdictFieldFloat(ent, fofs_vw_index);
+}
+
+/*
+=============
 SV_MVD_WritePlayersToClient
 =============
 */
@@ -447,6 +463,7 @@ static void SV_MVD_WritePlayersToClient ( void )
 		dcl->skinnum     = ent->v.skin;
 		dcl->model       = ent->v.modelindex;
 		dcl->effects     = TranslateEffects(ent);
+		dcl->vw_index    = SV_VWepIndex(ent);
 		dcl->flags       = 0;
 
 		dcl->fixangle    = demo.fixangle[j];

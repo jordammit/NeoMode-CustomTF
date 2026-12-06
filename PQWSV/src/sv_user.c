@@ -478,6 +478,38 @@ static char *TrimModelName (const char *full)
 
 /*
 ==================
+SV_VWepListString
+
+Builds the "//vwep vwplayer w_axe ..." stufftext. Shared by the client
+modellist and by MVD recording. Returns false if vweps are off or it
+didn't fit.
+==================
+*/
+qbool SV_VWepListString (char *out, size_t size)
+{
+	char **s;
+	int i;
+
+	if (!sv.vw_model_name[0])
+		return false;
+
+	strlcpy(out, "//vwep ", size);
+	for (i = 0, s = sv.vw_model_name; i < MAX_VWEP_MODELS; s++, i++) {
+		if (!*s || !**s) {
+			break;
+		}
+		if (i > 0) {
+			strlcat(out, " ", size);
+		}
+		strlcat(out, TrimModelName(*s), size);
+	}
+	strlcat(out, "\n", size);
+
+	return out[strlen(out) - 1] == '\n';	// didn't overflow?
+}
+
+/*
+==================
 Cmd_Modellist_f
 ==================
 */
@@ -510,20 +542,9 @@ static void Cmd_Modellist_f (void)
 	}
 
 	if (n == 0 && (sv_client->extensions & Z_EXT_VWEP) && sv.vw_model_name[0]) {
-		int i;
-		char ss[1024] = "//vwep ";
+		char ss[1024];
 		// send VWep precaches
-		for (i = 0, s = sv.vw_model_name; i < MAX_VWEP_MODELS; s++, i++) {
-			if (!*s || !**s) {
-				break;
-			}
-			if (i > 0) {
-				strlcat(ss, " ", sizeof(ss));
-			}
-			strlcat(ss, TrimModelName(*s), sizeof(ss));
-		}
-		strlcat(ss, "\n", sizeof(ss));
-		if (ss[strlen(ss) - 1] == '\n') {       // didn't overflow?
+		if (SV_VWepListString(ss, sizeof(ss))) {
 			ClientReliableWrite_Begin (sv_client, svc_stufftext, 2 + strlen(ss));
 			ClientReliableWrite_String (sv_client, ss);
 		}
@@ -1665,9 +1686,9 @@ static void Cmd_Download_f(void)
 	// OfN 2020 - Add DLIN as team for downloader - no!-> TOCHECK FIXES FTE CHUNKS DOWNLOAD TO PLACE THIS BEFORE THE ABOVE?
 	if (sv_client->state < cs_spawned) // Only if not spawned
 	{
-		if (strcmp(Info_Get(&sv_client->_userinfoshort_ctx_, "team"), "äìéî") != 0) // Only if it isn't already set
+		if (strcmp(Info_Get(&sv_client->_userinfoshort_ctx_, "team"), "ï¿½ï¿½ï¿½ï¿½") != 0) // Only if it isn't already set
 		{
-			Info_Set(&sv_client->_userinfoshort_ctx_, "team", "äìéî");
+			Info_Set(&sv_client->_userinfoshort_ctx_, "team", "ï¿½ï¿½ï¿½ï¿½");
 			// Broadcast to other clients? see SV_SetInfo_f below in this same file
 			// process any changed values
 			///SV_ExtractFromUserinfo(sv_client);
@@ -1966,17 +1987,17 @@ static void SV_Say (qbool team)
 		strlcpy(text, va("[SPEC] %s: %s", sv_client->name, text), sizeof(text));
 	else if (team)
 	{
-		// OfN - /me support " %s"
+		// OfN - /me support "ï¿½ï¿½ %s"
 		if (is_me)
-			strlcpy(text, va(" (%s) %s", sv_client->name, text), sizeof(text));
+			strlcpy(text, va("ï¿½ï¿½ (%s) %s", sv_client->name, text), sizeof(text));
 		else // Original code follows
 			strlcpy(text, va("(%s): %s", sv_client->name, text), sizeof(text));
 	}
 	else
 	{
-		// OfN - /me support " %s"
+		// OfN - /me support "ï¿½ï¿½ %s"
 		if (is_me)
-			strlcpy(text, va(" %s %s", sv_client->name, text), sizeof(text));
+			strlcpy(text, va("ï¿½ï¿½ %s %s", sv_client->name, text), sizeof(text));
 		else // Original code follows
 			strlcpy(text, va("%s: %s", sv_client->name, text), sizeof(text));
 	}
