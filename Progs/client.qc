@@ -18,6 +18,8 @@ void (vector org) spawn_tfog;
 void (vector org, entity death_owner) spawn_tdeath;
 float modelindex_eyes, modelindex_player, modelindex_null;
 void() VWEP_Update;
+void() Indicator_Update; //STAL: Friend/foe
+void(entity p) Indicator_Remove; //STAL: Friend/foe
 float(float v) anglemod;
 
 //void () SetUpChrisRound;//-
@@ -333,7 +335,7 @@ void () PrematchBegin =
 {
 	if (prematch)
 	{
-		bprint(#PRINT_HIGH,"≈ì The game has now started! ≈ì\n");
+		bprint(#PRINT_HIGH,"ú The game has now started! ú\n");
 		other = find(world, classname, "player");
 		while (other != world)
 		{
@@ -1314,13 +1316,13 @@ float() DoExtraCycle =
 			bprint(#PRINT_HIGH,"Map ");
 			nfmap = infokey(world, "nmap");
 			bprint(#PRINT_HIGH, nfmap);
-			bprint(#PRINT_HIGH," skipped ¬≠ minimum players ");
+			bprint(#PRINT_HIGH," skipped ≠ minimum players ");
 			temp = ftos(minplayers);
 			bprint(#PRINT_HIGH, temp);
-			bprint(#PRINT_HIGH," ¬®currently ");
+			bprint(#PRINT_HIGH," ®currently ");
 			temp = ftos(currentpl);
 			bprint(#PRINT_HIGH, temp);
-			bprint(#PRINT_HIGH,"¬©\n");
+			bprint(#PRINT_HIGH,"©\n");
 			itsok = #FALSE;
 		}
 		else 
@@ -1330,13 +1332,13 @@ float() DoExtraCycle =
 				bprint(#PRINT_HIGH,"Map ");
 				nfmap = infokey(world, "nmap");
 				bprint(#PRINT_HIGH, nfmap);
-				bprint(#PRINT_HIGH," skipped ¬≠ maximum players ");
+				bprint(#PRINT_HIGH," skipped ≠ maximum players ");
 				temp = ftos(maxplayers);
 				bprint(#PRINT_HIGH,temp);
-				bprint(#PRINT_HIGH," ¬®currently ");
+				bprint(#PRINT_HIGH," ®currently ");
 				temp = ftos(currentpl);
 				bprint(#PRINT_HIGH,temp);
-				bprint(#PRINT_HIGH,"¬©\n");
+				bprint(#PRINT_HIGH,"©\n");
 				itsok = #FALSE;
 			}		  
 		}
@@ -1854,7 +1856,7 @@ void() ClientKill =
 	if (neo) if (self == neoLives)
 	{
 		Neo_removeNeo(self);
-		bprint(#PRINT_HIGH, "\n √é√•√Ø √ç√Ø√§√• \n");
+		bprint(#PRINT_HIGH, "\n ŒÂÔ ÕÔ‰Â \n");
 		bprint(#PRINT_HIGH, "Neo ("); bprint(#PRINT_HIGH, self.netname); 
 		bprint(#PRINT_HIGH, ") desired to return to a state of ignorance/bliss.\n");
 		bprint(#PRINT_HIGH, "Kill someone to become Neo!\n");
@@ -1881,7 +1883,7 @@ void() ClientKill =
 	//WK If building class, remove flag and start over
 	if (self.playerclass == #PC_CUSTOM && (self.done_custom & #CUSTOM_BUILDING))
 	{
-		sprint(self, #PRINT_HIGH,"You can type ¬¢custom¬¢ again to start over!\n");
+		sprint(self, #PRINT_HIGH,"You can type ¢custom¢ again to start over!\n");
 		return;
 		//WK self.done_custom = #CUSTOM_ON_SPAWN | #CUSTOM_FINISHED;
 	}
@@ -1941,7 +1943,7 @@ void() ClientKill =
 	//WK If building class, remove flag and start over
 	if (self.playerclass == #PC_CUSTOM && (self.done_custom & #CUSTOM_BUILDING))
 	{
-		sprint(self, #PRINT_HIGH,"You can type ¬¢custom¬¢ again to start over!\n");
+		sprint(self, #PRINT_HIGH,"You can type ¢custom¢ again to start over!\n");
 		self.done_custom = #CUSTOM_ON_SPAWN | #CUSTOM_FINISHED;
 		return; //ch
 	}
@@ -3267,9 +3269,9 @@ void() PlayerPreThink =
 		if (self.duration < time)
 		{
 			if (self.#cprint_fx & 1)
-				CenterPrint(self,"¬ù≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈∏\n√É√•√°√≥√•√¶√©√≤√• √Å√∞√∞√¨√©√•√≥\n¬ù≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈∏");
+				CenterPrint(self,"ùûûûûûûûûûûûûûûûûûü\n√Â·ÛÂÊÈÚÂ ¡ÏÈÂÛ\nùûûûûûûûûûûûûûûûûûü");
 			else
-				CenterPrint(self,"¬ù≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈∏\nCeasefire Applies\n¬ù≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈æ≈∏");
+				CenterPrint(self,"ùûûûûûûûûûûûûûûûûûü\nCeasefire Applies\nùûûûûûûûûûûûûûûûûûü");
 			self.duration = time + #CEASEFIRE_CPRINT_RATE;
 				self.#cprint_fx = self.#cprint_fx + 1;
 		}
@@ -3887,14 +3889,14 @@ void() PlayerPostThink =
 			else
 			{
 				if (self.dont_do_triggerwork == 1)
-					//stuffcmd(self,"team \"√´√©√£√´\"\n");
-					setinfo(self, "team", "√´√©√£√´");  // PZ
+					//stuffcmd(self,"team \"ÎÈ„Î\"\n");
+					setinfo(self, "team", "ÎÈ„Î");  // PZ
 				else if (self.dont_do_triggerwork == 2)
-					//stuffcmd(self,"team \"√¢√°√Æ\"\n");
-					setinfo(self, "team", "√¢√°√Æ");   // PZ
+					//stuffcmd(self,"team \"‚·Ó\"\n");
+					setinfo(self, "team", "‚·Ó");   // PZ
 				else
-					//stuffcmd(self,"team \"√≥√•√≤√≠\"\n");
-					setinfo(self, "team", "√≥√•√≤√≠");  // PZ
+					//stuffcmd(self,"team \"ÛÂÚÌ\"\n");
+					setinfo(self, "team", "ÛÂÚÌ");  // PZ
 				
 				self.option2 = #TRUE;
 			}		   
@@ -3908,6 +3910,7 @@ void() PlayerPostThink =
 	// Before the dead/intermission early-outs, so gibbing or going
 	// invisible drops the vwep right away.
 	VWEP_Update();
+	Indicator_Update();	// STAL: friend/foe triangle follows the player
 
 	if (self.view_ofs == '0 0 0')
 		return; 	// intermission or finale
@@ -4130,6 +4133,8 @@ void() ClientDisconnect =
 		return;
 #endif
 
+	Indicator_Remove(self);	// STAL: friend/enemy triangle
+
     // STAL BACKPORT: clean up any orphaned career entity
     local entity career_te;
     career_te = FindMy(self, "career");
@@ -4141,7 +4146,7 @@ void() ClientDisconnect =
 	if (neo) if (self == neoLives)
 	{
 		Neo_removeNeo(self);
-		bprint(#PRINT_HIGH, "\n √é√•√Ø √ç√Ø√§√• \n");
+		bprint(#PRINT_HIGH, "\n ŒÂÔ ÕÔ‰Â \n");
 		bprint(#PRINT_HIGH, "Neo ("); bprint(#PRINT_HIGH, self.netname); 
 		bprint(#PRINT_HIGH, ") unplugged.\n");
 		bprint(#PRINT_HIGH, "Kill someone to become Neo!\n");
@@ -4283,7 +4288,7 @@ void() PlayerQuit =
 		bprint(#PRINT_HIGH, self.netname);
 		bprint(#PRINT_HIGH, " escapes the sermon but not his banning\n");
 
-		sprint(self,#PRINT_HIGH,"\nYou have been √Ç√Å√é√é√Ö√Ñ from the server!\n");
+		sprint(self,#PRINT_HIGH,"\nYou have been ¬¡ŒŒ≈ƒ from the server!\n");
 		
 		foo = infokey(self,"ip");
 		localcmd("addip ");
@@ -4311,7 +4316,7 @@ void() PlayerQuit =
 		{
 			if (current_voteent.g_a == #PUNISH_BAN)
 			{
-				bprint(#PRINT_HIGH,"Voting¬ç ");
+				bprint(#PRINT_HIGH,"Votingç ");
 				bprint(#PRINT_HIGH,self.netname);
 				bprint(#PRINT_HIGH," leaves the server but votes to ban him may continue..\n"); // only IP in fact, but better to not inform every1 about it, dont ya think?
 								
@@ -4326,7 +4331,7 @@ void() PlayerQuit =
 			}
 			else if (current_voteent.g_a == #PUNISH_MUTE || current_voteent.g_a == #PUNISH_CUFF)
 			{
-				bprint(#PRINT_HIGH,"Voting¬ç ");
+				bprint(#PRINT_HIGH,"Votingç ");
 				bprint(#PRINT_HIGH,self.netname);
 				bprint(#PRINT_HIGH," leaves the server, but keeping client data\n"); // only IP in fact, but better to not inform every1 about it, dont ya think?
 								
@@ -4337,7 +4342,7 @@ void() PlayerQuit =
 			}
 			else // anything else should fail (kick and curse)
 			{
-				bprint(#PRINT_HIGH,"Voting¬ç Punishment failed. User ");
+				bprint(#PRINT_HIGH,"Votingç Punishment failed. User ");
 				bprint(#PRINT_HIGH,self.netname);
 				bprint(#PRINT_HIGH," has left the server\n");
 

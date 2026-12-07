@@ -44,6 +44,7 @@ int fofs_trackent;
 int fofs_visibility;
 int fofs_hide_players;
 int fofs_teleported;
+int fofs_customize;
 
 /*
 ================
@@ -369,6 +370,15 @@ void SV_SpawnServer(char *mapname, qbool devmap, char* entityfile, qbool loading
 	fofs_visibility = ED_FindFieldOffset ("visclients");
 	fofs_hide_players = ED_FindFieldOffset ("hideplayers");
 	fofs_teleported = ED_FindFieldOffset ("teleported");
+
+	// STAL: DP_SV_CUSTOMIZEENTITYFORCLIENT calls QC bytecode directly, so
+	// it's only for .dat progs, not QVM mods.
+#ifdef USE_PR2
+	if (sv_vm)
+		fofs_customize = 0;
+	else
+#endif
+		fofs_customize = ED_FindFieldOffset ("customizeentityforclient");
 
 #ifdef MVD_PEXT1_HIGHLAGTELEPORT
 	if (fofs_teleported) {

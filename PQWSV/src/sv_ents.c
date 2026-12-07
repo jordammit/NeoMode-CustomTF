@@ -782,6 +782,52 @@ qbool SV_EntityVisibleToClient (client_t* client, int e, byte* pvs)
 
 /*
 =============
+SV_CustomizeEntityForClient - STAL
+
+DP_SV_CUSTOMIZEENTITYFORCLIENT. If the entity has a
+.customizeentityforclient function, call it with self = the
+entity and other = the viewer. A false return keeps the entity
+off this client's packet. The function may also change fields
+(frame, skin, ...) for this viewer only: the entity state is read
+after the call.
+
+A spectator tracking a player views as that player. Demos have no
+single viewer, so they get other = world and the mod decides.
+=============
+*/
+static qbool SV_CustomizeEntityForClient (client_t *client, edict_t *ent, qbool recorder)
+{
+	func_t f;
+	edict_t *viewer;
+	int oself, oother;
+	qbool send;
+
+	f = ((eval_t *)((byte *)&ent->v + fofs_customize))->function;
+	if (!f)
+		return true;
+
+	if (recorder)
+		viewer = sv.edicts;
+	else if (client->spectator && client->spec_track > 0 && client->spec_track <= MAX_CLIENTS
+			&& svs.clients[client->spec_track - 1].state == cs_spawned)
+		viewer = svs.clients[client->spec_track - 1].edict;
+	else
+		viewer = client->edict;
+
+	oself = pr_global_struct->self;
+	oother = pr_global_struct->other;
+	pr_global_struct->self = EDICT_TO_PROG(ent);
+	pr_global_struct->other = EDICT_TO_PROG(viewer);
+	PR_ExecuteProgram (f);
+	send = (G_FLOAT(OFS_RETURN) != 0);
+	pr_global_struct->self = oself;
+	pr_global_struct->other = oother;
+
+	return send;
+}
+
+/*
+=============
 SV_WriteEntitiesToClient
 
 Encodes the current state of the world as
@@ -906,6 +952,11 @@ void SV_WriteEntitiesToClient (client_t *client, sizebuf_t *msg, qbool recorder)
 			}
 
 			if (e == hideent) {
+				continue;
+			}
+
+			// STAL: per-viewer hide/restyle (friend/foe indicators)
+			if (fofs_customize && !SV_CustomizeEntityForClient (client, ent, recorder)) {
 				continue;
 			}
 
