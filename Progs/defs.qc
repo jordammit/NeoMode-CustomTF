@@ -2857,3 +2857,8 @@ void(entity client, float ammount) BackFlash;
 
 #define VOTESLEEP_RATECHECK   5 // Rate in seconds of the think for sleeping votes
 #define VOTESLEEP_DURATION	 10 // Maximum minutes for a vote to be sleeping before getting discarded
+
+// prozac backports (bug fixes), code by OfN - backport by STAL
+float() CheckForPlatMove;
+float(entity e1, entity e2) EntsTouching3;
+float(void(entity intersectent) CallbackFunc) CheckIfSelfInNonValid;

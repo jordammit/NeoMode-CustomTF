@@ -47,6 +47,11 @@ void() TeamFortress_DetonatePipebombs =
 // Pipebomb touch function
 void() PipebombTouch =
 {
+	// prozac 2986dbe - Disallow repeating bounce sounds in plats and so
+	if (CheckForPlatMove())
+		return;
+	// End prozac 2986dbe
+
 	sound (self, #CHAN_WEAPON, "weapons/bounce.wav", 1, #ATTN_NORM);	// bounce sound
 	if (self.velocity == '0 0 0')
 		self.avelocity = '0 0 0';
@@ -57,6 +62,11 @@ void() PipebombTouch =
 // Mirv Grenade heavily influenced by the Firewall Grenade by Steve Bond (wedge@nuc.net)
 void() MirvGrenadeTouch =
 {
+	// prozac 2986dbe - Disallow repeating bounce sounds in plats and so
+	if (CheckForPlatMove())
+		return;
+	// End prozac 2986dbe
+
 	// If the Mirv Grenade hits a player, it just bounces off
 	sound (self, #CHAN_WEAPON, "weapons/bounce.wav", 1, #ATTN_NORM);
 	if (self.velocity == '0 0 0')
@@ -445,12 +455,13 @@ void() TeamFortress_DetpackExplode =
 	if (self.weaponmode == 1)		  // Detpack was being disarmed
 	{	
 #ifdef QUAKE_WORLD
+		self.enemy.tfstate = self.enemy.tfstate - (self.enemy.tfstate & #TFSTATE_CANT_MOVE); // prozac 51489ab - missing
 		TeamFortress_SetSpeed(self.enemy);
 #else
 		self.enemy.pausetime = time;		
 #endif
 
-		dremove(self.oldenemy); 	 // CountDown
+		//dremove(self.oldenemy); 	 // CountDown - prozac May 2022: removed, the countdown removes itself and this removed it twice
 		dremove(self.observer_list); // Disarm timer
 	}
 
@@ -535,7 +546,8 @@ void() TeamFortress_DetpackDisarm =
 #endif
 	//}
 
-	dremove(self.enemy.oldenemy);	// remove count down
+	if (self.enemy.oldenemy != world) // prozac 51489ab
+		dremove(self.enemy.oldenemy);	// remove count down
 	dremove(self.enemy);			// remove detpack
 	dremove(self);					// remove this timer
 };

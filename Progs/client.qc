@@ -2339,9 +2339,12 @@ void(float full_clean) CleanUpEverything =
 					te.enemy.pausetime = time;		
 			#endif
 
-					dremove(te.oldenemy);	 // CountDown
+					//dremove(te.oldenemy);	 // CountDown - prozac 51489ab: moved below
 					dremove(te.observer_list); //	Disarm timer
 				}
+
+				if (te.oldenemy != world) // prozac 51489ab: moved from above
+					dremove(te.oldenemy);
 
 				dremove(te);
 				te = world;
@@ -2697,7 +2700,7 @@ void() PutClientInServer =
     //disabled in custom menu for custom playerclasses)
 	if ((self.playerclass >= #PC_SCOUT && self.playerclass <= #PC_RANDOM && !neo) ||
 	self.tf_items & #NIT_RESPAWN_GUARD) {
-		self.items = self.items + #IT_INVULNERABILITY;
+		self.items = self.items | #IT_INVULNERABILITY; // prozac 48cddff: was + not |
 		self.invincible_time = 1;
 		self.invincible_finished = time + #RESPAWN_GUARD_TIME;
 		if (self.custom_speed > 300)

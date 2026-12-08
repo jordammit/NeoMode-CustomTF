@@ -3861,3 +3861,101 @@ float(entity thing) IsSummon =
 	
 	return #FALSE;
 };
+
+// STAL: Backport of bugfixes from modern Prozac. Code by OfteN.
+//============================================================================================================================================
+// prozac 2986dbe / 0920f7c - Used to fix repeating platform/elevator grenade sounds - Returns TRUE if self is ontop of an entity,
+// OR if entity hasn't moved since last bounce (ancient ramp bounce sound bug)
+
+float() CheckForPlatMove =
+{
+	if (self.groundentity != world)
+		return #TRUE;
+	else
+	{
+		if (self.origin == self.pos1)
+		{
+			self.avelocity = '0 0 0';
+			return #TRUE;
+		}
+		else
+			self.pos1 = self.origin;
+
+		return #FALSE;
+	}
+};
+
+//============================================================================================================================================
+// prozac 4c372ff - Returns TRUE if both entities' bounding boxes overlap by more than 2 units on every axis
+
+float(entity e1, entity e2) EntsTouching3 =
+{
+    if (e1.absmin_x + 2 > e2.absmax_x)
+        return #FALSE;
+    if (e1.absmin_y + 2 > e2.absmax_y)
+        return #FALSE;
+    if (e1.absmin_z + 2 > e2.absmax_z)
+        return #FALSE;
+
+    if (e1.absmax_x - 2 < e2.absmin_x)
+        return #FALSE;
+    if (e1.absmax_y - 2 < e2.absmin_y)
+        return #FALSE;
+    if (e1.absmax_z - 2 < e2.absmin_z)
+        return #FALSE;
+
+    return #TRUE;
+};
+
+//============================================================================================================================================
+// prozac 4c372ff - Checks if self intersects a live player, a machine or a live monster. Calls CallbackFunc with it and returns TRUE if so
+
+float(void(entity intersectent) CallbackFunc) CheckIfSelfInNonValid =
+{
+	local entity ent;
+	ent = world;
+
+	ent = find(world,classname,"player");
+	
+	while (ent != world)
+	{
+		if (ent.health > 0)
+		if (!(ent.done_custom & #CUSTOM_BUILDING)) // skip ppl customizing
+		if (ent.playerclass != #PC_UNDEFINED) // skip observers
+		if (EntsTouching3(ent,self))
+		{
+			CallbackFunc(ent);
+			return #TRUE;
+		}
+	
+		ent = find(ent,classname,"player");
+	}
+
+	ent = findradius(self.origin, 200);
+
+	while (ent != world)
+	{
+		if (ent != self)
+		if (ent.flags & #FL_MACHINE)
+		{
+			if (EntsTouching3(ent,self))
+			{
+				CallbackFunc(ent);
+				return #TRUE;
+			}
+		}
+		else if (ent.flags & #FL_MONSTER)
+		{
+			if (ent.health > 0)
+			if (EntsTouching3(ent,self))
+			{
+				CallbackFunc(ent);
+				return #TRUE;
+			}
+		}
+
+		ent = ent.chain;
+	}
+
+	return #FALSE;
+};

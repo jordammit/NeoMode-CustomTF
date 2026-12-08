@@ -133,6 +133,11 @@ void() BioGrenadeTouch =
 	if (other == self.owner)
 		return; 	// don't explode on owner
 
+	// prozac 2986dbe - Disallow repeating bounce sounds in plats and so
+	if (CheckForPlatMove())
+		return;
+	// End prozac 2986dbe
+
 	// Thrown grenades don't detonate when hitting an enemy
 	sound (self, #CHAN_WEAPON, "weapons/bounce.wav", 1, #ATTN_NORM);	// bounce sound 
 };

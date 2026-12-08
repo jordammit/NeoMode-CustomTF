@@ -661,6 +661,15 @@ void() JudokaRearm =
 		//TODO: Is this really a Fix for diving?
 		//Should we even do this? Might cause firing skip. Evaluate
 		self.enemy.weaponframe = 0;
+
+		// prozac 3b88514 - Fix invisible weapon back once and for all
+		oself = self;
+		self = self.owner;
+		self.weaponframe = 0;
+		self.current_weapon = W_BestWeapon();
+		W_SetCurrentAmmo();
+		self = oself;
+		// End prozac 3b88514
 	}
 
 	self.think = SUB_Remove;

@@ -31,6 +31,11 @@ void(entity ent) MuzzleFlash;
 // Touch Function for Flash Grenade
 void() FlashGrenadeTouch =
 {
+	// prozac 2986dbe - Disallow repeating bounce sounds in plats and so
+	if (CheckForPlatMove())
+		return;
+	// End prozac 2986dbe
+
 	// If the Flash Grenade hits a player, it just bounces off
 	sound (self, #CHAN_WEAPON, "weapons/bounce.wav", 1, #ATTN_NORM);
 	if (self.velocity == '0 0 0')
@@ -175,6 +180,11 @@ void() FlashGrenadeExplode =
 // Touch Function for Psionic Grenade
 void() PsionicGrenadeTouch =
 {
+	// prozac 2986dbe - Disallow repeating bounce sounds in plats and so
+	if (CheckForPlatMove())
+		return;
+	// End prozac 2986dbe
+
 	// If the psionic Grenade hits a player, it just bounces off
 	sound (self, #CHAN_WEAPON, "weapons/bounce.wav", 1, #ATTN_NORM);
 	if (self.velocity == '0 0 0')
@@ -374,6 +384,11 @@ void() PsionicGrenadeExplode =
 void() ConcussionGrenadeTouch =
 {
 	// concussion grenades bounce off other players now
+
+	// prozac 2986dbe - Disallow repeating bounce sounds in plats and so
+	if (CheckForPlatMove())
+		return;
+	// End prozac 2986dbe
 
 	sound (self, #CHAN_WEAPON, "weapons/bounce.wav", 1, #ATTN_NORM);	// bounce sound
 	if (self.velocity == '0 0 0')

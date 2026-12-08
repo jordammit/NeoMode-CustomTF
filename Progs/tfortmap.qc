@@ -1003,7 +1003,7 @@ void(entity Goal, entity Player, entity AP, float addb) Apply_Results =
 				if (Goal.invincible_finished < 0)
 				{
 					// KK allow goal to strip invinc cheats
-					Player.items = Player.items + #IT_INVULNERABILITY;
+					Player.items = Player.items - (Player.items & #IT_INVULNERABILITY); // prozac 2a52f1f: was + #IT_INVULNERABILITY, strip it
 					Player.invincible_time = 0;
 					Player.invincible_finished = 0;
 				}	

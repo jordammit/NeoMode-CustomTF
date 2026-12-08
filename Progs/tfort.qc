@@ -353,7 +353,7 @@ void() TeamFortress_ChangeClass =
     //STAL 26/05/06: No RG for stock classes when Neo Mode is enabled (already 
     //disabled in custom menu for custom playerclasses)
 	if (self.playerclass >= #PC_SCOUT && self.playerclass <= #PC_RANDOM && !neo) {
-		self.items = self.items + #IT_INVULNERABILITY;
+		self.items = self.items | #IT_INVULNERABILITY; // prozac 48cddff: was + not |
 		self.invincible_time = 1;
 		self.invincible_finished = time + #RESPAWN_GUARD_TIME;
 	}
@@ -2173,7 +2173,7 @@ void() TeamFortress_SetEquipment =
 	if (self.classname != "player")
 		return;
 
-	kept_items = self.tf_items & (#IT_KEY1 | #IT_KEY2);
+	kept_items = self.items & (#IT_KEY1 | #IT_KEY2); // prozac 48cddff: was self.tf_items
 	
 	if (self.playerclass != #PC_CUSTOM) { //WK -----v
 		self.items = 0;
@@ -3887,6 +3887,11 @@ void() NormalGrenadeTouch =
 		return; 	// don't explode on owner
 
 	// Thrown grenades don't detonate when hitting an enemy
+
+	// prozac 2986dbe - Disallow repeating bounce sounds in plats and so
+	if (CheckForPlatMove())
+		return;
+	// End prozac 2986dbe
 
 	sound (self, #CHAN_WEAPON, "weapons/bounce.wav", 1, #ATTN_NORM);	// bounce sound
 	if (self.velocity == '0 0 0')

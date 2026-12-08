@@ -1215,7 +1215,7 @@ void() DropFromCustomClassGen =
 
 	//Make them invincible if they bought respawn protection
 	if (self.tf_items & #NIT_RESPAWN_GUARD) {
-		self.items = self.items + #IT_INVULNERABILITY;
+		self.items = self.items | #IT_INVULNERABILITY; // prozac 48cddff: was + not |
 		self.invincible_time = 1;
 		self.invincible_finished = time + #RESPAWN_GUARD_TIME;
 		if (self.custom_speed > 300)
@@ -1894,6 +1894,11 @@ void() FragGrenadeTouch =
 
 	// Thrown grenades don't detonate when hitting an enemy
 
+	// prozac 2986dbe - Disallow repeating bounce sounds in plats and so
+	if (CheckForPlatMove())
+		return;
+	// End prozac 2986dbe
+
 	sound (self, #CHAN_WEAPON, "weapons/bounce.wav", 1, #ATTN_NORM);	// bounce sound
 	if (self.velocity == '0 0 0')
 		self.avelocity = '0 0 0';
@@ -1979,6 +1984,11 @@ void() KracGrenadeTouch =
 	//WK Have it detonate on impact
 	if (other == self.owner)
 		return; 	// don't explode on owner
+
+	// prozac 2986dbe - Disallow repeating bounce sounds in plats and so
+	if (CheckForPlatMove())
+		return;
+	// End prozac 2986dbe
 
 	sound (self, #CHAN_WEAPON, "weapons/bounce.wav", 1, #ATTN_NORM);	// bounce sound
 	
@@ -2085,11 +2095,13 @@ void() KracGrenadeExplode =
 				te.enemy.pausetime = time;		
 		#endif
 
-				dremove(te.oldenemy);	 // CountDown
+				if (te.oldenemy != world) // prozac 51489ab
+					dremove(te.oldenemy);	 // CountDown
 				dremove(te.observer_list); //	Disarm timer
 			}
 			else { //Not being disarmed
-				dremove(te.oldenemy);	 // CountDown
+				if (te.oldenemy != world) // prozac 51489ab
+					dremove(te.oldenemy);	 // CountDown
 			}
 			te.think = BecomeExplosion;
 			te.nextthink = time + 0.1;

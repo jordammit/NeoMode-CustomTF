@@ -29,6 +29,8 @@ void(entity gun) Engineer_UseSentryGun;
 void(entity cam) Engineer_UseCamera;
 void() CheckDistance;
 float(entity obj, entity builder) CheckArea;
+void() BuildingMeanwhile; // prozac 4c372ff
+void(entity intersectent) BuildingInNonValid; // prozac 4c372ff
 //WK
 void() Sentry_Touch;
 float(float myteam) HasFlag;
@@ -209,6 +211,11 @@ void() EMPExplode =
 // Touch Function for EMP Grenade
 void() EMPGrenadeTouch =
 {
+	// prozac 2986dbe - Disallow repeating bounce sounds in plats and so
+	if (CheckForPlatMove())
+		return;
+	// End prozac 2986dbe
+
 	// If the EMP Grenade hits a player, it just bounces off
 	sound (self, #CHAN_WEAPON, "weapons/bounce.wav", 1, #ATTN_NORM);
 	if (self.velocity == '0 0 0')
@@ -261,7 +268,10 @@ void() EMPGrenadeExplode =
 		{
 			//te.solid = #SOLID_NOT;
 			te.nextthink = time + 225 * random() + 30; //WK Scramble the detpack's timer. :)
-			dremove(te.oldenemy); // Countdown ent
+			if (te.oldenemy != world) // prozac 51489ab
+				dremove(te.oldenemy); // Countdown ent
+
+			te.oldenemy = world; // prozac 51489ab
 
 			sprint(self.owner,#PRINT_HIGH,"Your EMP ",desc," damages the detpack circuits\n");
 			sprint(te.owner,#PRINT_HIGH,"Your detpack circuits have been damaged!\n");
@@ -779,8 +789,11 @@ void(float objtobuild, float devicenum) TeamFortress_Build =
 	newmis.owner = self;
 	newmis.classname = "timer";
 	newmis.netname = "build_timer";
-	newmis.nextthink = btime;
-	newmis.think = TeamFortress_FinishedBuilding;
+	newmis.ltime = btime; // prozac 4c372ff
+	newmis.nextthink = time + 0.1; // prozac 4c372ff
+	//newmis.nextthink = btime; // prozac 4c372ff
+	//newmis.think = TeamFortress_FinishedBuilding; // prozac 4c372ff
+	newmis.think = BuildingMeanwhile; // prozac 4c372ff
 	newmis.colormap = self.colormap;
 	newmis.weapon = objtobuild;
 	newmis.angles_y = anglemod(self.angles_y + 180);
@@ -857,6 +870,79 @@ void() DispenserThink =
 	self.nextthink = time + 10;
 };
 
+//=========================================================================
+// prozac 4c372ff - While building, cancel if a player, machine or monster
+// is in the way, so the building doesn't finish on top of it
+
+void() BuildingMeanwhile =
+{
+	if (CheckIfSelfInNonValid(BuildingInNonValid))
+	{
+		if (self.owner.is_building != 1)
+		{
+			dremove(self); // prozac 51489ab - missing
+			return;
+		}
+
+		local entity oldself;
+
+		oldself = self;
+		self = self.owner;
+		oldself.owner = world;
+		oldself.real_owner = self;
+
+		self.is_building = 0;
+		self.tfstate = self.tfstate - (self.tfstate & #TFSTATE_CANT_MOVE);
+		self.current_weapon = self.weapon;
+		self.StatusRefreshTime = time + 0.1;
+
+		TeamFortress_SetSpeed(self);
+
+		if (self.ammo_cells < 0)
+		    self.ammo_cells = 0;
+
+		W_SetCurrentAmmo();
+
+		dremove(oldself);
+		return;
+	}
+
+	if (self.ltime <= time)
+		TeamFortress_FinishedBuilding();
+	else
+	{
+		self.nextthink = time + 0.1;
+	}
+};
+
+void(entity intersectent) BuildingInNonValid =
+{
+	if (self.owner.classname == "player")
+	{
+		if (intersectent.classname == "player")
+			sprint(self.owner,#PRINT_HIGH,"You cannot build ontop of players!\n");
+		else
+		{
+			if (intersectent.flags & #FL_MACHINE)
+			{
+				local string bname;
+
+				bname = GetBuildingName(intersectent);
+
+				sprint(self.owner,#PRINT_HIGH,"The device malfunctions touching a ",bname,"!\n");
+			}
+			else if (intersectent.flags & #FL_MONSTER)
+			{
+				local string mname;
+
+				mname = GetMonsterName(intersectent);
+
+				sprint(self.owner,#PRINT_HIGH,"You cannot build ontop of a ",mname,"!\n");
+			}
+		}
+	}
+};
+
 void() TeamFortress_FinishedBuilding =
 {
 	local entity oldself;
@@ -864,7 +950,10 @@ void() TeamFortress_FinishedBuilding =
 	//local vector source;
 
 	if (self.owner.is_building != 1)
+	{
+		dremove(self); // prozac 51489ab - missing
 		return;
+	}
 
 	oldself = self;
 	self = self.owner;
