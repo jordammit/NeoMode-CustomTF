@@ -8,6 +8,41 @@ All the functions for firing all the weapons, holds
 all new precache() functions, finding best weapons, 
 choosing next weapon, and all impulse commands.
 ======================================================*/
+
+//=====================================================================
+// ASSAULT CANNON OVERHEAT / NEO NERF -- tunables. - STAL
+//
+// Heat is measured in seconds of continuous fire. Everything below is
+// balance-facing; the logic that reads it lives in the AC OVERHEAT block
+// further down this file (search AC_HeatFrame).
+//=====================================================================
+#define AC_HEAT_RAMP_START      5    // s of continuous fire before the rate starts to sag
+#define AC_HEAT_LOCKOUT         8.5  // s of continuous fire that forces a spin-down
+#define AC_NEO_HEAT_OFFSET      1    // Neo hits both marks this many seconds sooner
+#define AC_HEAT_WARN_FRAC       0.75 // fraction of RAMP_START where the warning tier lights
+
+// Delay between shots, interpolated across the ramp. COOL is the stock
+// 0.1s cadence; HOT is the slowest the gun gets just before it locks out.
+#define AC_INTERVAL_COOL        0.1  // seconds between shots, cold barrel
+#define AC_INTERVAL_HOT         0.25 // seconds between shots at the lockout mark
+
+#define AC_COOL_RATE            1.5  // heat-seconds shed per real second once fire stops
+#define AC_COOL_DELAY           0.5  // grace after the last shot before heat starts draining
+#define AC_RESET_FRAC           0.35 // heat must fall to this fraction of LOCKOUT to fire again
+#define AC_HEAT_GAP_MAX         0.6  // a gap longer than this between shots starts a fresh burst
+
+// Neo only. Backward shove added per shot, in velocity units. Ground
+// friction eats roughly (friction * speed) per second, so the drift
+// settles near KNOCKBACK / (AC_INTERVAL_COOL * sv_friction) ups.
+#define AC_NEO_KNOCKBACK        15
+#define AC_NEO_AMMO_FACTOR      1.65 // Neo burns the ammo pool this much faster
+
+// Every value above is a DEFAULT -- each can be overridden live from the
+// server console with localinfo. See AC_RefreshConfig further down.
+#define AC_CFG_REFRESH          1    // seconds between localinfo re-reads
+#define AC_HEAT_MIN_BAND        0.5  // smallest gap the ramp is allowed to span
+//=====================================================================
+
 void() SniperSight_Update2; //CH for RL
 void() I_DID_CHEAT_ONE; //CH for speed.qc
 void() I_DID_CHEAT_TWO;
@@ -33,6 +68,17 @@ float() ReturnWeaponVelocity;
 vector() Grunty_LeadShot;
 void() superspike_touch;
 void() spike_touch;
+void() ShinigamiBullet_Touch;	// STAL: Shinigami ballistic round impact (head/leg/body zones)
+void() ShinigamiBullet_Think;	// STAL: Shinigami bullet drop + lifetime
+void() SA_ClearChargeMeter;		// FREE FISH: take down the Shinigami charge gauge
+void(float frac) SA_SetChargeMeter;	// FREE FISH: draw the Shinigami charge gauge
+float() TeamFortress_SniperChargeFrac;	// STAL: sniper rifle charge, 0..1
+float(entity p) AC_IsNeo;		// STAL: is p the live Neo?
+float() AC_CanDischarge;		// STAL: is the assault cannon able to actually fire?
+void() AC_RefreshConfig;		// STAL: re-read the assault cannon localinfo keys
+void() AC_HeatFrame;			// STAL: assault cannon heat cooldown + readout, every frame
+void() AC_ClearHeatMeter;		// STAL: take down the assault cannon heat gauge
+void() AC_HeatReset;			// STAL: cold barrel (respawn)
 void(float type, float loops) MakeRocket;
 
 // TeamFortress Impulse Commands
@@ -913,7 +959,7 @@ void(float inAuto) W_FireMedikit =
 					return;
 
 				//Melee armor stops infection 75% of the time
-				if (trace_ent.tf_items & #NIT_GEL && random() < 0.75)
+				if (trace_ent.tf_items & #NIT_GEL && !FavorBadRoll(trace_ent, self, 0.25)) // Favor adjusts it
 					return;
 
 				if (trace_ent.#runes & #RUNE_RESIS)
@@ -1728,6 +1774,306 @@ void(vector direction, float damage) FireSniperBullet =
 
 
 /*
+================================
+ShinigamiBullet_Think - STALLION
+
+Applies bullet drop to the Shinigami round. MOVETYPE_FLYMISSILE gets
+no engine gravity, so we integrate our own using real elapsed time
+(robust against think-timing jitter), and keep the model's nose
+pitched along the arc. Also handles max flight time.
+
+Drop rate is the 400 below (in ups^2, like sv_gravity). At 1900 ups
+muzzle velocity the round drops ~14 units at 500 distance, ~55 at
+1000, ~125 at 1500. Tune to taste; consider promoting the speed and
+gravity literals to defs.qc as #SHINIGAMI_SPEED / #SHINIGAMI_GRAVITY.
+================================
+*/
+void() ShinigamiBullet_Think =
+{
+	local float ft;
+
+	if (time > self.count)	// max flight time expired
+	{
+		dremove(self);
+		return;
+	}
+
+	ft = time - self.ltime;
+	self.ltime = time;
+
+	self.velocity_z = self.velocity_z - self.shinigami_grav * ft;
+	self.angles = vectoangles(self.velocity);	// nose follows the arc
+
+	self.nextthink = time + 0.05;
+};
+
+/*
+================================
+ShinigamiBullet_Touch - STALLION
+
+Impact handler for the Shinigami projectile. Reproduces the hitscan
+sniper rifle's hit-zone and armor-class handling:
+ - Leg shot (impact below player origin): 0.7x damage, 0.8x with
+   Crippler, HurtLegs slow stacking with OTR/Crippler, and damage is
+   dealt with dmgflags 0 / type 0 so Kevlar (AT_SAVESHOT) is ignored,
+   exactly like the hitscan rifle.
+ - Head shot (impact > 20 above origin): 1.5x damage, dealt as
+   TF_TD_SHOT (so Kevlar applies), screen flash, head_shot_vector set.
+ - Body / non-player targets: damage * sniper_factor dealt as
+   TF_TD_NOTTEAM | TF_TD_SHOT, matching what the hitscan path produced
+   through TraceAttack/ApplyMultiDamage.
+
+self.heat carries the damage from launch (charge and OTR already
+applied). self.dmg carries the OTR factor (1 = no OTR) so impact
+messages and the double screen flash still work.
+================================
+*/
+void() ShinigamiBullet_Touch =
+{
+	local float x, zdif, dam_mult, legdmgdone;
+	local vector f, g, h;
+	local string st;
+
+	if (other == self.owner)
+		return;
+
+	if (other.solid == #SOLID_TRIGGER)
+		return; // trigger field, do nothing
+
+	if (pointcontents(self.origin) == #CONTENT_SKY)
+	{
+		dremove(self);
+		return;
+	}
+
+	if (other.takedamage)
+	{
+		spawn_touchblood (18);
+		deathmsg = self.weapon;
+		dam_mult = 1;
+
+		if (other.classname == "player")
+		{
+			// Same body-position estimate the hitscan rifle uses:
+			// push the impact point (which sits on the bbox face)
+			// onward along the flight path by the horizontal distance
+			// to the player's center, then compare heights. Using
+			// self.velocity means the arc's downward pitch is
+			// accounted for automatically.
+			f = normalize(self.velocity);
+
+			g_x = self.origin_x;
+			g_y = self.origin_y;
+			g_z = 0;
+
+			h_x = other.origin_x;
+			h_y = other.origin_y;
+			h_z = 0;
+
+			x = vlen(g - h);
+
+			f = (f * x) + self.origin;
+			zdif = f_z - other.origin_z;
+
+			other.head_shot_vector = '0 0 0';
+			if (zdif < 0)
+			{
+				// leg shot
+				dam_mult = 0.7;
+
+				if (self.owner.cutf2_items & #CUTF2_CRIPPLER)
+					dam_mult = 0.8;
+
+				legdmgdone = 1;
+				if (self.dmg > 1)	// was an OTR round
+					legdmgdone = legdmgdone + 1;
+				if (self.owner.cutf2_items & #CUTF2_CRIPPLER)
+					legdmgdone = legdmgdone + 1;
+
+				legdmgdone = HurtLegs(other, legdmgdone);
+
+				deathmsg = #DMSG_SNIPERLEGSHOT;
+				//WK Kevlar ignored for snipers again.
+				TF_T_Damage (other, self, self.owner, self.heat * dam_mult, 0, 0);
+
+				if (other.health > 0 && legdmgdone)
+				{
+					if (legdmgdone >= 3)
+						sprint(other, #PRINT_MEDIUM, "Leg injury! Your legs are destroyed by OTR Cripplers!\n");
+					else if (self.dmg > 1 && legdmgdone == 2)
+						sprint(other, #PRINT_MEDIUM, "Leg injury! That was OTR stuff!\n");
+					else if (self.owner.cutf2_items & #CUTF2_CRIPPLER && legdmgdone == 2)
+						sprint(other, #PRINT_MEDIUM, "Leg injury! That was a Crippler!\n");
+					else
+						sprint(other, #PRINT_MEDIUM, "Leg injury!\n");
+					sprint(self.owner, #PRINT_MEDIUM, "Leg shot. You slow him down by ");
+					legdmgdone = legdmgdone * 10;
+					st = ftos(legdmgdone);
+					sprint(self.owner, #PRINT_MEDIUM, st);
+					sprint(self.owner, #PRINT_MEDIUM, "%!\n");
+				}
+
+				dremove(self);
+				return;
+			}
+			else if (zdif > 20)
+			{
+				// head shot
+				dam_mult = 1.5;
+
+				if (self.dmg > 1)
+					stuffcmd(other, "bf;bf\n");
+				else
+					stuffcmd(other, "bf\n");
+
+				other.head_shot_vector = other.origin - self.owner.origin;
+				deathmsg = #DMSG_SNIPERHEADSHOT;
+				TF_T_Damage (other, self, self.owner, self.heat * dam_mult, 0, #TF_TD_SHOT);
+
+				if (other.health > 0)
+				{
+					if (self.dmg > 1)
+						sprint(other, #PRINT_MEDIUM, "Head injury! That was OTR stuff!\n");
+					else
+						sprint(other, #PRINT_MEDIUM, "Head injury!\n");
+					sprint(self.owner, #PRINT_MEDIUM, "Head shot - that's gotta hurt!\n");
+				}
+
+				dremove(self);
+				return;
+			}
+			// else: body shot, falls through
+		}
+
+		// body shot, or non-player target (sentries, monsters, etc.)
+		TF_T_Damage (other, self, self.owner, self.heat * sniper_factor, #TF_TD_NOTTEAM, #TF_TD_SHOT);
+	}
+	else
+	{
+		if (other.classname == "force_field") //- OfN - Makes field explosion b4 removing it
+			FieldEvent(other,self.origin,self);
+		else
+		{
+			WriteByte (#MSG_BROADCAST, #SVC_TEMPENTITY);
+			WriteByte (#MSG_BROADCAST, #TE_SUPERSPIKE);
+			WriteCoord (#MSG_BROADCAST, self.origin_x);
+			WriteCoord (#MSG_BROADCAST, self.origin_y);
+			WriteCoord (#MSG_BROADCAST, self.origin_z);
+		#ifdef QUAKE_WORLD
+			multicast (self.origin, #MULTICAST_PHS);
+		#endif
+		}
+	}
+
+	dremove(self);
+};
+
+
+//=======================================================================
+// CHARGE METER -- a separate centered gauge. Only redrawn when the fill bucket
+// changes, so it doesn't flood the network. - FREE FISH
+//
+// STAL: the status bar (status.qc) and the menus both centerprint too, so the
+// gauge pushes StatusRefreshTime forward while it's up -- same trick CenterPrint
+// uses -- and hands the screen straight back when it comes down.
+//=======================================================================
+void() SA_ClearChargeMeter =
+{
+	if (self.sa_barlevel < 0)
+		return;
+	self.sa_barlevel = -1;
+	centerprint(self, "");
+	self.StatusRefreshTime = time; // let the status bar redraw immediately
+};
+
+void(float frac) SA_SetChargeMeter =
+{
+	local float lvl;
+	local string bar, tag;
+
+	// A menu owns the centerprint slot. Forget the gauge instead of fighting
+	// it -- that way the release below won't blank the menu, and the gauge
+	// redraws from scratch once the menu is gone.
+	if (self.current_menu > 0)
+	{
+		self.sa_barlevel = -1;
+		return;
+	}
+
+	// Done every frame, not just on a bucket change, or the status bar would
+	// wipe a gauge that's been sitting at FULL for more than a second.
+	self.StatusRefreshTime = time + 1;
+
+	lvl = floor(frac * 10);
+	if (lvl < 0)  lvl = 0;
+	if (lvl > 10) lvl = 10;
+	if (lvl == self.sa_barlevel)
+		return;
+	self.sa_barlevel = lvl;
+
+	// STAL: Quake console-font slider glyphs
+	if (lvl <= 0)       bar = "ÄÅÅÅÅÅÅÅÅÅÅÇ";
+	else if (lvl == 1)  bar = "ÄÉÅÅÅÅÅÅÅÅÅÇ";
+	else if (lvl == 2)  bar = "ÄÅÉÅÅÅÅÅÅÅÅÇ";
+	else if (lvl == 3)  bar = "ÄÅÅÉÅÅÅÅÅÅÅÇ";
+	else if (lvl == 4)  bar = "ÄÅÅÅÉÅÅÅÅÅÅÇ";
+	else if (lvl == 5)  bar = "ÄÅÅÅÅÉÅÅÅÅÅÇ";
+	else if (lvl == 6)  bar = "ÄÅÅÅÅÅÉÅÅÅÅÇ";
+	else if (lvl == 7)  bar = "ÄÅÅÅÅÅÅÉÅÅÅÇ";
+	else if (lvl == 8)  bar = "ÄÅÅÅÅÅÅÅÉÅÅÇ";
+	else if (lvl == 9)  bar = "ÄÅÅÅÅÅÅÅÅÉÅÇ";
+	else                bar = "ÄÅÅÅÅÅÅÅÅÅÉÇ";
+
+	// STAL: Max Charge (#CUTF2_OVERCHARGE) stretches max_time, so the bar now
+	// runs past the point a stock rifle would already have topped out at. Call
+	// that tail out as OVERCHARGE so the extra hold reads as bonus rather than
+	// as a slower charge.
+    //
+	// "Full" and "OC" Indicator gets its own line under the bar.
+	tag = "";
+	if (lvl >= 10)
+		tag = "Full";
+	else if ((self.cutf2_items & #CUTF2_OVERCHARGE) && lvl > floor(10 / #CUTF2_OVERCHARGE_FACTOR))
+		tag = "œ÷≈“√»¡“«≈";
+
+	centerprint(self, "\n\n\n\nCHARGE\n", bar, "\n", tag, "\n");
+};
+
+/*
+=================================
+TeamFortress : TeamFortress_SniperChargeFrac - STALLION
+
+How far self is into the sniper rifle charge, 0 (snapshot) to 1 (full).
+self.heat is the time aiming started, see W_WeaponFrame.
+
+Shared by W_FireSniperRifle and the Shinigami charge meter so the gauge
+can never disagree with the damage the shot actually does.
+=================================
+*/
+float() TeamFortress_SniperChargeFrac =
+{
+	local float max_time, frac;
+
+	max_time = #WEAP_SNIPER_RIFLE_MAX_TIME;
+
+	//Overcharge increases max time by 50% (and max damage, see W_FireSniperRifle)
+	if (self.cutf2_items & #CUTF2_OVERCHARGE)
+		max_time = max_time * #CUTF2_OVERCHARGE_FACTOR;
+	//Charger cuts time to full charge from 4s to 3s, or 6s to 4.5s with overcharge
+	if (self.cutf2_items & #CUTF2_CHARGER)
+		max_time = max_time * #CUTF2_CHARGER_FACTOR;
+
+	// PZ - code added for randomer's charge-up fix
+	frac = (time - self.heat) / max_time;
+	if (frac < 0)
+		frac = 0;
+	if (frac > 1)
+		frac = 1;
+
+	return frac;
+};
+
+/*
 =================================
 TeamFortress : W_FireSniperRifle
 =================================
@@ -1736,7 +2082,7 @@ void() W_FireSniperRifle =
 {
 	local vector dir, src;
 	local float dam_mult, zdif, damg, dist,legdmgdone;
-	local float max_time, min_dmg, max_dmg;
+	local float min_dmg, max_dmg, charge; //STAL: added `charge`, max_time moved to TeamFortress_SniperChargeFrac
 	local string st;
 
 	sound (self ,#CHAN_WEAPON, "weapons/sniper.wav", 1, #ATTN_NORM);
@@ -1768,29 +2114,20 @@ void() W_FireSniperRifle =
 	dam_mult = 1;
 
 	//WK 6/1/7 Added lots of new options which modify sniper rifle behavior.
-	max_time = #WEAP_SNIPER_RIFLE_MAX_TIME;
 	min_dmg = #WEAP_SNIPER_RIFLE_MIN_DAMG;
 	max_dmg = #WEAP_SNIPER_RIFLE_MAX_DAMG;
 
-	//Overcharge increases max time and max damage by 50%
-	if (self.cutf2_items & #CUTF2_OVERCHARGE) { 
-		max_time = max_time * #CUTF2_OVERCHARGE_FACTOR;
+	//Overcharge increases max damage by 50% (it stretches max time too, see TeamFortress_SniperChargeFrac)
+	if (self.cutf2_items & #CUTF2_OVERCHARGE)
 		max_dmg = max_dmg * #CUTF2_OVERCHARGE_FACTOR;
-	}
-	//Charger cuts time to full charge from 4s to 3s, or 6s to 4.5s with overcharge
-	if (self.cutf2_items & #CUTF2_CHARGER)
-		max_time = max_time * #CUTF2_CHARGER_FACTOR;
 	//Initializer starts damage at 90 instead of 60, but doesn't change damage on a full charge
 	if (self.cutf2_items & #CUTF2_INITIALIZER)
 		min_dmg = min_dmg * #CUTF2_INITIALIZER_FACTOR;
 
-	// PZ - code added for randomer's charge-up fix
-	damg = (time - self.heat) / max_time;
-	if (damg < 0)
-		damg = 0;
-	if (damg > 1)
-		damg = 1;
-	damg = damg * (max_dmg - min_dmg) + min_dmg; // Powerup * damage range + minimum damage.
+	// Charge fraction (0..1) kept in its own variable so the
+	// Shinigami branch can scale muzzle velocity with it.
+	charge = TeamFortress_SniperChargeFrac();
+	damg = charge * (max_dmg - min_dmg) + min_dmg; // Powerup * damage range + minimum damage.
 
 	if (OTR > 1) {
 		self.currentammo = self.ammo_shells = self.ammo_shells - #OTR_AMMO_COST;
@@ -1808,6 +2145,9 @@ void() W_FireSniperRifle =
 */
 
 	//WK 6/1/7 Shinigami code
+	// STAL: added an attempt at true ballistic rounds
+    // head/leg/body handling lives in ShinigamiBullet_Touch
+	// bullet drop lives in ShinigamiBullet_Think
 	if (self.cutf2_items & #CUTF2_SHINIGAMI) {
 	//	launch_spike (self.origin + '0 0 16' + v_right*ox, dir);
 
@@ -1816,19 +2156,34 @@ void() W_FireSniperRifle =
 		newmis.movetype = #MOVETYPE_FLYMISSILE;
 		newmis.solid = #SOLID_BBOX;
 
-		newmis.angles = vectoangles(dir);
+		// newmis.angles = vectoangles(dir); -STAL comment out
 
 		newmis.heat = damg; //Save the sniper rifle damage here.
+		newmis.dmg = OTR;	//STAL: Save the OTR factor for impact messages / screen flash
 
-		newmis.touch = superspike_touch;
+		newmis.touch = ShinigamiBullet_Touch; //STAL: was "superspike_touch"
 		newmis.weapon = #DMSG_SHINIGAMI;
 		newmis.classname = "spike";
-		newmis.think = SUB_Remove;
-		newmis.nextthink = time + 6;
+		// newmis.think = SUB_Remove; -STAL comment out
+		// newmis.nextthink = time + 6; -STAL comment out
 		setmodel (newmis, "progs/spike.mdl");
 		setsize (newmis, #VEC_ORIGIN, #VEC_ORIGIN); 	
 		setorigin (newmis, self.origin + '0 0 16');
-		newmis.velocity = dir * 4000;
+
+		// STAL: Muzzle velocity scales with charge. Faster round
+		// results in flatter arc and less lead, so charging rewards
+		// ballistics as well as damage.
+		newmis.velocity = dir * (#SHINIGAMI_SPEED_MIN + #SHINIGAMI_SPEED_RANGE * charge); //STAL: was "dir * 4000;"
+		newmis.angles = vectoangles(newmis.velocity);
+        
+		// STAL: Drop less with full charge. These are gravity-like (ups^2),
+        // independent of the speed scaling above.
+		newmis.shinigami_grav = #SHINIGAMI_GRAV_MAX - #SHINIGAMI_GRAV_RANGE * charge;
+
+		newmis.ltime = time;		// last gravity-integration timestamp
+		newmis.count = time + 6;	// max flight time
+		newmis.think = ShinigamiBullet_Think;
+		newmis.nextthink = time + 0.05;
 		return;
 	}
 
@@ -1981,6 +2336,412 @@ void() W_FireAutoRifle =
 };
 
 /*
+=================================================================
+ASSAULT CANNON OVERHEAT - STAL
+
+The barrel banks one second of heat per second of continuous fire.
+Below #AC_HEAT_RAMP_START it behaves stock. Between there and
+#AC_HEAT_LOCKOUT the delay between shots is interpolated from
+#AC_INTERVAL_COOL out to #AC_INTERVAL_HOT. At #AC_HEAT_LOCKOUT the gun
+is forced into a spin-down and refuses to spool back up until the heat
+has drained under #AC_RESET_FRAC of that mark.
+
+Heat drains from AC_HeatFrame, which PlayerPreThink runs every frame no
+matter what is in the player's hands -- so stowing the cannon and taking
+it back out does not launder the heat away.
+
+Neo reaches both marks #AC_NEO_HEAT_OFFSET seconds sooner, and is the
+only one who eats the recoil drift and the accelerated ammo burn.
+
+The stage marks, the cooldown rate and Neo's ammo multiplier are all
+live-tunable from the server console -- see AC_RefreshConfig below.
+
+NOTE: this uses its own .ac_heat, NOT self.heat -- the AC already uses
+self.heat as its spin-up frame counter and the sniper rifle uses it as
+the charge start time.
+=================================================================
+*/
+float(entity p) AC_IsNeo =
+{
+	if (!neo)
+		return #FALSE;
+	if (p != neoLives)
+		return #FALSE;
+	return #TRUE;
+};
+
+/*
+The cannon only actually discharges with feet on the ground, on the hook,
+or scuba'd underwater. Otherwise the barrel just spins: no bullets, no
+ammo, and -- see player_assaultcannon1 -- no heat either. Single source of
+truth for that test so the heat gate can't drift from the firing gate.
+*/
+float() AC_CanDischarge =
+{
+	if ((self.flags & #FL_ONGROUND) || (self.hook_out) || ((self.tf_items & #NIT_SCUBA) && self.waterlevel))
+		return #TRUE;
+	return #FALSE;
+};
+
+/*
+=================================================================
+LIVE TUNING -- localinfo keys, settable from the server console
+mid-match. Same shape as rtd.qc's RTD_Cooldown accessors.
+
+  localinfo ac_heat_ramp [n]  seconds of continuous fire before the
+                              rate starts to sag.       Default 5
+  localinfo ac_heat_max  [n]  seconds of continuous fire that force
+                              a spin-down.              Default 8.5
+  localinfo ac_cool      [n]  heat-seconds shed per real second once
+                              fire stops.               Default 1.5
+  localinfo ac_neo_ammo  [n]  Neo's ammo burn multiplier.
+                                                        Default 1.65
+
+Clearing a key, or setting it to 0 or to something unparseable, puts
+that key back on its compiled-in default. Neo keeps reaching both
+stage marks #AC_NEO_HEAT_OFFSET seconds sooner than whatever is set.
+
+Read at most once every #AC_CFG_REFRESH seconds and cached in globals:
+AC_HeatFrame runs for every player every frame, and caching also means
+a whole frame sees one coherent set of values rather than each caller
+re-parsing the keys and possibly disagreeing mid-edit.
+=================================================================
+*/
+void() AC_RefreshConfig =
+{
+	local string st;
+	local float v;
+
+	// A new map restarts the clock. The engine reloads progs (and so zeroes
+	// these globals) on a map change, but if it ever didn't, a stale stamp
+	// from deep into the last map would freeze the cache for just as long.
+	if (time < ac_cfg_time - #AC_CFG_REFRESH)
+		ac_cfg_time = 0;
+
+	if (time < ac_cfg_time)
+		return;
+	ac_cfg_time = time + #AC_CFG_REFRESH;
+
+	ac_cfg_ramp = #AC_HEAT_RAMP_START;
+	st = infokey(world, "ac_heat_ramp");
+	if (st != "")
+	{
+		v = stof(st);
+		if (v > 0)
+			ac_cfg_ramp = v;
+	}
+
+	ac_cfg_lock = #AC_HEAT_LOCKOUT;
+	st = infokey(world, "ac_heat_max");
+	if (st != "")
+	{
+		v = stof(st);
+		if (v > 0)
+			ac_cfg_lock = v;
+	}
+
+	// The ramp interpolates across (lock - ramp). A lockout at or below the
+	// ramp start would divide by zero or run the ramp backwards, so keep a
+	// token band between them no matter what gets typed at the console.
+	if (ac_cfg_lock <= ac_cfg_ramp)
+		ac_cfg_lock = ac_cfg_ramp + #AC_HEAT_MIN_BAND;
+
+	ac_cfg_cool = #AC_COOL_RATE;
+	st = infokey(world, "ac_cool");
+	if (st != "")
+	{
+		v = stof(st);
+		if (v > 0)		// a rate of 0 would never drain: permanent lockout
+			ac_cfg_cool = v;
+	}
+
+	ac_cfg_ammo = #AC_NEO_AMMO_FACTOR;
+	st = infokey(world, "ac_neo_ammo");
+	if (st != "")
+	{
+		v = stof(st);
+		// Below 1 the surcharge goes negative and hands ammo back, so 1
+		// (= no surcharge) is the floor. That is also how you switch the
+		// accelerated burn off without touching anything else.
+		if (v >= 1)
+			ac_cfg_ammo = v;
+	}
+};
+
+/*
+The stage marks. Every accessor refreshes the cache first, so nothing
+depends on call order -- the very first read of a map warms it.
+
+Neo runs a shorter fuse on both stages. The clamps matter here rather
+than in AC_RefreshConfig: an admin setting ac_heat_ramp below the Neo
+offset would otherwise hand Neo a negative mark, i.e. a cannon that is
+already overheating the instant it spins up.
+*/
+float() AC_HeatRampStart =
+{
+	local float v;
+
+	AC_RefreshConfig();
+
+	v = ac_cfg_ramp;
+	if (AC_IsNeo(self))
+		v = v - #AC_NEO_HEAT_OFFSET;
+	if (v < #AC_HEAT_MIN_BAND)
+		v = #AC_HEAT_MIN_BAND;
+	return v;
+};
+
+float() AC_HeatLockout =
+{
+	local float v, ramp;
+
+	AC_RefreshConfig();
+
+	v = ac_cfg_lock;
+	if (AC_IsNeo(self))
+		v = v - #AC_NEO_HEAT_OFFSET;
+
+	ramp = AC_HeatRampStart();
+	if (v <= ramp)
+		v = ramp + #AC_HEAT_MIN_BAND;
+	return v;
+};
+
+float() AC_CoolRate =
+{
+	AC_RefreshConfig();
+	return ac_cfg_cool;
+};
+
+float() AC_NeoAmmoFactor =
+{
+	AC_RefreshConfig();
+	return ac_cfg_ammo;
+};
+
+/*
+Seconds until this player's next AC shot. Flat until the ramp starts,
+then a straight interpolation between the two interval constants, so
+there is no step at either end of the ramp.
+*/
+float() AC_FireInterval =
+{
+	local float ramp, lock, frac;
+
+	ramp = AC_HeatRampStart();
+	if (self.ac_heat <= ramp)
+		return #AC_INTERVAL_COOL;
+
+	lock = AC_HeatLockout();
+	frac = (self.ac_heat - ramp) / (lock - ramp);
+	if (frac < 0) frac = 0;
+	if (frac > 1) frac = 1;
+
+	return #AC_INTERVAL_COOL + (#AC_INTERVAL_HOT - #AC_INTERVAL_COOL) * frac;
+};
+
+/*
+One fire tick's worth of heat. Integrates real elapsed time rather than
+counting ticks, so the ramp does not slow down its own accumulation.
+Returns TRUE when this tick tipped the gun into lockout, in which case
+the caller must spin down INSTEAD of firing.
+*/
+float() AC_HeatFireTick =
+{
+	local float dt, lock;
+
+	dt = time - self.ac_heat_fire;
+	if (dt < 0 || dt > #AC_HEAT_GAP_MAX)
+		dt = 0;			// first shot of a burst: the clock starts here
+	self.ac_heat = self.ac_heat + dt;
+	self.ac_heat_fire = time;
+	self.ac_heat_cool = time;
+
+	lock = AC_HeatLockout();
+	if (self.ac_heat >= lock)
+	{
+		self.ac_heat = lock;	// clamp, so the cooldown always starts from the same place
+		self.ac_locked = #TRUE;
+		return #TRUE;
+	}
+	return #FALSE;
+};
+
+void() AC_ClearHeatMeter =
+{
+	if (self.ac_barstate < 0)
+		return;
+	self.ac_barstate = -1;
+	centerprint(self, "");
+	self.StatusRefreshTime = time;	// hand the screen straight back to the status bar
+};
+
+void() AC_HeatReset =
+{
+	self.ac_heat = 0;
+	self.ac_heat_fire = 0;
+	self.ac_heat_cool = time;
+	self.ac_locked = #FALSE;
+	self.ac_ammo_debt = 0;
+	self.ac_barstate = -1;
+};
+
+/*
+Heat readout. Same shape as the Shinigami charge meter (SA_SetChargeMeter
+above): four blank lines, a label, the console-font slider, then a tier
+line -- plain text for the benign tier, high-bit for the alarming ones.
+Redrawn only when the bucket or the tier actually changes.
+*/
+void() AC_SetHeatMeter =
+{
+	local float lvl, tier, lock, ramp, heatkey;
+	local string bar, tag;
+
+	// Only the cannon owns this readout, and only while there is heat to show.
+	if (self.current_weapon != #WEAP_ASSAULT_CANNON || self.deadflag
+		|| (self.ac_heat <= 0 && !self.ac_locked))
+	{
+		AC_ClearHeatMeter();
+		return;
+	}
+
+	// A menu owns the centerprint slot. Forget the gauge rather than fight it;
+	// it redraws from scratch once the menu is gone.
+	if (self.current_menu > 0)
+	{
+		self.ac_barstate = -1;
+		return;
+	}
+
+	// Every frame, not just on a change, or the 1s status bar refresh would
+	// wipe a gauge that has been parked on LOCKED for more than a second.
+	self.StatusRefreshTime = time + 1;
+
+	lock = AC_HeatLockout();
+	ramp = AC_HeatRampStart();
+
+	lvl = floor((self.ac_heat / lock) * 10);
+	if (lvl < 0)  lvl = 0;
+	if (lvl > 10) lvl = 10;
+
+	if (self.ac_locked)					tier = 3;
+	else if (self.ac_heat >= ramp)				tier = 2;
+	else if (self.ac_heat >= ramp * #AC_HEAT_WARN_FRAC)	tier = 1;
+	else							tier = 0;
+
+	// Bucket and tier do not change in lockstep, so both go in the dedupe key.
+	heatkey = lvl * 10 + tier;
+	if (heatkey == self.ac_barstate)
+		return;
+	self.ac_barstate = heatkey;
+
+	// STAL: Quake console-font slider glyphs -- 0x80 left cap, 0x81 track,
+	// 0x82 right cap, 0x83 knob. Raw high-bit bytes: only ever edit this file
+	// with a latin-1 aware tool, never a UTF-8 one.
+	if (lvl <= 0)       bar = "ÄÅÅÅÅÅÅÅÅÅÅÇ";
+	else if (lvl == 1)  bar = "ÄÉÅÅÅÅÅÅÅÅÅÇ";
+	else if (lvl == 2)  bar = "ÄÅÉÅÅÅÅÅÅÅÅÇ";
+	else if (lvl == 3)  bar = "ÄÅÅÉÅÅÅÅÅÅÅÇ";
+	else if (lvl == 4)  bar = "ÄÅÅÅÉÅÅÅÅÅÅÇ";
+	else if (lvl == 5)  bar = "ÄÅÅÅÅÉÅÅÅÅÅÇ";
+	else if (lvl == 6)  bar = "ÄÅÅÅÅÅÉÅÅÅÅÇ";
+	else if (lvl == 7)  bar = "ÄÅÅÅÅÅÅÉÅÅÅÇ";
+	else if (lvl == 8)  bar = "ÄÅÅÅÅÅÅÅÉÅÅÇ";
+	else if (lvl == 9)  bar = "ÄÅÅÅÅÅÅÅÅÉÅÇ";
+	else                bar = "ÄÅÅÅÅÅÅÅÅÅÉÇ";
+
+	tag = "";
+	if (tier == 3)
+		tag = "Ãœ√À≈ƒ";
+	else if (tier == 2)
+		tag = "œ÷≈“»≈¡‘";
+	else if (tier == 1)
+		tag = "Hot";
+
+	centerprint(self, "\n\n\n\nHEAT\n", bar, "\n", tag, "\n");
+};
+
+/*
+Runs every frame out of PlayerPreThink for every live player. Drains heat
+whenever the trigger is not actually cycling -- which is the same code path
+whether the player let go, switched weapons, or is sitting in lockout.
+*/
+void() AC_HeatFrame =
+{
+	local float dt;
+
+	// Cold and idle: nothing to drain, nothing on screen.
+	if (self.ac_heat <= 0 && !self.ac_locked && self.ac_barstate < 0)
+		return;
+
+	if (time < self.ac_heat_fire + #AC_COOL_DELAY)
+	{
+		// Still mid-burst. The gap between shots stretches as the barrel ramps
+		// down, so hold the stamp rather than mistaking the gap for a release.
+		self.ac_heat_cool = time;
+	}
+	else
+	{
+		dt = time - self.ac_heat_cool;
+		if (dt < 0)
+			dt = 0;
+		self.ac_heat_cool = time;
+
+		self.ac_heat = self.ac_heat - dt * AC_CoolRate();
+		if (self.ac_heat < 0)
+			self.ac_heat = 0;
+
+		// Lockout releases early -- the barrel does not have to be stone cold.
+		if (self.ac_locked && self.ac_heat <= AC_HeatLockout() * #AC_RESET_FRAC)
+			self.ac_locked = #FALSE;
+	}
+
+	AC_SetHeatMeter();
+};
+
+/*
+Neo only. A steady shove opposite the view, once per shot, so sustained
+fire walks Neo backwards off his position. Horizontal only -- pushing
+along the full view vector would turn a downward aim into a jetpack.
+*/
+void() AC_NeoRecoil =
+{
+	local vector back;
+
+	if (!AC_IsNeo(self))
+		return;
+
+	makevectors(self.v_angle);
+	back = v_forward;
+	back_z = 0;
+	back = normalize(back);
+	if (vlen(back) < 0.5)		// aiming straight up or down: nothing to push along
+		return;
+
+	self.velocity = self.velocity - back * #AC_NEO_KNOCKBACK;
+};
+
+/*
+Neo only. Extra shells to add on top of this shot's normal cost so the
+pool drains #AC_NEO_AMMO_FACTOR times faster. The shot's own cost is
+untouched; the surcharge is banked as a fraction and only ever spent in
+whole shells, so the HUD count stays integral and the long-run burn rate
+comes out at exactly the multiplier.
+*/
+float(float cost) AC_NeoAmmoSurcharge =
+{
+	local float extra;
+
+	if (!AC_IsNeo(self))
+		return 0;
+
+	self.ac_ammo_debt = self.ac_ammo_debt + cost * (AC_NeoAmmoFactor() - 1);
+	extra = floor(self.ac_ammo_debt);
+	self.ac_ammo_debt = self.ac_ammo_debt - extra;
+	return extra;
+};
+
+/*
 ================
 TeamFortress : W_FireAssaultCannon
 ================
@@ -1988,10 +2749,10 @@ TeamFortress : W_FireAssaultCannon
 void() W_FireAssaultCannon =
 {
 	local vector dir;
-	local float OTR;
+	local float OTR, cost;
 
 	//WK 4-8-7 Spin the gun down if we aren't on the ground, or scuba commandoing, or attached to a hook
-	if ((self.flags & #FL_ONGROUND) || (self.hook_out) || ((self.tf_items & #NIT_SCUBA) && self.waterlevel))
+	if (AC_CanDischarge())
 	{
 		KickPlayer(-4, self);
 
@@ -2001,11 +2762,23 @@ void() W_FireAssaultCannon =
 		if (!(self.job & #JOB_JUDOKA && self.job & #JOB_ACTIVE)) {
 			if (self.cutf_items & #CUTF_OTR && self.ammo_shells > #OTR_AMMO_COST) {
 				OTR = #OTR_DMG_FACTOR;
-				self.currentammo = self.ammo_shells = self.ammo_shells - #OTR_AMMO_COST;
+				cost = #OTR_AMMO_COST;
 			}
 			else
-				self.currentammo = self.ammo_shells = self.ammo_shells - 1;
+				cost = 1;
+
+			// STAL: Neo drains the pool faster without the shot itself
+			// getting more expensive -- see AC_NeoAmmoSurcharge.
+			cost = cost + AC_NeoAmmoSurcharge(cost);
+
+			self.ammo_shells = self.ammo_shells - cost;
+			if (self.ammo_shells < 0)	// the surcharge can overshoot the last shell
+				self.ammo_shells = 0;
+			self.currentammo = self.ammo_shells;
 		}
+
+		// STAL: Neo only -- steady backward drift while the gun is cycling.
+		AC_NeoRecoil();
 
 		dir = aim (self, 100000);
 		deathmsg = #DMSG_ASSAULTCANNON;
@@ -4109,7 +4882,7 @@ void() W_Attack =
 
 	//WK When conced you randomly don't fire, but not with ass cannon out (it bugs)
 	if (self.tfstate & #TFSTATE_CONCUSSIONED && !(self.current_weapon & #WEAP_ASSAULT_CANNON))
-		if (random() <= 0.3) {
+		if (FavorBadRoll(self, world, 0.3)) { // Favor adjusts it
 			//sprint (self, #PRINT_MEDIUM, "Your concussion causes you to misfire!\n");
 			Attack_Finished(0.6); //WK 8/4/7 Added. No point otherwise, since the attack will trigger next frame anyway
 			return;
@@ -5874,6 +6647,11 @@ void() W_WeaponFrame =
 
 			TF_zoom(self.height);
 		}
+
+		// STAL: catch-all for anything that drops the aim without going through
+		// the release path below (class change, disarm, ceasefire...). No-ops
+		// unless the gauge is actually up.
+		SA_ClearChargeMeter();
 	}
 
 	if (self.current_menu > 0)
@@ -5958,6 +6736,11 @@ void() W_WeaponFrame =
 					TF_zoom(self.height);
 				}
 
+				// STAL: Shinigami charge gauge. The round's damage, muzzle
+				// velocity and drop all scale off this same fraction, so the
+				// bar is what you're actually about to fire.
+				if (self.cutf2_items & #CUTF2_SHINIGAMI)
+					SA_SetChargeMeter(TeamFortress_SniperChargeFrac());
 			}
 			else
 			{
@@ -5992,9 +6775,18 @@ void() W_WeaponFrame =
 		}
 		else if (self.current_weapon == #WEAP_ASSAULT_CANNON)
 		{
+			// STAL: barrel is in forced spin-down. Refuse here rather than in
+			// W_Attack so the 4 cells it charges to spool up aren't wasted.
+			if (self.ac_locked)
+			{
+				if (self.last_saveme_sound < time) {
+					sprint(self, #PRINT_MEDIUM, "The assault cannon is overheated.\nLet it cool down...\n");
+					self.last_saveme_sound = time + 2;
+				}
+			}
 			// Only fire the Assault Cannon if the player is on the ground
 			// WK Or if you are a Scuba Commando Underwater!
-			if (self.flags & #FL_ONGROUND || (self.hook_out) || ((self.tf_items & #NIT_SCUBA) && self.waterlevel))
+			else if (self.flags & #FL_ONGROUND || (self.hook_out) || ((self.tf_items & #NIT_SCUBA) && self.waterlevel))
 			{
 				SuperDamageSound ();
 				W_Attack ();
@@ -6020,6 +6812,7 @@ void() W_WeaponFrame =
 	}
 	else if (self.tfstate & #TFSTATE_AIMING)
 	{
+		SA_ClearChargeMeter(); // STAL: gauge comes down before the shot, so W_Attack can still print
 		W_Attack();
 		self.tfstate = self.tfstate - #TFSTATE_AIMING;
 		TeamFortress_SetSpeed(self);

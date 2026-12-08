@@ -958,8 +958,8 @@ void(entity pl, float typ) PrintGrenadeType =
 
 float() GetGrenadePossibility =
 {
-	// there is only a chance of getting a grenade
-	if (random() < 0.5)
+	// there is only a chance of getting a grenade (Favor adjusts it)
+	if (FavorBadRoll(other, world, 0.5))
 		return #FALSE;
 
 	// determine grenade type to get

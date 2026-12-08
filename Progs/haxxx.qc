@@ -380,7 +380,7 @@ void() SBFireInterface =
 	}
 	else if (IsBuilding(targ))
 	{
-		if (!Teammate(targ.real_owner, self) && GetICELevel(targ)==1 && random() < 0.2)
+		if (!Teammate(targ.real_owner, self) && GetICELevel(targ)==1 && FavorBadRoll(self, world, 0.2)) // Favor adjusts it
 		{
 			sprint(self, #PRINT_HIGH, "This device has a level 1 ICE, it's not easy to hack!\n");
 			//sprint(targ.real_owner, #PRINT_HIGH,"Somebody tried to hack your stuff...\n");

@@ -1012,6 +1012,7 @@ void() PasteCareer =
     self.tp_grenades_2 = te.tp_grenades_2;
     self.job          = te.job;
     self.money        = te.money;
+    SkillsetSanitize(self, #TRUE); // STAL: drop/convert skills the current skillset doesn't offer
 
     // Restore health/armor from tier code.
     inp = te.max_health;
@@ -3442,6 +3443,8 @@ void() PlayerPreThink =
 	if (self.flags & #FL_ONGROUND || self.waterlevel > 1) //Resets on ground or in water
 		if (self.job & #JOB_TKD && self.job & #JOB_ACTIVE)
 			self.job = self.job - (self.job & #JOB_ACTIVE);
+	if (self.flags & #FL_ONGROUND || self.waterlevel > 1) // STAL: the vertical leap is over once we land
+		self.tkd_vertical = #FALSE;
 
 	//BUNNY HOPPING CODE AND SPEED CAP
 	//WK 9/15/7. Cap overall player speed at 1600.

@@ -338,6 +338,14 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 	if (!targ.takedamage)
 		return;
 
+	// STAL: Deflector gunfire hits the shield side is reflected
+	if (targ.job & #JOB_DEFLECTOR)
+	if (targ.job & #JOB_ACTIVE)
+	if (inflictor == attacker)
+	if (T_AttackType == #TF_TD_SHOT || T_AttackType == #TF_TD_NAIL)
+	if (DeflectorReflectShot(targ, inflictor, attacker, damage))
+		return;
+
 	//WK Set off land mines
 	if (targ.classname == "grenade" && targ.netname == "land_mine")
 	{
@@ -547,7 +555,7 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 			damage = floor(damage * save_factor);
 
 			//Melee armor gives 40% chance to negate damage
-			if ((targ.velocity_x > 0 || targ.velocity_y > 0 || targ.velocity_z > 0) && random() > 0.6)
+			if ((targ.velocity_x > 0 || targ.velocity_y > 0 || targ.velocity_z > 0) && !FavorBadRoll(targ, attacker, 0.6)) // Favor adjusts it
 				return;
 			//And cannot be penetrated by a backstab
 			T_flags = T_flags - (T_flags & #TF_TD_IGNOREARMOUR);
@@ -849,7 +857,7 @@ void(vector place, entity inflictor, entity attacker, float damage, float firepr
 			{				 
 				TF_T_Damage(head, inflictor, attacker, finaldmg, #TF_TD_NOKNOCK | #TF_TD_DONTGIB, #TF_TD_FIRE);
 
-				if (random() <= fireprob)
+				if (FavorBadRoll(head, attacker, fireprob)) // Favor adjusts it
 				{
 					// set 'em on fire
 					other = head; 

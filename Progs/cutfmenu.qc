@@ -283,6 +283,14 @@ void(float cost, float type) BuyCuTF2;
 #define STR_PSION			   "Psion¨Mindblast©"
   #define STR_PSION_EXTRA1	   "«Telekinesis  "
   #define STR_PSION_EXTRA2	   "«Telekinesis II"
+#define STR_CANNIBAL_JOB	   "Cannibal ¨Gorge©" // skillset neo: Cannibal profession
+#define COST_CANNIBAL_JOB		1400
+#define STR_MEGASLAM		   "Mega Slam¨Smash©" // skillset neo
+#define COST_MEGASLAM			1200
+#define STR_DEFLECTOR		   "Deflector¨Repel©" // skillset neo
+#define COST_DEFLECTOR			1400
+#define STR_FAVOR			   "Favor           " // skillset neo proficiency
+#define COST_FAVOR				600
 
 #define COST_ARMY				1250
   #define COST_ARMY_EXTRA1		 700
@@ -2379,7 +2387,10 @@ void() Menu_Profession =
 	l1 = strcat(l1,str);
 
 	l2 = ConstructMenuJobStr(3,#STR_WARLOCK,#JOB_WARLOCK,#COST_WARLOCK,#COST_WARLOCK_EXTRA1,#COST_WARLOCK_EXTRA2,#STR_WARLOCK_EXTRA1,#STR_WARLOCK_EXTRA2);
-	str = ConstructMenuJobStr(4,#STR_CHAPLAN,#JOB_CHAPLAN,#COST_CHAPLAN,0,0,"","");
+	if (skillset_neo)
+		str = ConstructMenuJobStr(4,#STR_MEGASLAM,#JOB_MEGASLAM,#COST_MEGASLAM,0,0,"",""); // neo slot 4 (Chaplan is classic-only)
+	else
+		str = ConstructMenuJobStr(4,#STR_CHAPLAN,#JOB_CHAPLAN,#COST_CHAPLAN,0,0,"","");
 	l2 = strcat(l2,str);
 
 	l3 = ConstructMenuJobStr(5,#STR_BERSERKER,#JOB_BERSERKER,#COST_BERSERKER,0,0,"","");
@@ -2429,14 +2440,22 @@ void(float inp) Menu_Profession_Input =
 		}
 		Menu_Profession();
 	}
-	if (inp == 4) {
+	if (inp == 4 && !skillset_neo) {
 		BuyJob(#COST_CHAPLAN,#JOB_CHAPLAN);
 		HelpString("When you activate this job, you become unable to do anything but throw grenades. However, all teammates nearby turn invisible, inflict extra damage, and take less damage.");
 		Menu_Profession();
 	}
+	if (inp == 4 && skillset_neo) {
+		BuyJob(#COST_MEGASLAM,#JOB_MEGASLAM);
+		HelpString("Hit skill to jump: you shoot up, hang at the top, and slam down for up to #MEGASLAM_DAMAGE damage around you; longer drops hit harder, short ones softer. An airfist blast throws back anyone just outside it. Cooldown: #MEGASLAM_COOLDOWN_SHORT seconds after a short slam, #MEGASLAM_COOLDOWN_MID midgrade, #MEGASLAM_COOLDOWN_BIG big.");
+		Menu_Profession();
+	}
 	if (inp == 5) {
 		BuyJob(#COST_BERSERKER,#JOB_BERSERKER);
-		HelpString("When you activate this job, you inflict #BERSERKER_HP_COST damage on yourself, but deal #BERSERKER_DMGFACTOR times damage for #BERSERK_TIME seconds.");
+		if (skillset_neo)
+			HelpString("When you activate this job, you inflict #BERSERKER_HP_COST_NEO damage on yourself, but deal #BERSERKER_DMGFACTOR_NEO times damage for #BERSERK_TIME seconds.");
+		else
+			HelpString("When you activate this job, you inflict #BERSERKER_HP_COST damage on yourself, but deal #BERSERKER_DMGFACTOR times damage for #BERSERK_TIME seconds.");
 		Menu_Profession();
 	}
 	if (inp == 6) {
@@ -2494,8 +2513,16 @@ void() Menu_Profession2 =
 	l1 = strcat(l1,str);
 
 
-	l2 = ConstructMenuJobStr(3,#STR_MARTYR,#JOB_MARTYR,#COST_MARTYR,0,0,"","");
-	str = ConstructMenuJobStr(4,#STR_CRUSADER,#JOB_CRUSADER,#COST_CRUSADER,0,0,"","");
+	if (skillset_neo)
+	{
+		l2 = ConstructMenuJobStr(3,#STR_CANNIBAL_JOB,#JOB_CANNIBAL,#COST_CANNIBAL_JOB,0,0,"","");
+		str = ConstructMenuJobStr(4,#STR_DEFLECTOR,#JOB_DEFLECTOR,#COST_DEFLECTOR,0,0,"",""); // neo slot 4 (Crusader is classic-only)
+	}
+	else
+	{
+		l2 = ConstructMenuJobStr(3,#STR_MARTYR,#JOB_MARTYR,#COST_MARTYR,0,0,"","");
+		str = ConstructMenuJobStr(4,#STR_CRUSADER,#JOB_CRUSADER,#COST_CRUSADER,0,0,"","");
+	}
 	l2 = strcat(l2,str);
 
 	//WK 4/27/7 Add Psion and TKD Jobs!
@@ -2531,18 +2558,30 @@ void(float inp) Menu_Profession2_Input =
 		Menu_Profession2();
 	}
 	if (inp == 3) { 
+		if (skillset_neo) {
+			BuyJob(#COST_CANNIBAL_JOB,#JOB_CANNIBAL);
+			HelpString("Stand by a corpse and hit skill to eat it. You can't move while eating, but each bite heals you past your maximum health, up to #CANNIBAL_MAXHP_START. Every #CANNIBAL_LEVELUP corpses eaten raises that cap, up to #CANNIBAL_MAXHP_END.");
+			Menu_Profession2();
+			self.impulse = 0;
+			return;
+		}
 		BuyJob(#COST_MARTYR,#JOB_MARTYR);
 		HelpString("When you activate this ability, you turn invincible for #MARTYR_TIME seconds, and then die, losing a frag.");
 		Menu_Profession2();
 	}
-	if (inp == 4) {
+	if (inp == 4 && !skillset_neo) {
 		BuyJob(#COST_CRUSADER,#JOB_CRUSADER);
 		HelpString("Crusaders use mana to grant powerful abilities to their teammates. They regenerate mana at a constant rate.");
 		Menu_Profession2();
 	}
+	if (inp == 4 && skillset_neo) {
+		BuyJob(#COST_DEFLECTOR,#JOB_DEFLECTOR);
+		HelpString("Hit skill to raise an invisible shield in front of you for #DEFLECT_TIME seconds. You can't move, but rockets, nails and grenades that hit it fly back at the enemy you're facing, and gunfire from the front is reflected.");
+		Menu_Profession2();
+	}
 	if (inp == 5) { 
 		BuyJob(#COST_TKD,#JOB_TKD);
-		HelpString("You can make mighty leaps through the air. If not moving, you jump/double jump straight up. If moving, you do a fast long jump. If you touch enemies or enemy buildings while moving, you deliver a mightly kick.");
+		HelpString("You can make mighty leaps through the air. If not moving, you jump/double jump straight up. If moving, you do a fast long jump. Enemies you run into during a leap get a mighty kick: the faster you are, the harder it lands.");
 		Menu_Profession2();
 	}
 	if (inp == 6) {
@@ -2594,7 +2633,10 @@ void() Menu_Proficiency =
 	str = ConstructMenuItemStr(2,#STR_HIGHJUMP,#COST_HIGHJUMP,self.cutf_items,#CUTF_HIGHJUMP);
 	l1 = strcat(l1,str);
 
-	l2 = ConstructMenuItemStr(3,#STR_CANNIBAL,#COST_CANNIBAL,self.cutf2_items,#CUTF2_CANNIBAL);
+	if (skillset_neo)
+		l2 = ConstructMenuItemStr(3,#STR_FAVOR,#COST_FAVOR,self.cutf2_items,#CUTF2_FAVOR); // neo slot 3 (Cannibal is a profession in neo)
+	else
+		l2 = ConstructMenuItemStr(3,#STR_CANNIBAL,#COST_CANNIBAL,self.cutf2_items,#CUTF2_CANNIBAL);
 	str = ConstructMenuItemStr(4,#STR_EXPBODY,#COST_EXPBODY,self.cutf_items,#CUTF_EXPBODY);
 	l2 = strcat(l2,str);
 
@@ -2620,9 +2662,14 @@ void(float inp) Menu_Proficiency_Input =
 		HelpString("With this proficiency, you jump twice as high.");
 		Menu_Proficiency();
 	}
-	if (inp == 3) {
+	if (inp == 3 && !skillset_neo) {
 		BuyCuTF2(#COST_CANNIBAL,#CUTF2_CANNIBAL);
 		HelpString("As a cannibal, you can eat gibs in order to heal yourself (up to 25 points above your maximum) and even repair your armor.");
+		Menu_Proficiency();
+	}
+	if (inp == 3 && skillset_neo) {
+		BuyCuTF2(#COST_FAVOR,#CUTF2_FAVOR);
+		HelpString("Luck is on your side: whenever chance decides between a good and a bad outcome for you, you roll twice and keep the better one. Dice rolls, tinkering, Judo against Neo, armor saves, infections, catching fire and more.");
 		Menu_Proficiency();
 	}
 	if (inp == 4) {
@@ -3245,6 +3292,12 @@ float() SpentOnJob =
 		return #COST_MARTYR;
 	if (self.job & #JOB_CRUSADER)
 		return #COST_CRUSADER;
+	if (self.job & #JOB_CANNIBAL)
+		return #COST_CANNIBAL_JOB;
+	if (self.job & #JOB_MEGASLAM)
+		return #COST_MEGASLAM;
+	if (self.job & #JOB_DEFLECTOR)
+		return #COST_DEFLECTOR;
 	if (self.job & #JOB_TKD)
 		return #COST_TKD;
 	if (self.job & #JOB_PSION)

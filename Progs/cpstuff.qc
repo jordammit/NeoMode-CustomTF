@@ -172,6 +172,19 @@ void (float startup) UpdateInfos =
 
 	if (stock_mode == 2 && custom_mode == 2) custom_mode = 0;
 
+	// STAL - Skillset: which professions/proficiencies the custom menu offers.
+	// Only read at worldspawn, so a change takes effect on restart or map change.
+	//   classic - original skills (Chaplan, Martyr, Crusader; Cannibal proficiency)
+	//   neo     - default: those three removed, Cannibal is a profession, stronger Berserker
+	if (startup)
+	{
+		st = infokey(world, "skillset");
+		if (st == "classic")
+			skillset_neo = 0;
+		else
+			skillset_neo = 1;
+	}
+
 	// Attackers Go Red mode -PZ
 	AGR_initialize();
 
@@ -867,7 +880,7 @@ float() CheckEnemyDismantle =
 	local string st;
 	st=GetBuildingName(self.building); 
 	
-	if (GetICELevel(self.building) == 1 && random() > 0.25)
+	if (GetICELevel(self.building) == 1 && FavorBadRoll(self, world, 0.75)) // Favor adjusts it
 	{
 		sprint(self, #PRINT_HIGH, "This ");
 		sprint(self, #PRINT_HIGH, st);
@@ -1750,11 +1763,19 @@ float(entity attacker, entity targ) GetDamageOutFactor =
 	//WK 8/4/7 Changed the code so that only the best damage multiplier works now.
 	if (attacker.super_damage_finished > time) {
 		if (attacker.job & #JOB_BERSERKER && attacker.job & #JOB_ACTIVE)
-			factor = #BERSERKER_DMGFACTOR;
+		{
+			if (skillset_neo)
+				factor = #BERSERKER_DMGFACTOR_NEO;
+			else
+				factor = #BERSERKER_DMGFACTOR;
+		}
 		if (attacker.tfstate & #TFSTATE_INSPIRED)
 			if (factor < #CHAPLAN_DMGFACTOR) factor = #CHAPLAN_DMGFACTOR;
 		if (attacker.job & #JOB_TKD && attacker.martyr_enemy != targ)
-			if (factor < 1.5) factor = 1.15; //WK 5-15-08 We do only a little more when quadded in TKD to people not our enemy
+			if (factor < 1.5) //WK 5-15-08 We do only a little more when quadded in TKD to people not our enemy
+			{
+				factor = 1.6; // newer TKD (WK original was 1.15)
+			}
 		if (factor == 1) factor = 4; // Else, we have quad
 	}
 	// modded for Neo mode
@@ -3692,7 +3713,7 @@ void(entity corpse, float damage, vector where, entity attacker, float directdmg
 			return;
 		}
 		// If a player and still on the corpse, report his corpse is destroyed and who is gibbing it
-		else if (corpse.classname == "player" && corpse.is_connected)
+		else if (corpse.classname == "player" && corpse.is_connected && !cannibal_eating) // no "destroys your corpse" when eaten
 		{
 			if (attacker)
 			if (attacker.classname == "player" && attacker.is_connected)
@@ -3720,6 +3741,8 @@ void(entity corpse, float damage, vector where, entity attacker, float directdmg
 		SpawnBloodEx(corpse.origin, 0.5, #MAX_CORPSE_BLOOD);
 		
 		// If not enough damage, dont spawn meat spray, sometimes dont also even if enough dmg
+		// (always spray when a cannibal bites)
+		if (!cannibal_eating)
 		if (random() > 0.6 || points < 20)
 			return;
 

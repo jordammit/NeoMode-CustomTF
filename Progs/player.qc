@@ -149,8 +149,10 @@ void() player_touch =
 	//WK 4/27/7 Boot to the Head! Taekwondo code
 	//Tae Kwon Do! Tae Kwon Do!
 	//This looks a bit odd since the stationary person being run INTO is Self, so the TKD person is Other.
-	if (other.job & #JOB_TKD && self.takedamage && self.health > 0 && other.health > 0) {
+	// Newer TKD (prozac, April 2023): only kicks during a leap (skill key), not by simply bumping into people
+	if (other.job & #JOB_TKD && self.takedamage && self.health > 0 && other.health > 0 && (other.job & #JOB_TKD_KICKACTIVE)) {
 		local float playerspeed,player2speed;
+		
 		playerspeed = vlen(other.last_frame_velocity); //Kicker speed
 		player2speed = vlen(self.last_frame_velocity); //Kickee speed
 		deathmsg = #DMSG_TKD; //WK 8-15-08 Fix deathmsg bug with TKD
@@ -159,12 +161,12 @@ void() player_touch =
 			if (self.job & #JOB_TKD) { //TWO TKD GUYS!
 				//The faster guy punches the slower (with a faster cooldown)
 				if (playerspeed > player2speed && other.last_boot_to_the_head < time) { //Other is faster
-					TF_T_Damage (self, other, other, playerspeed / 12, #TF_TD_NOTTEAM, #TF_TD_MELEE);
+					TF_T_Damage (self, other, other, playerspeed / #TKD_DIVISOR, #TF_TD_NOTTEAM, #TF_TD_MELEE);
 					other.last_boot_to_the_head = time + 2;
 					sprint (other, #PRINT_HIGH, "You punch him in the face!\n");
 					sprint (self, #PRINT_HIGH, "You get punched in the face!\n");
 				} else if (player2speed > playerspeed && self.last_boot_to_the_head < time) { //Self is faster
-					TF_T_Damage (other, self, self, player2speed / 12, #TF_TD_NOTTEAM, #TF_TD_MELEE);
+					TF_T_Damage (other, self, self, player2speed / #TKD_DIVISOR, #TF_TD_NOTTEAM, #TF_TD_MELEE);
 					self.last_boot_to_the_head = time + 2;
 					sprint (self, #PRINT_HIGH, "You hit him with a devestating spear hand punch!\n");
 					sprint (other, #PRINT_HIGH, "He hits you with a devestating kwan soo kong kyuck!\n");
@@ -225,31 +227,16 @@ void() player_touch =
 					other.items = other.items | #IT_QUAD;
 					other.super_damage_finished = time + score;
 					other.super_time = 1;
-					if (self.attack_finished < time)
-						self.attack_finished = time + 0.75;
-					if (self.job_finished < time)
-						self.job_finished = time + 1.5;
+					if (other.attack_finished < time) // newer TKD: the original set self's delays twice
+						other.attack_finished = time + 0.75;
+					if (other.job_finished < time)
+						other.job_finished = time + 1.5;
 
 					//WK 5-15-8 Make them each other's enemies so that we restrict their quad damage just to each other.
 					self.martyr_enemy = other;
 					other.martyr_enemy = self;
 
-					//WK 5-15-7 Remove all primed grenades so they don't blow up on them accidentally
-					local entity te;
-					te = find(world,classname,"grenade_timer");
-					while (te)
-					{
-						if (te.owner == self || te.owner == other)
-						{
-							te.nextthink = time + 0.1;
-							te.think = SUB_Remove;
-						}
-						te = find(te,classname,"grenade_timer");
-					}
-					self.tfstate = self.tfstate - (self.tfstate & #TFSTATE_GRENPRIMED);
-					self.tfstate = self.tfstate - (self.tfstate & #TFSTATE_GRENTHROWING);
-					other.tfstate = other.tfstate - (other.tfstate & #TFSTATE_GRENPRIMED);
-					other.tfstate = other.tfstate - (other.tfstate & #TFSTATE_GRENTHROWING);
+					// Newer TKD (September 2022): duels no longer cancel primed grenades
 				}			
 				if (other.last_push < time) {
 					//Push each self away, and up.
@@ -270,7 +257,7 @@ void() player_touch =
 
 					//5-15-08 Now that we know we're at least moving a little, we want to really just look at the difference in vectors
 					local vector temp_vector;
-					temp_vector = other.velocity - self.velocity;
+					temp_vector = other.last_frame_velocity - self.last_frame_velocity; // newer TKD ("Ivko fix"): speed from before the collision stopped us
 					playerspeed = vlen(temp_vector);
 
 					/* Debug Information */
@@ -320,7 +307,7 @@ void() player_touch =
 							sprint (other, #PRINT_HIGH, "You utterly devastate your opponent. Pilsung!!\n");
 						sprint (self, #PRINT_HIGH, "You were critically kicked by your opponent!\n");
 					}
-					TF_T_Damage (self, other, other, playerspeed / 12, #TF_TD_NOTTEAM, #TF_TD_MELEE);
+					TF_T_Damage (self, other, other, playerspeed / #TKD_DIVISOR, #TF_TD_NOTTEAM, #TF_TD_MELEE);
 					other.last_boot_to_the_head = time + 4;
 				}
 				//Even if our boot timer is down, we can still push him around on a different timer.
@@ -805,9 +792,10 @@ void() player_nail4   =[ $nailatt2, player_nail1  ]
 //============================================================================
 // ASSAULT CANNON FRAMES
 // Cannon powering up
-void() player_assaultcannonup1	 =[$nailatt1, player_assaultcannonup2  ] 
+void() player_assaultcannonup1	 =[$nailatt1, player_assaultcannonup2  ]
 {
-	if ((!self.button0) || (self.ammo_shells < 1) || intermission_running)
+	// STAL: self.ac_locked is the overheat lockout -- never spool up into it.
+	if ((!self.button0) || (self.ammo_shells < 1) || intermission_running || self.ac_locked)
 	{
 		// Let him/her walk again
 		//WK 2/8/7 Ass cannons can walk now
@@ -845,9 +833,10 @@ void() player_assaultcannonup1	 =[$nailatt1, player_assaultcannonup2  ]
 };
 
 // Cannon powering up 2
-void() player_assaultcannonup2	 =[$nailatt1, player_assaultcannonup1  ] 
+void() player_assaultcannonup2	 =[$nailatt1, player_assaultcannonup1  ]
 {
-	if ((!self.button0) || (self.ammo_shells < 1) || intermission_running)
+	// STAL: see player_assaultcannonup1.
+	if ((!self.button0) || (self.ammo_shells < 1) || intermission_running || self.ac_locked)
 	{
 		//WK 2/8/7 Ass cannons can walk now
 			//self.tfstate = self.tfstate - (self.tfstate & #TFSTATE_CANT_MOVE);
@@ -883,11 +872,12 @@ void() player_assaultcannonup2	 =[$nailatt1, player_assaultcannonup1  ]
 void() player_assaultcannon1   =[$nailatt1, player_assaultcannon2  ] 
 {
 	local string st;
+	local float interval;
 
 	muzzleflash();
 
 	//WK 8/4/7 Add in idle spin sound to the ass cannon, ala normal TF
-	if ((self.flags & #FL_ONGROUND) || (self.hook_out) || ((self.tf_items & #NIT_SCUBA) && self.waterlevel))
+	if (AC_CanDischarge())
 		sound (self, #CHAN_WEAPON, "weapons/asscan2.wav", 1, #ATTN_NORM);
 	else
 		sound (self, #CHAN_WEAPON, "weapons/asscan4.wav", 1, #ATTN_NORM);
@@ -906,6 +896,25 @@ void() player_assaultcannon1   =[$nailatt1, player_assaultcannon2  ]
 		return;
 	}
 
+	// STAL: bank this tick's heat before firing. Only rounds that actually
+	// leave the barrel count. an airborne cannon just spins, firing and
+	// burning nothing, so it must not heat up either. Tipping into lockout
+	// spins the gun down INSTEAD of firing, so the last shot of a burst
+	// lands exactly on the lockout mark rather than one tick past it.
+	if (AC_CanDischarge())
+	{
+		if (AC_HeatFireTick())
+		{
+			stuffcmd(self, "v_idlescale 0\n");
+			TeamFortress_SetSpeed(self);
+
+			self.weaponframe = 0;
+			self.count = 1;
+			player_assaultcannondown1();
+			return;
+		}
+	}
+
 	if (self.weaponframe == 2)
 		self.weaponframe = 4;
 	else
@@ -921,13 +930,20 @@ void() player_assaultcannon1   =[$nailatt1, player_assaultcannon2  ]
 		st = "20";
 	stuffcmd(self, st);
 	stuffcmd(self, "\n");
-	Attack_Finished(0.1);
+
+	// STAL: overheat ramp. The frame macro already stamped nextthink at the
+	// stock 0.1s; stretch it, and the global cooldown with it, so a hot
+	// barrel actually cycles slower instead of just claiming to.
+	interval = AC_FireInterval();
+	self.nextthink = time + interval;
+	Attack_Finished(interval);
 };
 
 // Cannon Firing 2
 void() player_assaultcannon2   =[$nailatt2, player_assaultcannon1  ]
 {
 	//local string st;
+	local float interval;
 
 	if ((!self.button0) || (self.ammo_shells < 1) || intermission_running)
 	{
@@ -943,6 +959,21 @@ void() player_assaultcannon2   =[$nailatt2, player_assaultcannon1  ]
 		return;
 	}
 
+	// STAL: see player_assaultcannon1.
+	if (AC_CanDischarge())
+	{
+		if (AC_HeatFireTick())
+		{
+			stuffcmd(self, "v_idlescale 0\n");
+			TeamFortress_SetSpeed(self);
+
+			self.weaponframe = 0;
+			self.count = 1;
+			player_assaultcannondown1();
+			return;
+		}
+	}
+
 	if (self.weaponframe == 2)
 		self.weaponframe = 4;
 	else
@@ -951,12 +982,16 @@ void() player_assaultcannon2   =[$nailatt2, player_assaultcannon1  ]
 	W_FireAssaultCannon();
 
 	// increase the heat of the cannon
+	// WK's screen-shake counter, unrelated to the overheat system (.ac_heat)
 	self.heat = self.heat + 0.1;
 	// Shake the screen
 	stuffcmd(self, "v_idlescale 0\n");
 	stuffcmd(self, "bf\n");
 
-	Attack_Finished(0.1);
+	// STAL: overheat ramp - see player_assaultcannon1.
+	interval = AC_FireInterval();
+	self.nextthink = time + interval;
+	Attack_Finished(interval);
 };
 
 // Cannon powering down
@@ -1392,7 +1427,7 @@ void() gib_touch =
 
 	//WK 6/27/7 Cannibals can eat gibs
 	if (other.classname == "player")
-	if (other.cutf2_items & #CUTF2_CANNIBAL)
+	if (other.cutf2_items & #CUTF2_CANNIBAL) // Cannibal proficiency (classic); the neo profession eats corpses instead
 	if (other.playerclass != #PC_UNDEFINED) // Skip Observers
 	if (!(other.done_custom & #CUSTOM_BUILDING)) // ppl customizing
 	if (other.health > 0)
@@ -2124,6 +2159,65 @@ void()	player_diee6	=	[	$deathe6,	player_diee7	] {};
 void()	player_diee7	=	[	$deathe7,	player_diee8	] {};
 void()	player_diee8	=	[	$deathe8,	player_diee9	] {};
 void()	player_diee9	=	[	$deathe9,	player_diee9	] {PlayerCorpse();};
+
+//==========================================================================
+// STAL: Mega Slam: after landing, the user gets back up by playing one
+// of the death animations in reverse. self = player. megaslam_state 4
+// freezes them meanwhile (TeamFortress_SetSpeed); if pain or death takes
+// over the animation, the slam timer in megaslam.qc unfreezes them anyway.
+
+void() player_slamrise =
+{
+	if (self.health <= 0)
+		return; // dying: the real death animation has taken over
+
+	if (self.frame <= self.megaslam_risestop)
+	{
+		MegaSlamRiseEnd(self);
+		return;
+	}
+
+	self.frame = self.frame - 1;
+	self.think = player_slamrise;
+	self.nextthink = time + #MEGASLAM_RISE_FRAMETIME;
+};
+
+void() player_slamrise_begin =
+{
+	local float i;
+
+	i = 1 + floor(random()*5);
+
+	if (i == 1)
+	{
+		self.frame = $deatha11;
+		self.megaslam_risestop = $deatha1;
+	}
+	else if (i == 2)
+	{
+		self.frame = $deathb9;
+		self.megaslam_risestop = $deathb1;
+	}
+	else if (i == 3)
+	{
+		self.frame = $deathc15;
+		self.megaslam_risestop = $deathc1;
+	}
+	else if (i == 4)
+	{
+		self.frame = $deathd9;
+		self.megaslam_risestop = $deathd1;
+	}
+	else
+	{
+		self.frame = $deathe9;
+		self.megaslam_risestop = $deathe1;
+	}
+
+	self.weaponframe = 0;
+	self.think = player_slamrise;
+	self.nextthink = time + #MEGASLAM_RISE_FRAMETIME;
+};
 
 void()	player_die_ax1	=	[	$axdeth1,	player_die_ax2	] {};
 void()	player_die_ax2	=	[	$axdeth2,	player_die_ax3	] {};

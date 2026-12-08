@@ -1845,15 +1845,43 @@ float(float pick) RTD_EffectDuration =
 
 void(entity p, float pick) RTD_DoEffect;
 
+// Favor skill adjustments: rolls that count as bad, which a Favor holder re-rolls once.
+float(float pick) RTD_IsBad =
+{
+    if (pick == 1 || pick == 2 || pick == 3 || pick == 4)
+        return #TRUE;   // dizzy, hallucinations, tranq, fire in the hole
+    if (pick == 8 || pick == 9 || pick == 10 || pick == 11)
+        return #TRUE;   // frog, mindmelt, spy slide, leg breaker
+    if (pick == 13 || pick == 16 || pick == 18)
+        return #TRUE;   // need a medic, the cursed, leg head
+    if (pick == 23 || pick == 24)
+        return #TRUE;   // slippery, ouch
+    return #FALSE;
+};
+
 void(entity p) RTD_ApplyEffect =
 {
-    local float pick;
+    local float pick, bad;
 
     pick = floor(random() * #RTD_NUM_EFFECTS);
     if (pick >= #RTD_NUM_EFFECTS)
         pick = #RTD_NUM_EFFECTS - 1;
     if (pick < 0)
         pick = 0;
+
+    // Favor (neo): a bad roll is re-rolled once
+    if (HasFavor(p))
+    {
+        bad = RTD_IsBad(pick);
+        if (bad)
+        {
+            pick = floor(random() * #RTD_NUM_EFFECTS);
+            if (pick >= #RTD_NUM_EFFECTS)
+                pick = #RTD_NUM_EFFECTS - 1;
+            if (pick < 0)
+                pick = 0;
+        }
+    }
 
     RTD_DoEffect(p, pick);
 };

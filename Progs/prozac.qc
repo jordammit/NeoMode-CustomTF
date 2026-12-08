@@ -4,8 +4,8 @@
 =========================================================//
  ProZac Message Of The Day (MOTD) and un/related stuff :)
 =========================================================*/
-                                             // v2606w1
-#define MSG_OFTEN_CUTFVERSION "Running Îåï Íïäå ö”˜’˜÷“\nForked from progs build 272 Û02¯02¯2009Ý\n"
+                                             // v2608w1
+#define MSG_OFTEN_CUTFVERSION "Running Îåï Íïäå ö”˜’š÷“\nForked from progs build 272 Û02¯02¯2009Ý\n"
 
 #define MSG_INFO "\nType ¢cmd help¢ to see additional client commands.\n"
 

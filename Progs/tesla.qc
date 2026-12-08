@@ -759,18 +759,7 @@ void() Tesla_Touch =
 			return;
 		}
 
-		if (other.job & #JOB_TKD) { //4/27/7 TKD people are so tough they can defeat point defense systems
-			//If it is an enemy building, we destroy it with a mighty karate chop!!
-			if (!Teammate(self.real_owner, other) && other.last_boot_to_the_head < time)
-			{
-				sprint(other,#PRINT_HIGH,"You deliver a mighty karate chop to the sentry gun!\n");
-				sprint(self.real_owner,#PRINT_HIGH,"Your sentry gun just got karate chopped!\n");
-				TF_T_Damage (self, other, other, 100, #TF_TD_NOTTEAM, #TF_TD_MELEE);
-				other.last_boot_to_the_head = time + 5; //Delay after such a mighty blow
-				Spy_RemoveDisguise(other);
-			}
-			return;
-		}
+		// (WK 4/27/7 TKD "karate chop" against point defense removed: newer TKD dropped it)
 
 		//TF_T_Damage (other, self, self.real_owner, 400, #TF_TD_NOTTEAM, #TF_TD_ELECTRICITY);
 		if (!Teammate(other, self.real_owner) && (other.is_undercover != 1)) // <== FIXME

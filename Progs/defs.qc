@@ -1096,7 +1096,29 @@ float(entity targ, entity inflictor) CanDamage;
 .float reload_laser_cannon;
 
 // STALLIANO
-.float    modify_origin_class;   // stock playerclass at time of `modify`
+.float modify_origin_class;   // stock playerclass at time of `modify`
+.float shinigami_grav;   // shinigami rifle per-bullet drop rate
+.float sa_barlevel;      // shinigami charge meter: last drawn bucket 0..10, -1 = gauge is down
+.float custom_bonus_health; // leftover-money bonus HP currently baked into max_health
+
+// Assault cannon overheat. Deliberately NOT self.heat -- the AC already uses
+// that for its spin-up frame counter and the sniper rifle uses it for the
+// charge start time. See the AC OVERHEAT block at the top of weapons.qc.
+.float ac_heat;       // seconds of continuous fire currently banked
+.float ac_heat_fire;  // time of the last AC fire tick; heat integrator stamp
+.float ac_heat_cool;  // time the cooldown was last serviced
+.float ac_locked;     // TRUE while the barrel is in forced spin-down lockout
+.float ac_barstate;   // heat meter dedupe key (bucket*10 + tier), -1 = meter is down
+.float ac_ammo_debt;  // Neo: fractional carry for the accelerated ammo burn
+
+// Live-tunable assault cannon settings, parsed out of localinfo once a second
+// and cached here so every consumer in a frame agrees. See AC_RefreshConfig in
+// weapons.qc for the key names and their validation.
+float ac_cfg_time;    // next time the localinfo keys get re-read
+float ac_cfg_ramp;    // localinfo ac_heat_ramp - seconds of fire before the rate sags
+float ac_cfg_lock;    // localinfo ac_heat_max  - seconds of fire that force a spin-down
+float ac_cfg_cool;    // localinfo ac_cool      - heat-seconds shed per second
+float ac_cfg_ammo;    // localinfo ac_neo_ammo  - Neo ammo burn multiplier
 
 //----------------------------------------------//
 
@@ -1237,6 +1259,29 @@ float no_grapple;
 //float headless;
 
 float custom_mode;
+
+// STAL
+float skillset_neo; // localinfo skillset: classic = 0, neo (default) = 1. Read at map start only.
+void(entity p, float refund) SkillsetSanitize;
+.float cannibal_level;  // Gorge: level 0..CANNIBAL_LEVELS, raises the max-health cap
+.float cannibal_eaten;  // Gorge: corpses eaten since the profession was bought
+float cannibal_eating;   // TRUE while a Gorge bite calls DamageCorpse
+void() JobCannibal;
+.float megaslam_state;   // Mega Slam: 0 idle, 1 rising, 2 hanging at the top, 3 slamming down
+.float megaslam_oldgrav; // gravity to put back after the slam
+.float megaslam_risestop; // Mega Slam: frame where the reverse death animation (getting up) ends
+void(entity p) MegaSlamRiseEnd;
+.vector deflect_dir;     // Deflector: direction the shield faces
+float deflector_busy;    // TRUE while a reflected shot is applied
+void() JobMegaSlam;
+void() MegaSlamLaunch;
+void() JobDeflector;
+float(entity targ, entity inflictor, entity attacker, float damage) DeflectorReflectShot;
+float(entity p) HasFavor;
+float(entity p, entity opp, float badchance) FavorBadVs;
+float(entity p, float badchance) FavorBad;
+float(entity p, entity opp, float badchance) FavorBadRoll;
+
 float stock_mode;
 float extras_mode;
 
@@ -1777,6 +1822,7 @@ float		rj; 				// Rocket Jump Modifier
 #define CUTF2_BLACK_HOLE_GUN		4096 //WK 5-15-08 Weapons with negative knockation
 #define CUTF2_MASSIVE_ATTACK		8192 //WK 1-19-09 Double knockback on weapons
 #define CUTF2_VOID_BODY     		16384 //WK 1-19-09 Negative knockback on self
+#define CUTF2_FAVOR			32768 // Favor proficiency (skillset neo): chance rolls go your way
 
 //CUTF2 constants
 #define CUTF2_LONG_BARREL_SPREAD_FACTOR 0.8 //80% normal spread
@@ -1807,9 +1853,12 @@ float		rj; 				// Rocket Jump Modifier
 //WK New jobs!
 #define JOB_TKD 			262144 // WK 4/27/7 Tae Kwon Do -- Boot to the Head!
 #define JOB_PSION				524288 // WK 4/27/7 Psionizes people! In air, drop them. On ground, pulls close.
+#define JOB_CANNIBAL			1048576 // Cannibal as a profession (skillset neo only)
+#define JOB_MEGASLAM			2097152 // Mega Slam (skillset neo only)
+#define JOB_DEFLECTOR			4194304 // Deflector (skillset neo only)
 
 //This is the sum of all jobs above...
-#define JOB_ALL 			788479 //Not a job, used to simplify bit operators
+#define JOB_ALL 			8128511 //Not a job, used to simplify bit operators
 
 //STATES WE ARE IN FOR JOB
 //Every time we add one, make sure it gets reset in tfort.qc!
@@ -1819,6 +1868,8 @@ float		rj; 				// Rocket Jump Modifier
 #define JOB_BLOODY_KNIFE	16384 //We've gone OJ on someone
 #define JOB_EXTRA1		65536 // Warlock, guerilla and army extra
 #define JOB_EXTRA2		131072// 2nd extra 
+#define JOB_TKD_KICKACTIVE	32768 // newer TKD: set during a leap; kicks only land while it is set
+.float tkd_vertical; // TKD: in the air from a vertical leap, so a second press stays vertical (cleared on landing)
 
 /*==================================================*/
 /* New Weapon Related Defines						*/
@@ -1871,6 +1922,12 @@ float		rj; 				// Rocket Jump Modifier
 #define WEAP_SNIPER_RIFLE_MIN_DAMG	60 //WK 2/8/7 Increase snapshot damage from 50 to 60
 #define WEAP_SNIPER_RIFLE_MAX_DAMG	190 //WK 1/7/7 400 6/1/7 220, to compensate for LPB code removal
 #define WEAP_SNIPER_MAX_RANGE 8092
+
+// STAL: Shinigami Rifle ballistics control 2026-06-11
+#define SHINIGAMI_SPEED_MIN         2650
+#define SHINIGAMI_SPEED_RANGE       1350
+#define SHINIGAMI_GRAV_MAX          320   // drop rate at zero charge
+#define SHINIGAMI_GRAV_RANGE        280   // subtracted at full charge -> 40 at full
 
 // Medikit
 #define WEAP_MEDIKIT_HEAL	200  // Amount medikit heals per hit
@@ -2717,6 +2774,7 @@ float deathmsg; 	// Global, which is set before every T_Damage, to indicate
 #define DMSG_PSION		  75
 #define DMSG_SHINIGAMI		  76
 #define DMSG_EXPLOSIVE_SHOT   77
+#define DMSG_MEGASLAM		  78
 
 //Defs for objects a spikeshooter can spawn  Misc.qc
 #define SPAWNFLAG_SUPERSPIKE	1 

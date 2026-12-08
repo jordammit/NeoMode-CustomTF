@@ -278,6 +278,8 @@ float() ComputeLoadoutCost =
 		total = total + #COST_ARMOR_PIERCING;
 	if (self.cutf2_items & #CUTF2_CANNIBAL)
 		total = total + #COST_CANNIBAL;
+	if (self.cutf2_items & #CUTF2_FAVOR)
+		total = total + #COST_FAVOR;
 	if (self.cutf2_items & #CUTF2_VOID_BODY)
 		total = total + #COST_VOID_BODY;
 	if (self.cutf2_items & #CUTF2_RECOILLESS_RIFLE)
@@ -314,6 +316,12 @@ float() ComputeLoadoutCost =
 		total = total + #COST_TKD;
 	if (self.job & #JOB_PSION)
 		total = total + #COST_PSION;
+	if (self.job & #JOB_CANNIBAL)
+		total = total + #COST_CANNIBAL_JOB;
+	if (self.job & #JOB_MEGASLAM)
+		total = total + #COST_MEGASLAM;
+	if (self.job & #JOB_DEFLECTOR)
+		total = total + #COST_DEFLECTOR;
 
 	// Job extras: not all jobs have extras, only those that do are billed.
 	// JOB_EXTRA1 / JOB_EXTRA2 cost depends on which job the player has.
@@ -505,6 +513,22 @@ void() DropToCustomClassGen =
 		do_preserve = 0;
 	if (self.done_custom & #CUSTOM_SELLING)
 		do_preserve = 0;
+
+	// STAL: the previous build's leftover-money bonus is baked into max_health.
+	// Strip it before the menu reads max_health, so CalcCustomCost still
+	// recognises the health/armor tier -- it identifies tiers 1 and 2 by an
+	// exact max_health of 75 / 90, which an inflated value silently misses,
+	// costing the player the tier refund. DropFromCustomClassGen re-applies
+	// the bonus on the way out. Wipe mode resets max_health below anyway.
+	if (self.custom_bonus_health > 0)
+	{
+		self.max_health = self.max_health - self.custom_bonus_health;
+		if (self.max_health < 50)
+			self.max_health = 50;
+		if (self.health > self.max_health)
+			self.health = self.max_health;
+		self.custom_bonus_health = 0;
+	}
 
 	if (do_preserve)
 	{
@@ -766,6 +790,9 @@ void() DropToCustomClassGen =
 			// player had bought it from the custom menu.
 			// Result can be negative -- player must sell items in the menu
 			// before finishing if so.
+			// Drop stock-class jobs the current skillset doesn't offer (e.g. Medic's Crusader in neo)
+			SkillsetSanitize(self, #FALSE);
+
 			self.money = custom_money - ComputeLoadoutCost();
             
 			// STAL DEBUG: snap-exit state
@@ -847,7 +874,7 @@ void() DropToCustomClassGen =
 	}
 	else
 	{
-		// === WIPE MODE (original behavior, unchanged) ===
+		// === WIPE MODE (original behavior) ===
 		self.gravity = 1;
 		self.aura = 0;
 
@@ -911,6 +938,7 @@ void() DropToCustomClassGen =
 		self.maxspeed = 0; //Can't move while buying
 		self.max_health = 50;
 		self.health = 50;
+		self.custom_bonus_health = 0; // STAL: base HP again, no bonus baked in
 	}
 
 	GiveFreeStuff(self);
@@ -1030,6 +1058,18 @@ void() DropFromCustomClassGen =
 	// Stock-class equipment is partially refunded as leftover money during
 	// the snap; converting that leftover to HP would inflate health beyond
 	// what the player explicitly bought.
+	// Also strip any bonus this build already carries before recomputing.
+	// Without this every menu exit stacked another bonus_health on top of the
+	// last one -- re-entering the menu and buying nothing still re-applied the
+	// full bonus, so health grew on every trip through the menu.
+	if (self.custom_bonus_health > 0)
+	{
+		self.max_health = self.max_health - self.custom_bonus_health;
+		if (self.max_health < 50)
+			self.max_health = 50;
+		self.custom_bonus_health = 0;
+	}
+
 	if (self.money > 0)
 	if (!was_modify) {
 		local float bonus_health;
@@ -1045,6 +1085,7 @@ void() DropFromCustomClassGen =
 		else if (self.money <  3000) bonus_health = 45;
 		else bonus_health = 50;
 
+		self.custom_bonus_health = bonus_health; // remember it so we can undo it next time
 		self.max_health = self.max_health + bonus_health;
 	}
 
@@ -1488,6 +1529,11 @@ void(float cost, float type) BuyJob =
 	//Ok we buy it
 	self.job = type;
 	self.money = self.money - cost;
+	if (type == #JOB_CANNIBAL)
+	{
+		self.cannibal_level = 0;
+		self.cannibal_eaten = 0;
+	}
 	PrintMoney();
 };
 
@@ -2622,4 +2668,74 @@ float(float inp) ItemIsFree =
 		return #FALSE; // bug, anyway
 
 	return #FALSE;
+};
+
+//==========================================================================
+// STAL: Skillset (localinfo skillset classic|neo)
+// Takes skills the current skillset doesn't offer out of a loadout, e.g. a
+// career carried over from a map that ran the other skillset.
+//   classic: Chaplan, Martyr, Crusader offered; Cannibal is a proficiency
+//   neo:     those three removed; Cannibal is the Gorge profession
+// With refund TRUE, the price of anything taken away goes back to p.money.
+//==========================================================================
+void(entity p, float refund) SkillsetSanitize =
+{
+	local float cost;
+
+	cost = 0;
+
+	if (skillset_neo)
+	{
+		if (p.job & (#JOB_CHAPLAN | #JOB_MARTYR | #JOB_CRUSADER))
+		{
+			if (p.job & #JOB_CHAPLAN)
+				cost = #COST_CHAPLAN;
+			else if (p.job & #JOB_MARTYR)
+				cost = #COST_MARTYR;
+			else
+				cost = #COST_CRUSADER;
+
+			p.job = 0;
+		}
+
+		// Cannibal proficiency doesn't exist in neo (it's the Gorge profession)
+		if (p.cutf2_items & #CUTF2_CANNIBAL)
+		{
+			p.cutf2_items = p.cutf2_items - #CUTF2_CANNIBAL;
+			cost = cost + #COST_CANNIBAL;
+		}
+	}
+	else
+	{
+		// Gorge profession doesn't exist in classic (Cannibal is a proficiency)
+		if (p.job & #JOB_CANNIBAL)
+		{
+			p.job = 0;
+			cost = cost + #COST_CANNIBAL_JOB;
+		}
+
+		// Neo-only skills
+		if (p.job & #JOB_MEGASLAM)
+		{
+			p.job = 0;
+			cost = cost + #COST_MEGASLAM;
+		}
+		if (p.job & #JOB_DEFLECTOR)
+		{
+			p.job = 0;
+			cost = cost + #COST_DEFLECTOR;
+		}
+		if (p.cutf2_items & #CUTF2_FAVOR)
+		{
+			p.cutf2_items = p.cutf2_items - #CUTF2_FAVOR;
+			cost = cost + #COST_FAVOR;
+		}
+	}
+
+	if (refund)
+	if (cost)
+	{
+		p.money = p.money + cost;
+		sprint(p, #PRINT_HIGH, "Skills this server no longer offers were removed and refunded.\n");
+	}
 };

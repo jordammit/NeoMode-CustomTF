@@ -868,7 +868,7 @@ void() HallucinationTimer =
 	self.nextthink = time + #GR_HALLU_TIME;
 
 	// Kick
-	if (random() < 0.5)
+	if (FavorBadRoll(self.owner, world, 0.5)) // Favor adjusts it
 	{
 		KickPlayer(-10, self.owner);
 	}

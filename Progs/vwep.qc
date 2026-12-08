@@ -20,7 +20,9 @@
 
 	Every model registered here MUST have the same 143 frames as
 	player.mdl, or the weapon will float/snap during animations.
-	(w_mac10, w_laserg and w_proxgren don't, so they're not used.)
+	Extra frames after 142 are fine (players never use them), e.g.
+	w_laserg2.mdl has 151. (w_mac10, w_laserg and w_proxgren have too
+	few, so they're not used.)
 
 	Set localinfo "vweps" "off" to disable.
 
@@ -56,6 +58,7 @@ float vwep_enabled;
 #define VW_ASSCAN	16
 #define VW_RAIL 	17
 #define VW_AIRGUN	18
+#define VW_LASERG	19
 
 void() VWEP_Precache =
 {
@@ -90,6 +93,7 @@ void() VWEP_Precache =
 	precache_vwep_model("progs/w_asscan2.mdl"); // 16
 	precache_vwep_model("progs/w_rail.mdl");	// 17
 	precache_vwep_model("progs/w_airgun.mdl");	// 18
+	precache_vwep_model("progs/w_laserg2.mdl"); // 19
 
 	vwep_enabled = #TRUE;
 };
@@ -156,7 +160,7 @@ void() VWEP_Update =
 	else if (cw == #WEAP_INCENDIARY)		vw = #VW_ROCK2;
 	else if (cw == #WEAP_FLAMETHROWER)		vw = #VW_ROCKFL;
 	else if (cw == #WEAP_LIGHTNING) 		vw = #VW_LIGHT;
-	else if (cw == #WEAP_LASERCANNON)		vw = #VW_LIGHT;	// w_laserg.mdl only has 105 frames
+	else if (cw == #WEAP_LASERCANNON)		vw = #VW_LASERG;
 	else if (cw == #WEAP_SNIPER_RIFLE)		vw = #VW_SRIFLE;
 	else if (cw == #WEAP_AUTO_RIFLE)		vw = #VW_SRIFLE;
 	else if (cw == #WEAP_ASSAULT_CANNON)	vw = #VW_ASSCAN;

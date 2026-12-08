@@ -1567,6 +1567,11 @@ void(entity targ, entity attacker) ClientObituary =
 					deathstring = " was lobotomized by ";
 					deathstring2 = "'s psionic mind blast\n";
 				}
+				else if (deathmsg == #DMSG_MEGASLAM)
+				{
+					deathstring = " was flattened by ";
+					deathstring2 = "'s Mega Slam\n";
+				}
 				else if (deathmsg == #DMSG_TKD)
 				{
 					if (rnum <= 0.15) {

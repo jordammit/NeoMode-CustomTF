@@ -1,6 +1,9 @@
 void () BadTinker = {
 	local float prob;
 	prob = random();
+	if (HasFavor(self)) // Favor: a bad outcome is re-rolled once
+	if (prob > 0.6)
+		prob = random();
 		if (prob <= 0.6){ // Zilch
 		sprint(self,#PRINT_HIGH,"Nothing happened.\n");
 	}
@@ -45,7 +48,7 @@ void () DoTinker = {
 		else
 						thresh = 0.75;
 
-		if (random() <= thresh){ // Uh Oh!
+		if (FavorBadRoll(self, world, thresh)){ // Uh Oh! (Favor adjusts it)
 			BadTinker();
 			return;
 		}
@@ -54,6 +57,9 @@ void () DoTinker = {
 			enough = #TRUE;
 		// Ok, good tinker.
 		prob = random();
+		if (HasFavor(self)) // Favor: "nothing happened" is re-rolled once
+		if (prob <= 0.2)
+			prob = random();
 		if (prob <= 0.2){ // Zilch, yet again.
 			sprint(self,#PRINT_HIGH,"Nothing happened.\n");
 		}

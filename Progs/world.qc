@@ -12,7 +12,8 @@ void() ResetVoteEnt;
 void() PrecacheRuneModels;
 void() ReteamTimer;
 void() RTD_Init;  // STAL: RTD entity mode init; see rtd.qc
-void() VWEP_Precache; // STLA: visible weapons; see vwep.qc
+void() VWEP_Precache; // STAL: visible weapons; see vwep.qc
+void() Indicator_Precache; // STAL: friend/enemy indicators; see indicator.qc
 //==============//
 
 void() InitBodyQue;
@@ -360,6 +361,7 @@ void() worldspawn =
 	precache_model ("progs/gib3.mdl");
 
 	VWEP_Precache();	// visible weapons, if the server supports ZQ_VWEP
+	Indicator_Precache();	// STAL: Neo-mode friend/foe indicators
 
 	precache_model ("progs/s_bubble.spr");	// drowning bubbles
 	precache_model ("progs/s_explod.spr");	// sprite explosion
@@ -680,7 +682,7 @@ void() InitBodyQue =
 // respawned elsewhere
 void(entity ent) CopyToBodyQue =
 {
-	local entity que_item;
+	local entity que_item, te;
 	
 	if (ent.modelindex == modelindex_null)
 		return; // OfN Dont let invisible stuff on bodyque
@@ -727,6 +729,17 @@ void(entity ent) CopyToBodyQue =
 	#endif
 
 	que_item.#corpse_HP = ent.#corpse_HP;
+
+	// Cannibal: keep eating the corpse when it moves to the body queue
+	te = find(world, classname, "timer");
+	while (te)
+	{
+		if (te.netname == "cannibal")
+		if (te.enemy == ent)
+			te.enemy = que_item;
+
+		te = find(te, classname, "timer");
+	}
 	// OfN end
 
 	// Cycle-advance que pointer if current was used

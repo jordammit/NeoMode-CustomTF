@@ -551,8 +551,13 @@ void() JobBerserker =
 	newmis.think = BerserkerKillTimer;
 	newmis.owner = self;
 	
-	if (self.health > #BERSERKER_HP_COST)
-		TF_T_Damage(self, self, self, #BERSERKER_HP_COST, #TF_TD_IGNOREARMOUR, #TF_TD_OTHER);
+	local float hpcost;
+	hpcost = #BERSERKER_HP_COST;
+	if (skillset_neo)
+		hpcost = #BERSERKER_HP_COST_NEO;
+
+	if (self.health > hpcost)
+		TF_T_Damage(self, self, self, hpcost, #TF_TD_IGNOREARMOUR, #TF_TD_OTHER);
 	else
 	{
 		self.health = 1;
@@ -695,7 +700,7 @@ void() JobJudoka =
 				// STAL: Neo has all runes, so Resist would normally make him immune
 				// immune to Judo. Instead, give the Judoka a small chance to slip
 				// past the protection, though most of the time Neo still resists.
-				if (random() < 0.7) //30% success rate
+				if (FavorBadRoll(self, trace_ent, 0.7)) //30% success rate (Favor adjusts it)
 				{
 					sprint (self, #PRINT_HIGH, "Neo deflects your attempt with ease!\n");
 					sprint (trace_ent, #PRINT_HIGH, self.netname);
@@ -858,26 +863,85 @@ void() JobGuerilla;
 
 //WK 4/27/7 Brakes for the TKD Leap
 //This is called two seconds or so after TKD skill, to break speed and reset gravity.
-void () JobTKDThink = 
+void () JobTKDThink =
 {
-	local float playerspeed;
-	playerspeed = vlen(self.owner.velocity);
+	// STAL: replaces the old air brake, which cut speed straight down to max
+	// leg speed when the leap ended and made bunnyhopping out of a kick
+	// impossible. Now, while airborne, horizontal speed rolls off gradually
+	// toward the speed going into the leap (at least max leg speed) + half of
+	// what the leap added. The closer to the ground (a flat leap stays low, a
+	// high one doesn't), the faster it drops.
+	// self = timer, owner = player, ltime = end of the leap, dmg = speed cap,
+	// cnt = timeout, lip = leap has ended.
+	local entity p;
+	local vector hv;
+	local float hs, capspeed, aboveground, closeness, rate, newhs;
 
-/* Debugging Info
-	local string temp_foo;
-	temp_foo = ftos(playerspeed);
-	bprint(#PRINT_HIGH,"Final Speed :");
-	bprint(#PRINT_HIGH,temp_foo);
-	bprint(#PRINT_HIGH,"\n");
-*/
+	p = self.owner;
 
-	//Normalize speed back down to max allowed
-	if (playerspeed > self.owner.maxspeed) playerspeed = self.owner.maxspeed / playerspeed;
-	else playerspeed = 1;
-	//self.owner.velocity = self.owner.velocity * playerspeed; - STAL: No TKD airbrake - incoming balance issues :) 
-	self.owner.gravity = 1;
+	// End of the leap: the kick window closes and gravity goes back to normal
+	if (!self.lip)
+	if (time >= self.ltime)
+	{
+		p.job = p.job - (p.job & #JOB_TKD_KICKACTIVE);
+		p.gravity = 1;
+		self.lip = #TRUE;
+	}
 
-	self.think = SUB_Remove;
+	if (!p.is_connected || p.health <= 0 || time > self.cnt)
+	{
+		if (!self.lip)
+		{
+			p.job = p.job - (p.job & #JOB_TKD_KICKACTIVE);
+			p.gravity = 1;
+		}
+		dremove(self);
+		return;
+	}
+
+	if ((p.flags & #FL_ONGROUND) || (p.waterlevel >= 2))
+	{
+		// Landed (or in water): done once the leap is over
+		if (self.lip)
+		{
+			dremove(self);
+			return;
+		}
+	}
+	else
+	{
+		hv = p.velocity;
+		hv_z = 0;
+		hs = vlen(hv);
+		capspeed = self.dmg;
+
+		if (hs > capspeed)
+		{
+			// How high above the ground are we?
+			traceline(p.origin, p.origin - '0 0 1024', #TL_ANY_SOLID, p);
+			aboveground = p.origin_z + p.mins_z - trace_endpos_z;
+			if (aboveground < 0)
+				aboveground = 0;
+
+			closeness = 1 - aboveground / #TKD_ROLLOFF_HEIGHT;
+			if (closeness < 0)
+				closeness = 0;
+
+			rate = #TKD_ROLLOFF_MIN + (#TKD_ROLLOFF_MAX - #TKD_ROLLOFF_MIN) * closeness;
+			newhs = hs - rate * 0.1;
+			if (newhs < capspeed)
+				newhs = capspeed;
+
+			p.velocity_x = p.velocity_x * (newhs / hs);
+			p.velocity_y = p.velocity_y * (newhs / hs);
+		}
+		else if (self.lip)
+		{
+			dremove(self); // already down to the cap
+			return;
+		}
+	}
+
 	self.nextthink = time + 0.1;
 };
 
@@ -887,12 +951,22 @@ void () JobTKDThink =
 #define TKDLONGJUMPRESET 4.5 //WK 1-19-09 Was 5
 void() JobTKD =
 {
-	local float playerspeed;
-	local entity TKD_Brake;
+	local float playerspeed, speedbefore, boost, highjump;
+	local entity TKD_Brake, te, next;
 	local vector temp_velocity;
 
 	if (self.job & #JOB_ACTIVE) //WK 5-15-7 Don't allow further jumps after a double jump
 		return;
+
+	// One roll-off at a time: a double jump replaces the first leap's timer
+	te = find(world, netname, "tkdtimer");
+	while (te)
+	{
+		next = find(te, netname, "tkdtimer");
+		if (te.owner == self)
+			dremove(te);
+		te = next;
+	}
 
 	TKD_Brake = spawn();
 	TKD_Brake.owner = self;
@@ -907,12 +981,28 @@ void() JobTKD =
 	else
 		sound (self, #CHAN_VOICE, "demon/djump.wav", 1, #ATTN_NORM);
 
+	// Newer TKD (prozac, April 2023): you can only kick during a leap
+	self.job = self.job | #JOB_TKD_KICKACTIVE;
+
 	temp_velocity = self.velocity;
 	temp_velocity_z = 0;
 	playerspeed = vlen(temp_velocity);
+	speedbefore = playerspeed;
 
-	if (playerspeed < 180) { //High jump
-		TKD_Brake.nextthink = time + #TKDHIGHJUMPTIME;
+	// STAL: in the air from a vertical leap, a second press stays vertical unless
+	// you're moving faster than your max leg speed. Drifting a little used to tip
+	// it past 180 and turn the double jump into a long jump.
+	highjump = #FALSE;
+	if (playerspeed < 180)
+		highjump = #TRUE;
+	else if (self.tkd_vertical)
+	if (!(self.flags & #FL_ONGROUND))
+	if (playerspeed <= self.maxspeed)
+		highjump = #TRUE;
+
+	if (highjump) { //High jump
+		self.tkd_vertical = #TRUE;
+		TKD_Brake.ltime = time + #TKDHIGHJUMPTIME;
 		self.job_finished = time + #TKDHIGHJUMPRESET; //High jumps are less tiring
 
 		//We allow ninja-style double jumps, but only once.
@@ -942,7 +1032,7 @@ void() JobTKD =
 		else
 			self.velocity_z = self.velocity_z + 180;
 
-		TKD_Brake.nextthink = time + #TKDLONGJUMPTIME;
+		TKD_Brake.ltime = time + #TKDLONGJUMPTIME;
 		self.job_finished = time + #TKDLONGJUMPRESET; //Long jumps are tiring
 	}
 
@@ -954,7 +1044,21 @@ void() JobTKD =
 	sprint(self,#PRINT_HIGH,"\n");
 */
 
-	self.attack_finished = TKD_Brake.nextthink;
+	// Roll-off cap (JobTKDThink): speed going in + half of what the leap added.
+	// Going in slower than max leg speed counts as max leg speed, so standing
+	// high jumps and slow leaps aren't braked below normal running speed.
+	temp_velocity = self.velocity;
+	temp_velocity_z = 0;
+	boost = vlen(temp_velocity) - speedbefore;
+	if (boost < 0)
+		boost = 0;
+	if (speedbefore < self.maxspeed)
+		speedbefore = self.maxspeed;
+	TKD_Brake.dmg = speedbefore + boost * 0.5;
+	TKD_Brake.cnt = time + #TKD_ROLLOFF_TIMEOUT;
+	TKD_Brake.nextthink = time + 0.1;
+
+	self.attack_finished = TKD_Brake.ltime;
 	self.flags = self.flags - (self.flags & #FL_ONGROUND);	
 };
 
@@ -1383,6 +1487,12 @@ void() UseJobSkill =
 		JobTKD();
 	else if (myjob & #JOB_PSION)
 		JobPsion();
+	else if (myjob & #JOB_CANNIBAL)
+		JobCannibal();
+	else if (myjob & #JOB_MEGASLAM)
+		JobMegaSlam();
+	else if (myjob & #JOB_DEFLECTOR)
+		JobDeflector();
 	else {
 		sprint(self,#PRINT_HIGH,"You don't have a job. Go get employed.\n");
 		self.job_finished = time + 5; //Don't let them print this message that often

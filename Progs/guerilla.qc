@@ -525,7 +525,7 @@ void() GuerillaExplode =
 					if (!Teammate(te, self.owner) || te == self.owner)
 					if (!(te.invincible_finished > time))
 					if (te.is_connected)
-					if (!(te.armorclass & #AT_SAVEEXPLOSION) || random() < 0.25) // blast armor avoids our legs to be hurt most of the time
+					if (!(te.armorclass & #AT_SAVEEXPLOSION) || FavorBadRoll(te, self.owner, 0.25)) // blast armor avoids our legs to be hurt most of the time (Favor adjusts it)
 					if (te.origin_z > self.origin_z) // only hurt legs if hit from below..
 					{
 						if (HurtLegs(te,legdmg))

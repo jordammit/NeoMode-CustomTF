@@ -1680,6 +1680,18 @@ void(entity p) TeamFortress_SetSpeed =
 	// STOP THAT SILLY DAMN BUGS, SPY SLIDING ETC.. !!!!!!!!!!!!!!!!!!!!!!!!! -//
 	if (p.is_feigning || p.is_haxxxoring || p.is_detpacking || p.is_building)
 		p.tfstate = p.tfstate | #TFSTATE_CANT_MOVE;
+	// - STAL
+	// Cannibal (Gorge) can't move while eating
+	if (p.job & #JOB_CANNIBAL)
+	if (p.job & #JOB_ACTIVE)
+		p.tfstate = p.tfstate | #TFSTATE_CANT_MOVE;
+	// Deflector can't move while the shield is up; Mega Slam hangs at the top
+	if (p.job & #JOB_DEFLECTOR)
+	if (p.job & #JOB_ACTIVE)
+		p.tfstate = p.tfstate | #TFSTATE_CANT_MOVE;
+	if (p.megaslam_state == 2 || p.megaslam_state == 4) // 4: getting back up after the slam
+		p.tfstate = p.tfstate | #TFSTATE_CANT_MOVE;
+	// STAL -
 	//-------------------------------------------------------------------------//
 
 	// Check for any reason why they can't move at all
@@ -2262,9 +2274,11 @@ void() TeamFortress_SetEquipment =
 	self.job = self.job - (self.job & #JOB_ACTIVE);
 	self.job = self.job - (self.job & #JOB_FULL_HIDE);
 	self.job = self.job - (self.job & #JOB_TIRED);
+	self.job = self.job - (self.job & #JOB_TKD_KICKACTIVE); // newer TKD kick window
 	//self.job = self.job - (self.job & #JOB_MARTYR_ENEMY);
 	self.job_finished = time;
 	self.martyr_enemy = self; // reset martyr enemy
+	self.megaslam_state = 0; // no Mega Slam in progress after respawning
 	self.stored_deathmsg = 0; // reset stored death message
 
 	if ( self.playerclass == #PC_CUSTOM ) //WK - Reset the custom class
@@ -2911,6 +2925,12 @@ string(float pc) TeamFortress_GetJobName =
 		return "Taekwondo Black Belt";
 	else if ( pc & #JOB_PSION)
 		return "Psychic Warrior";
+	else if ( pc & #JOB_CANNIBAL)
+		return "Cannibal";
+	else if ( pc & #JOB_MEGASLAM)
+		return "Mega Slammer";
+	else if ( pc & #JOB_DEFLECTOR)
+		return "Deflector";
 	else
 		return "Custom Playerclass";
 };
@@ -3256,6 +3276,7 @@ void() TeamFortress_CheckClassStats =
 	if (self.no_grenades_2 < 0)
 		self.no_grenades_2 = 0;
 	// Check health
+	if (!(self.job & #JOB_CANNIBAL)) // Gorge health may exceed max_health
 	if (self.health > self.max_health && !(self.items & #IT_SUPERHEALTH))
 		TF_T_Damage (self, world, world, (self.max_health - self.health), 0, #TF_TD_NOSOUND);
 	if (self.health < 0)
@@ -4173,6 +4194,7 @@ void() TeamFortress_RegenerateCyber =
 
 		if (self.owner.armorvalue > self.owner.maxarmor)
 			self.owner.armorvalue = self.owner.maxarmor;
+		if (!(self.owner.job & #JOB_CANNIBAL)) // keep Gorge health above max
 		if (self.owner.health > self.owner.max_health)
 			self.owner.health = self.owner.max_health;
 	}

@@ -596,3 +596,62 @@ float(float input) itob =
 
 	return 0;
 };
+
+//======================================================================
+// FAVOR (proficiency)                            ]STALLION[ 2026-Dec-08
+// Wherever chance decides between a good and a bad outcome for a
+// player, a Favor holder effectively rolls twice and keeps the better
+// result. If both sides of a contest have Favor, it cancels out.
+//======================================================================
+
+float(entity p) HasFavor =
+{
+	if (!skillset_neo)
+		return #FALSE;
+	if (p.classname != "player")
+		return #FALSE;
+	if (p.cutf2_items & #CUTF2_FAVOR)
+		return #TRUE;
+
+	return #FALSE;
+};
+
+// Chance of the bad outcome for p, adjusted for Favor on either side.
+// opp is whoever benefits from p's bad outcome (world if nobody).
+float(entity p, entity opp, float badchance) FavorBadVs =
+{
+	local float pf, of;
+
+	pf = HasFavor(p);
+	of = HasFavor(opp);
+
+	if (pf == of)
+		return badchance; // neither has Favor, or both do
+
+	if (pf)
+		return badchance * badchance; // p rolls twice, keeps the better
+
+	return 1 - (1 - badchance) * (1 - badchance); // opp rolls twice against p
+};
+
+float(entity p, float badchance) FavorBad =
+{
+	local float c;
+
+	c = FavorBadVs(p, world, badchance);
+	return c;
+};
+
+// Rolls the dice: TRUE when the bad outcome for p happens.
+float(entity p, entity opp, float badchance) FavorBadRoll =
+{
+	local float c, r;
+
+	c = FavorBadVs(p, opp, badchance);
+	r = random();
+
+	if (r < c)
+		return #TRUE;
+
+	return #FALSE;
+};

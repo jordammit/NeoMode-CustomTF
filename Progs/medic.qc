@@ -41,6 +41,7 @@ float (entity targ, entity attacker, float prob, entity inflictor) BioInfect =
 	if (targ.invincible_finished > time)
 		return #FALSE;
 	
+	prob = FavorBadVs(targ, attacker, prob); // Favor adjusts the infection chance
 	r = random();
 	if (prob < r)
 		return #FALSE;

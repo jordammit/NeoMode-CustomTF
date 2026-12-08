@@ -128,6 +128,54 @@
 
 //----- Damage factor settings --------//
 #define BERSERKER_DMGFACTOR        1.5 //WK 8/4/7 2.1 //2.4 //-was 2.65 was 2 then 2.2
+#define BERSERKER_HP_COST_NEO      40  // skillset neo: stronger Berserker (from prozac-customtf-mod)
+#define BERSERKER_DMGFACTOR_NEO    2.1 // skillset neo
+#define TKD_DIVISOR                5   // newer TKD kick damage = speed / this (original Shaka was 12)
+#define TKD_ROLLOFF_MIN            100 // TKD roll-off: speed lost per second high in the air
+#define TKD_ROLLOFF_MAX            600 // TKD roll-off: speed lost per second right above the ground
+#define TKD_ROLLOFF_HEIGHT         256 // TKD roll-off: at or above this height, the slowest rate applies
+#define TKD_ROLLOFF_TIMEOUT        6   // TKD roll-off: gives up after this many seconds
+
+//----- Cannibal "Gorge" profession, values from updated prozac --------//
+#define CANNIBAL_EATRATE_MIN  0.4  // seconds between bites (random in range)
+#define CANNIBAL_EATRATE_MAX  0.7
+#define CANNIBAL_MAXHP_START  200  // health cap at level 1
+#define CANNIBAL_MAXHP_END    250  // health cap at the top level
+#define CANNIBAL_LEVELS        15  // levels above 1
+#define CANNIBAL_LEVELUP        5  // corpses eaten per level
+#define CANNIBAL_DIST          65  // max distance to the corpse
+#define CANNIBAL_EATPASS_DMG   30  // corpse damage per bite
+#define CANNIBAL_EATPASS_HEAL  25  // health per bite
+
+//----- Mega Slam profession --------//
+#define MEGASLAM_LAUNCH      1200  // upward boost, same as the dice roll "Up, up and away!"
+#define MEGASLAM_HOLD        0.25  // seconds hanging at the top
+#define MEGASLAM_GRAVITY     6     // gravity multiplier on the way down
+#define MEGASLAM_DROP        600   // downward speed when the hang ends
+#define MEGASLAM_DAMAGE      360   // 2 hand grenades (180 each) at the center, half at the edge
+#define MEGASLAM_RADIUS      120   // blast radius
+#define MEGASLAM_PUSH_RANGE  300   // airfist ring reaches this far past the blast radius
+#define MEGASLAM_PUSH        900   // airfist ring push at the edge of the blast
+#define MEGASLAM_COOLDOWN_SHORT 7  // seconds after landing a short slam (multiplier below TIER_MID)
+#define MEGASLAM_COOLDOWN_MID   9  // ...a midgrade slam
+#define MEGASLAM_COOLDOWN_BIG   12 // ...a big slam (multiplier TIER_BIG or more)
+#define MEGASLAM_TIER_MID    0.5   // multiplier where slams count as midgrade
+#define MEGASLAM_TIER_BIG    0.9   // multiplier where slams count as big (a full slam on open ground is about 1)
+#define MEGASLAM_TIMEOUT     8     // give up if the slam never lands
+#define MEGASLAM_MULT_MIN    0.25  // blast multiplier floor (very short drop, e.g. a low ceiling)
+#define MEGASLAM_MULT_MAX    1.5   // blast multiplier cap (a drop much longer than normal)
+#define MEGASLAM_CEILING_HOLD 1    // seconds stuck after the head hits a high ceiling (lower ceilings: less)
+#define MEGASLAM_RISE_FRAMETIME 0.07 // after landing: seconds per frame of the reverse death animation
+#define MEGASLAM_RISE_MAX    1.5   // safety: always unfrozen this long after landing
+
+//----- Deflector profession --------//
+#define DEFLECT_TIME         5     // seconds the shield stays up
+#define DEFLECT_COOLDOWN     11    // seconds after it drops
+#define DEFLECT_RADIUS       56    // distance of the shield arc from the player
+#define DEFLECT_CONE         0.82  // cos(35 deg): enemies this close to your aim are targets
+#define DEFLECT_RANGE        2000  // target search and reflected-shot range
+#define DEFLECT_HOMING       0.15  // how hard reflected missiles steer each 0.1 s (mild)
+#define DEFLECT_HOMING_TIME  3     // seconds reflected missiles keep steering
 #define CHAPLAN_DMGFACTOR          1.5 //WK 8/4/7 1.8 // Original was 1.5??
 #define POWERAURA_DMGFACTOR        1.3 //WK 8/4/7 2
 

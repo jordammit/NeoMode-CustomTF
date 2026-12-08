@@ -466,8 +466,7 @@ float(entity tfield, entity who) Field_ItCanPass =
 	
 	if (who.classname == "player") // PLAYERS
 	{
-		if (who.job & #JOB_TKD) //WK 4/27/7 TKD people are so tough they can walk through field gens!
-			return #TRUE;
+		// (WK 4/27/7 TKD walking through field gens removed: newer TKD dropped it)
 
 		if (Teammate(who, tfield.real_owner)) // teammate
 			return #TRUE;
@@ -507,8 +506,7 @@ float(entity tfield, entity who) Field_ShouldDamage =
 
 	if (who.classname == "player") // PLAYERS
 	{
-		if (who.job & #JOB_TKD) //WK 4/27/7 TKD people are so tough they can walk through field gens!
-			return #FALSE;
+		// (WK 4/27/7 TKD walking through field gens removed: newer TKD dropped it)
 
 		if (who == tfield.real_owner) // field owner
 			return #FALSE;
