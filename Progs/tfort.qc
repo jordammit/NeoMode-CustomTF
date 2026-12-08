@@ -13,7 +13,7 @@ void() GrenadeExplode;
 void() spike_touch;
 void(entity p) bound_other_ammo;
 void(entity Goal, entity Player, entity Item) DisplayItemStatus;
-void (entity targ, entity inflictor, entity attacker, float damage, float T_flags, float T_AttackType) TF_T_Damage;
+float(entity targ, entity inflictor, entity attacker, float damage, float T_flags, float T_AttackType) TF_T_Damage;
 
 // Map Function Prototypes
 void(entity Item, entity AP, float method) tfgoalitem_RemoveFromPlayer;
@@ -2928,7 +2928,7 @@ string(float pc) TeamFortress_GetJobName =
 	else if ( pc & #JOB_CANNIBAL)
 		return "Cannibal";
 	else if ( pc & #JOB_MEGASLAM)
-		return "Mega Slammer";
+		return "Divebomber";
 	else if ( pc & #JOB_DEFLECTOR)
 		return "Deflector";
 	else

@@ -90,7 +90,7 @@ float() NormalTF; //WK Returns true on a normal 2 team map
 
 #define MENU_REFRESH_RATE			25
 
-void(entity targ, entity inflictor, entity attacker, float damage, float T_flags, float T_AttackType) TF_T_Damage;
+float(entity targ, entity inflictor, entity attacker, float damage, float T_flags, float T_AttackType) TF_T_Damage;
 void() W_SetCurrentAmmo;
 void(entity p) bound_other_ammo;
 float(float tno) TeamFortress_TeamSet;

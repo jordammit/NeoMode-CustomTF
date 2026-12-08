@@ -128,7 +128,7 @@ float(entity targ, entity attacker) Teammate;   // tfort.qc - team check
 // Forward declarations for new status effects
 void() RTD_ChainLightningEnd;
 void(entity p) TeamFortress_SetSpeed;
-void(entity targ, entity inflictor, entity attacker, float damage,
+float(entity targ, entity inflictor, entity attacker, float damage,
      float T_flags, float T_AttackType) TF_T_Damage;
 float() crandom;                     // weapons.qc - signed random
 

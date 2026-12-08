@@ -50,7 +50,7 @@ void() I_DID_CHEAT_THREE;
 //void(string gibname, float dm) ThrowGib;	
 void(string gibname, float dm, float makecool, float gibskin, float gibkgs, float randorg) ThrowGib;
 void (entity targ, entity inflictor, entity attacker, float damage) T_Damage;
-void (entity targ, entity inflictor, entity attacker, float damage, float T_flags, float T_AttackType) TF_T_Damage;
+float(entity targ, entity inflictor, entity attacker, float damage, float T_flags, float T_AttackType) TF_T_Damage;
 void () player_run;
 void(entity bomb, entity attacker, float rad, entity ignore) T_RadiusDamage;
 void() TeamFortress_DisplayDetectionItems;

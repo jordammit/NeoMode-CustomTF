@@ -285,7 +285,7 @@ void(float cost, float type) BuyCuTF2;
   #define STR_PSION_EXTRA2	   "«Telekinesis II"
 #define STR_CANNIBAL_JOB	   "Cannibal ¨Gorge©" // skillset neo: Cannibal profession
 #define COST_CANNIBAL_JOB		1400
-#define STR_MEGASLAM		   "Mega Slam¨Smash©" // skillset neo
+#define STR_MEGASLAM		   "Divebomber¨Slam©" // skillset neo: Divebomber
 #define COST_MEGASLAM			1200
 #define STR_DEFLECTOR		   "Deflector¨Repel©" // skillset neo
 #define COST_DEFLECTOR			1400

@@ -8,7 +8,7 @@ a function and put it here.
 ======================================================*/
 float (entity targ, entity check) visible2;
 float (entity targ, entity check) visible2x;
-void(entity targ, entity inflictor, entity attacker, float damage, float T_flags, float T_AttackType) TF_T_Damage;
+float(entity targ, entity inflictor, entity attacker, float damage, float T_flags, float T_AttackType) TF_T_Damage;
 
 // WK: These probably belong in Optimize.qc anyway -- and I cleaned them up a bit
 // KK: are team_no's current teammates
@@ -595,6 +595,436 @@ float(float input) itob =
 	if (input == 24) return 8388608;
 
 	return 0;
+};
+
+//=====================================================================================
+// prozac backport (2026-12-08): bitwise, range and random helpers from modern prozac OPTIMIZE.QC,
+// copied as written. Prototypes are in defs.qc.
+
+//===========================================================================================
+// Constructs a 24 bit integer from 3 byte components
+
+float(float byte1, float byte2, float byte3) ConstructFromBytes =
+{
+	local float result;
+
+	result = 0;
+
+	byte1 = floor(byte1);
+	byte1 = bound(0, byte1, 255);
+	byte2 = floor(byte2);
+	byte2 = bound(0, byte2, 255);
+	byte3 = floor(byte3);
+	byte3 = bound(0, byte3, 255);
+
+	result = AssignByte1(result, byte1);
+	result = AssignByte2(result, byte2);
+	result = AssignByte3(result, byte3);
+
+	return result;
+};
+
+//===========================================================================================
+// Advanced QuakeC! ^_^ Using a .float fields as parameters on the following 2 functions
+
+void(entity ent, .float floatfield, float numbyte, float val) PutByte =
+{
+	val = floor(val);
+	val = bound(0, val, 255);
+
+	if (numbyte == 1)
+		ent.floatfield = AssignByte1(ent.floatfield,val);
+	else if (numbyte == 2)
+		ent.floatfield = AssignByte2(ent.floatfield,val);
+	else if (numbyte == 3)
+		ent.floatfield = AssignByte3(ent.floatfield,val);
+	else
+		RPrint("Bug: Wrong byte number in PutByte()!\n");
+};
+
+float(entity ent, .float floatfield, float numbyte) GetByte =
+{
+	local float result;
+	
+	if (numbyte == 1)
+		result = GetByte1(ent.floatfield);
+	else if (numbyte == 2)
+		result = GetByte2(ent.floatfield);
+	else if (numbyte == 3)
+		result = GetByte3(ent.floatfield);
+	else
+		RPrint("Bug: Wrong byte number in GetByte()!\n");
+	
+	return bound(0, result, 255);
+};
+
+//=================================================================================
+// The following addresses the lack of << and >> binary operators in QuakeC
+
+float(float val, float bits) BinaryLeft = // Move to MSB
+{
+	bits = floor(bits);
+	
+	if (bits <= 0) return val;
+	
+	bits = bound(1, bits, 23);
+	val = floor(val);
+
+	local float counter, result;
+	counter = 0;
+	result = val;
+
+	while (counter < bits)
+	{
+		result = result - (result & 8388608);
+		result = result * 2;
+		counter = counter + 1;
+	}
+
+	return result;
+};
+
+float(float val, float bits) BinaryRight = // Move to LSB
+{
+	bits = floor(bits);
+	
+	if (bits <= 0) return val;
+	
+	bits = bound(1, bits, 23);
+	val = floor(val);
+
+	local float counter, result;
+	counter = 0;
+	result = val;
+
+	while (counter < bits)
+	{
+		result = result - (result & 1);
+		result = result / 2;
+		counter = counter + 1;
+	}
+
+	return result;
+};
+
+//================================================================================================
+// Powerful bit shifting of entity float fields, negative "bits" moves to LSB, positive to MSB
+
+void(entity ent, .float floatfield, float bits) DisplaceField =
+{
+	bits = floor(bits);
+	if (!bits) return;
+
+	bits = bound(-23, bits, 23);
+
+	if (bits < 0)
+	{
+		bits = fabs(bits);
+		ent.floatfield = BinaryRight(ent.floatfield, bits);
+	}
+	else
+		ent.floatfield = BinaryLeft(ent.floatfield, bits);	
+};
+
+//================================================================================
+// Traditionally returning the same as above on a normal float value...
+
+float(float inval, float bits) DisplaceFloat =
+{
+	bits = floor(bits);
+	if (!bits) return inval;
+
+	inval = floor(inval);
+	inval = fabs(inval);
+
+	bits = bound(-23, bits, 23);
+
+	if (bits < 0)
+	{
+		bits = fabs(bits);
+		return BinaryRight(inval, bits);
+	}
+	else
+		return BinaryLeft(inval, bits);	
+};
+
+//================================================================================================================
+// Functions to get the 16 bit values reasonably positioned on floats (1st and 2nd byte & 2nd and 3rd byte)
+
+float(float inval) GetFirstShort = // 1st and 2nd byte, so first 16 bits
+{
+	return inval & 65535;
+};
+
+float(float inval) GetSecondShort = // 2nd and 3rd byte combined into a 16 bit short
+{
+	return BinaryRight(inval, 8) & 65535;
+};
+
+//=============================================================================================================
+// Functions to store the same shorts into floats
+
+float(float targetval, float val) PutFirstShort = // 1st and 2nd byte, so first 16 bits
+{
+	val = floor(val);
+	val = bound(0, val, 65535);
+
+	return (targetval - (targetval & 65535)) + val;
+};
+
+float(float targetval, float val) PutSecondShort = // 2nd and 3rd byte combined into a 16 bit short
+{
+	val = floor(val);
+	val = bound(0, val, 65535);
+
+	val = BinaryLeft(val, 8);
+
+	return (targetval - (targetval & 16776960)) + val;
+};
+
+//==========================================================================================================
+// Along with warlock ones, probably the craziest, get and store the 2 possible 12-bits values on floats
+
+float(float inval) GetFirstNibble =
+{
+	return inval & 4095;
+};
+
+float(float inval) GetSecondNibble =
+{
+	return BinaryRight(inval, 12) & 4095;
+};
+
+float(float targetval, float val) PutFirstNibble =
+{
+	val = floor(val);
+	val = bound(0, val, 4095);
+
+	return (targetval - (targetval & 4095)) + val;
+};
+
+float(float targetval, float val) PutSecondNibble =
+{
+	val = floor(val);
+	val = bound(0, val, 4095);
+
+	val = BinaryLeft(val, 12);
+
+	return (targetval - (targetval & 16773120)) + val;
+};
+
+//===========================================================================================
+// Construct a 24 bit integer from 2 given 12 bit nibbles
+
+float(float nibble1, float nibble2) ConstructFromNibbles =
+{
+	local float result;
+
+	result = 0;
+
+	result = PutFirstNibble(result, nibble1);
+	result = PutSecondNibble(result, nibble2);
+
+	return result;
+};
+
+//================================================================================================================================
+// OfN April 2021 - After reinventing the wheel for 2 decades and repeating a lot, I've added the following utility functions...
+
+float(float minval, float maxval, float minref, float maxref, float refvalue, float modeflags) TranslateRange =
+{
+	// we take value as reversed? 
+	if (modeflags & #TR_MODE_REVERSED)
+	{
+		local float tmpf;
+		tmpf = minval;
+		minval = maxval;
+		maxval = tmpf;
+		// TOCHECK: Should we reverse ref range values instead of these? unclear...
+	}
+
+	local float range, partial, rndfactor;
+	
+	// get the random factor if enabled, if not, make it an irrelevant 1
+	rndfactor = 1;
+	if (modeflags & #TR_MODE_RNDFACTOR)
+		rndfactor = random();
+
+	range = maxref - minref;
+
+	// explicitly bound reference value if specified as mode flag
+	if (modeflags & #TR_MODE_BOUNDVAL)
+		refvalue = bound(minref, refvalue, maxref);
+
+	// anticipate divide-by-zero error
+	if (range == 0)
+		partial = 0;
+	else
+		partial = (refvalue - minref) / range;
+
+	// Should the following be added?
+	//if (!(modeflags & #TR_MODE_REVERSED))
+	//	partial = 1 - partial;
+
+	return minval + (maxval - minval)*partial*rndfactor;
+};
+
+float(float minval, float maxval) RandomRange =
+{
+	return minval + (maxval - minval)*random();
+};
+
+float(float minval, float maxval) RandomFutureRange =
+{
+	return time + minval + (maxval - minval)*random();
+};
+
+void(entity ent, float minval, float maxval) EntNextRange =
+{
+	ent.nextthink = time + minval + (maxval - minval)*random();
+};
+
+void(float minval, float maxval) SelfNextRange =
+{
+	self.nextthink = time + minval + (maxval - minval)*random();
+};
+
+float(float minval, float addval) RandomAdd =
+{
+	return minval + addval*random();
+};
+
+float(float minval, float addval) RandomFutureAdd =
+{
+	return time + minval + addval*random();
+};
+
+void(entity ent, float minval, float addval) EntNextAdd =
+{
+	ent.nextthink = time + minval + addval*random();
+};
+
+void(float minval, float addval) SelfNextAdd =
+{
+	self.nextthink = time + minval + addval*random();
+};
+
+float(float minval, float maxval, float pos) PosRange =
+{
+	return minval + (maxval - minval)*pos;
+};
+
+float(float minv, float value, float maxv) bound =
+{
+	if (value < minv)
+		return minv;
+	if (value > maxv)
+		return maxv;
+
+	return value;
+};
+
+float(float v1, float v2) minvalue =
+{
+	if (v1 < v2)
+		return v1;
+	
+	return v2;
+};
+
+float(float v1, float v2) maxvalue =
+{
+	if (v1 > v2)
+		return v1;
+	
+	return v2;
+};
+
+//====================================================================================================
+// Returns a float corresponding to the distance between 2 entities
+
+float(entity e1, entity e2) DistanceBetween =
+{
+	local float res;
+
+	res = vlen(e1.origin - e2.origin);
+
+	return res;
+};
+
+//=======================================================================================================
+// Extended random function to enhance precission with fractioned processing (results on a bell curve)
+
+float(float passes) PRandom =
+{
+	local float result, counter, fraction;
+
+	passes = rint(passes);
+
+	if (passes <= 1)
+		return random();
+
+	result = 0;
+	fraction = 1 / passes;
+	counter = 0;
+
+	while (counter < passes)
+	{
+		result = result + random() * fraction;
+		counter = counter + 1;
+	}
+
+	return result;
+};
+
+//=======================================================================================================
+// Same shit, but returns a -1 to 1 instead, ala crandom() (results on a bell curve as more iterations in)
+
+float(float passes) CPRandom =
+{
+	local float result, counter, fraction;
+
+	passes = rint(passes);
+
+	if (passes <= 1)
+		return random() * 2 - 1;
+
+	result = 0;
+	fraction = 1 / passes;
+	counter = 0;
+
+	while (counter < passes)
+	{
+		result = result + random() * fraction;
+		counter = counter + 1;
+	}
+
+	result = result * 2 - 1;
+
+	return result;
+};
+
+//==================================================================================================================
+// Counts the bits present on a float, limited by the argument supplied
+
+float(float val, float numbits) CountBits =
+{
+	if (!val || !numbits)
+		return 0;
+
+	local float counter, result;
+	counter = 1;
+	result = 0;
+
+	while (counter < numbits + 1)
+	{
+		if (val & itob(counter))
+			result = result + 1;
+
+		counter = counter + 1;
+	}
+
+	return result;
 };
 
 //======================================================================

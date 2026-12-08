@@ -1570,7 +1570,7 @@ void(entity targ, entity attacker) ClientObituary =
 				else if (deathmsg == #DMSG_MEGASLAM)
 				{
 					deathstring = " was flattened by ";
-					deathstring2 = "'s Mega Slam\n";
+					deathstring2 = "'s divebomb\n";
 				}
 				else if (deathmsg == #DMSG_TKD)
 				{

@@ -313,7 +313,7 @@ void(entity targ, entity inflictor, entity attacker, float damage) T_Damage =
 ============
 */
 
-void(entity targ, entity inflictor, entity attacker, float damage, float T_flags, float T_AttackType) TF_T_Damage =
+float(entity targ, entity inflictor, entity attacker, float damage, float T_flags, float T_AttackType) TF_T_Damage =
 {
 	local	vector	dir;
 	local	entity	te; //<-- oldself,
@@ -323,20 +323,21 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 	//local float dist; --> knockem
 	//local string output; (?)
 	local float knockem;
+	local float damageToArmor, prevhealth, dmgdone; // STAL backport: damage done, for TF_TD_RETURNDMG
 
 	//WK -- For LPB calculation
 	local string st;
 
 #ifdef QUAKE_WORLD // culled by KK. was QUAKE_WORLD
 	if (ceasefire)
-		return;
+		return #THDIE_NOT_DEAD;
 #endif
 				   
 	if (targ == world)
-		return;
+		return #THDIE_NOT_DEAD;
 
 	if (!targ.takedamage)
-		return;
+		return #THDIE_NOT_DEAD;
 
 	// STAL: Deflector gunfire hits the shield side is reflected
 	if (targ.job & #JOB_DEFLECTOR)
@@ -344,14 +345,14 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 	if (inflictor == attacker)
 	if (T_AttackType == #TF_TD_SHOT || T_AttackType == #TF_TD_NAIL)
 	if (DeflectorReflectShot(targ, inflictor, attacker, damage))
-		return;
+		return #THDIE_NOT_DEAD;
 
 	//WK Set off land mines
 	if (targ.classname == "grenade" && targ.netname == "land_mine")
 	{
 		targ.think = GuerillaExplode;
 		targ.nextthink = time + 0.1;
-		return;
+		return #THDIE_NOT_DEAD;
 	}  
 
 	//BOOKKEEPING
@@ -382,7 +383,7 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 						DoResults(te, attacker, (targ.goal_result & #TFGR_ADD_BONUSES));
 				}
 
-				return;
+				return #THDIE_NOT_DEAD;
 			}
 		}
 	}
@@ -393,6 +394,7 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 	// INVINCIBILITY
 	// Handled in cpstuff.qc now
 	
+	if (!(T_flags & #TF_TD_NO_INVUL)) // STAL backport
 	if (targ.invincible_finished >= time)
 	{
 		if (targ.invincible_sound < time)
@@ -400,7 +402,7 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 			sound (targ, #CHAN_ITEM, "items/protect3.wav", 1, #ATTN_NORM);
 			targ.invincible_sound = time + 2;
 		}
-		return;
+		return #THDIE_NOT_DEAD;
 	}
 
 	//CHAPLAIN CALCULATIONS
@@ -428,6 +430,7 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 
 	// OfN - Apply damage factors of attacker and target if any
 	// WK 5-15-08 Fixed bug with runes and other sources reducing damage from martyr
+	if (!(T_flags & #TF_TD_BYPASSFACT)) // STAL backport
 	if (deathmsg != #DMSG_MARTYR) {
 		damage = damage * GetDamageOutFactor(attacker, targ);
 		if (!(T_flags & #TF_TD_IGNORERESIST))
@@ -446,13 +449,26 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 	if (targ.#corpseflag == #STRFLAG_CORPSE)
 	{
 		DamageCorpse(targ,damage,targ.origin,attacker,#TRUE);
-		return;
+		return #THDIE_NOT_DEAD;
 	}
+
+	// STAL backport: moved up from below, so NOTSELF damage also skips armour and knockback
+	if (T_flags & #TF_TD_NOTSELF)
+	if (targ == attacker)
+		return #THDIE_NOT_DEAD;
+
+	// prozac backport (May 2021): no team damage, real support
+	if (T_flags & #TF_TD_NOTEAMDMG)
+	if (targ != attacker)
+	if (Teammate(targ, attacker))
+		return #THDIE_NOT_DEAD;
 
 	// QUAD DAMAGE
 	// Handled in cpstuff.qc now
 	
 	//Play invincible sound when we're immune and taking damage
+	if (!(T_flags & #TF_TD_IGNORERESIST)) // STAL backport
+	if (!(T_flags & #TF_TD_FORCEDEATH)) // STAL backport
 	if (targ.aura == #AURA_RESIS || targ.#runes & #RUNE_RESIS)
 	{
 		if (targ.invincible_sound < time) {
@@ -525,7 +541,7 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 	//WK Friendly Sentrygun protection - you can't hurt friendly sentries
 	if (IsBuilding(targ)) {
 		if (Teammate(targ, attacker) && (targ != attacker) && (!targ.tf_items & #NIT_SECURITY_CAMERA)) {
-			return;
+			return #THDIE_NOT_DEAD;
 		}
 		targ.armorvalue = 1; //CH so that the armors are counted
 	}
@@ -556,7 +572,7 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 
 			//Melee armor gives 40% chance to negate damage
 			if ((targ.velocity_x > 0 || targ.velocity_y > 0 || targ.velocity_z > 0) && !FavorBadRoll(targ, attacker, 0.6)) // Favor adjusts it
-				return;
+				return #THDIE_NOT_DEAD;
 			//And cannot be penetrated by a backstab
 			T_flags = T_flags - (T_flags & #TF_TD_IGNOREARMOUR);
 		}
@@ -630,6 +646,8 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 		targ.dmg_inflictor = inflictor;
 	}
 
+	damageToArmor = knockem; // STAL backport: damage done to armor
+
 	//Recoilless Rifles sets the NOKNOCK flag
 	if (attacker.cutf2_items & #CUTF2_RECOILLESS_RIFLE) T_flags = T_flags | #TF_TD_NOKNOCK;
 
@@ -683,31 +701,39 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 	if (attacker.classname == "player" && targ.classname == "player")	{
 		if (T_flags & #TF_TD_NOTTEAM)	{
 			if (Teammate(targ, attacker) && (targ != attacker)) {
-				if (teamplay & #TEAMPLAY_NODIRECT) return;
+				if (teamplay & #TEAMPLAY_NODIRECT) return #THDIE_NOT_DEAD;
 				else if (teamplay & #TEAMPLAY_HALFDIRECT) take = take / 2;
 			}
 		}
 		else	{
 			if (Teammate(targ, attacker) && (targ != attacker)) {
-				if (teamplay & #TEAMPLAY_NOEXPLOSIVE) return;
+				if (teamplay & #TEAMPLAY_NOEXPLOSIVE) return #THDIE_NOT_DEAD;
 				else if (teamplay & #TEAMPLAY_HALFEXPLOSIVE) take = take / 2;	
 			}
 		}
 	}
 
-	if (T_flags & #TF_TD_NOTSELF) {
-		if (targ == attacker) return;
-	}
+	// TF_TD_NOTSELF check moved up (STAL backport)
 
 	// You take a minimum of one damage per hit
 	if (take < 1) take = 1;
 
 	//Make thief visible when he's shot
+	if (!(T_flags & #TF_TD_NOREVEAL)) // STAL backport
 	if (take > 1 && targ != attacker && (targ.job & #JOB_THIEF && (targ.job & #JOB_ACTIVE || targ.job & #JOB_FULL_HIDE)))
 		if (!Teammate(targ, attacker))
 			RevealThief(targ,#TRUE);
 
+	prevhealth = targ.health; // STAL backport
 	targ.health = targ.health - take; //Do the damage!
+
+	// STAL backport: damage done = armour + health actually lost (no overkill)
+	if (take > prevhealth)
+		dmgdone = damageToArmor + prevhealth;
+	else
+		dmgdone = damageToArmor + take;
+	if (dmgdone < 0)
+		dmgdone = 0;
 
 	if (targ.armorvalue < 1) 
 	{
@@ -719,6 +745,16 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 
 	if (targ.health < 1 && targ.health > 0) //WK Stop the scoreboard coming up
 		targ.health = 1;
+
+	// STAL backport: forced death
+	if (T_flags & #TF_TD_FORCEDEATH)
+	if (targ.health > 0)
+		targ.health = 0;
+
+	// STAL backport: forced gib, only when the hit kills
+	if (T_flags & #TF_TD_FORCEGIB)
+	if (targ.health > -100 && targ.health <= 0) // Assuming -100 hp would gib anything
+		targ.health = -100;
 		
 	if (targ.health <= 0) {
 
@@ -731,7 +767,7 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 			self.job = self.job | #JOB_TIRED; //Set that we are in automartyr_mode
 			sound (self, #CHAN_VOICE, "shaka/martyr.wav", 1, #ATTN_NORM);
 			self = te;
-			return;
+			return #THDIE_NOT_DEAD;
 		}
 
 		// If we dont have to gib the target, just set its HP to -1
@@ -749,14 +785,18 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 			targ.martyr_enemy=attacker;
 			ExpBody(targ);
 			targ.is_abouttodie = #TRUE;
-			return;
+			if (T_flags & #TF_TD_RETURNDMG)
+				return dmgdone;
+			return #THDIE_GIBBED; // as prozac26
 		}
 
 		//WK Make sure the world doesn't have a bastard level (<- OfN this is funny)
 		if (attacker.classname != "player" || targ.classname != "player") {
 			//bprint(#PRINT_MEDIUM,"Non player death or kill\n");
 			Killed(targ, attacker);
-			return;
+			if (T_flags & #TF_TD_RETURNDMG)
+				return dmgdone;
+			return #THDIE_OTHER; // STAL backport: died (kind unknown, see THDIE_ in defs.qc)
 		}
 
 #ifdef QUAKE_WORLD
@@ -764,6 +804,7 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 		//If they kill more than a certain number of friends in a certain period, they are booted
 		// Neo mode: don't count as teamkill when there's no Neo in the game
 		// WK Fixed bug with this always being off in Neo mode (it was !neo && !neoLives). Looks funny, though
+		if (!(T_flags & #TF_TD_NOCURSE)) // STAL backport
 		if (!(neo && neoLives != world) && Teammate(targ, attacker) && targ != attacker && !(targ.penance_time > time) && !(targ.is_undercover) && prematch < time)
 		{
 			//A teamkill
@@ -792,13 +833,19 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 			Killed(targ, targ);
 		else
 			Killed(targ, attacker);
-		return;
+		if (T_flags & #TF_TD_RETURNDMG)
+			return dmgdone;
+		return #THDIE_OTHER; // STAL backport: died (kind unknown)
 
 	}		 
 
 	//Should we do any pain stuff?
 	if (T_flags & #TF_TD_NOPAIN)
-		return; // Just end
+	{
+		if (T_flags & #TF_TD_RETURNDMG)
+			return dmgdone;
+		return #THDIE_NOT_DEAD; // Just end
+	}
 
 	//React to the damage by calling the pain function on the target, if any
 	te = self;
@@ -818,6 +865,11 @@ void(entity targ, entity inflictor, entity attacker, float damage, float T_flags
 	{
 		RTD_ChainLightning_Strike(attacker, targ);
 	}
+
+	// Didn't die (STAL backport)
+	if (T_flags & #TF_TD_RETURNDMG)
+		return dmgdone;
+	return #THDIE_NOT_DEAD;
 };
 
 #ifdef COOL_GIBS
@@ -978,6 +1030,153 @@ void(entity inflictor, entity attacker, float damage, entity ignore) T_RadiusDam
 	#ifdef COOL_GIBS	
 	CoolExplosion(inflictor, damage,50);
 	#endif
+};
+
+//=========================================================================================
+// STAL backport (2026-12-08): extended radius damage, copied as written from current COMBAT.QC.
+// trd_flags are the TRD_ defines in defs.qc; td_flags are passed on to TF_T_Damage.
+
+float(entity inflictor, entity attacker, float damage, entity ignore, float td_flags, float dmgkind, float trd_flags) T_RadiusDamageEx =
+{
+	local	float 	points, result_dmg, tmpf, didgoal;
+	local	entity	head, te; 
+	local	vector	org;
+
+	result_dmg = 0;
+	didgoal = #FALSE;
+
+	head = findradius(inflictor.origin, damage+40);
+	
+	while (head)
+	{
+		if (head != ignore)
+		{
+            //WK Set off all land mines in blast radius
+            if (head.classname == "grenade" && head.netname == "land_mine" && trd_flags & #TRD_SETOFFMINES)
+			{
+				if (CanDamage (head, inflictor) || trd_flags & #TRD_THRUWALLS)
+				{
+					if (deathmsg != #DMSG_LAND_MINE) { 
+						//head.has_tesla = 2; //- ofn - ur mine explodes better than is destroyed
+						head.think = GuerillaExplode;
+						head.nextthink = time + 0.1;
+					}
+				}
+			}
+			// Check for TeamFortress Goals that can be triggered by Detpacks
+			else if (head.classname == "info_tfgoal" && trd_flags & #TRD_DETGOALS)
+			{
+				// Don't activate timer goals
+				if ((head.goal_activation & #TFGA_TOUCH_DETPACK) && (head.search_time == 0))
+				{
+					traceline (inflictor.origin, head.origin, #TL_BSP_ONLY, inflictor);
+
+					if (trace_fraction == 1 || trd_flags & #TRD_THRUWALLS)
+					{
+						// Does the AP match the AP Criteria?
+						if (Activated(head,attacker))
+						{
+							DoResults(head, attacker, #TRUE);
+							didgoal = #TRUE;
+						}
+						else
+						{
+							// If an else goal should be activated, activate it
+							if (head.else_goal != 0)
+							{
+								te = Findgoal(head.else_goal);
+								if (te)
+									DoResults(te, attacker, (head.goal_result & #TFGR_ADD_BONUSES));
+							}
+						}
+					}
+				}
+			}
+			else if (head.takedamage && !(trd_flags & #TRD_NOREGDMG))// && head.health > 0)
+			{
+				org = head.origin + (head.mins + head.maxs)*0.5;
+				points = 0.5*vlen (inflictor.origin - org);
+				if (points < 0)
+					points = 0;
+				points = damage - points;
+				if (head == attacker)
+					points = rint(points * 0.75);
+				if (head.classname == "building_camera")
+					points = 10;
+
+				if (points > 0)
+				{
+					if (CanDamage (head, inflictor) || trd_flags & #TRD_THRUWALLS)
+					{
+						if (trd_flags & #TRD_RECORD_DMG)
+						{
+							tmpf = TF_T_Damage (head, inflictor, attacker, points, td_flags | #TF_TD_RETURNDMG, dmgkind); // May 2021
+							result_dmg = result_dmg + tmpf;
+						}
+						else
+							TF_T_Damage (head, inflictor, attacker, points, td_flags, dmgkind); // May 2021							
+					}					
+				}
+			}            
+		}
+
+		head = head.chain;
+	}
+
+    // Push gibs and heads if enabled 
+    // (you may think this could be optimized by pushing the stuff in the loop above
+    // and it's true, but doing the scan again lets the gibs/heads that just appeared to be
+    // pushed by its first explosion and thats cool) 
+    #ifdef COOL_GIBS    
+	if (trd_flags & #TRD_COOLPUSH)
+	    CoolExplosion(inflictor, damage, 50);
+    #endif
+
+	if (trd_flags & #TRD_NEG_ONGOALS)
+	{
+		if (didgoal)
+		{
+			if (result_dmg == 0)
+				return #TRD_NEGATIVE_NODMG_BUTGOAL;
+			else
+				return 0 - result_dmg;
+		}
+	}
+
+	return result_dmg;
+};
+
+void() TDRD_think;
+
+// STAL backport (2026-12-08): radius damage on the next frame, removing the inflictor
+
+void(entity inflictor, entity attacker, float damage, entity ignore, float deathkind) T_DelayedRadiusDamage =
+{
+	newmis = spawn();
+	newmis.dmg = damage;
+
+	newmis.enemy = inflictor;
+	newmis.oldenemy = attacker;
+	newmis.demon_one = ignore;
+
+	newmis.has_holo = deathkind;
+
+	newmis.nextthink = time;// + 0.1;
+	newmis.think = TDRD_think;
+
+	//
+	inflictor.think = SUB_Null;
+	//inflictor.touch = SUB_Null;
+	inflictor.solid = #SOLID_NOT;
+	inflictor.movetype = #MOVETYPE_NONE;
+};
+
+void() TDRD_think =
+{
+	deathmsg = self.has_holo;
+	T_RadiusDamage(self.enemy, self.oldenemy, self.dmg, self.demon_one);
+	dremove(self.enemy);
+	dremove(self);
 };
 
 #ifdef COOL_GIBS

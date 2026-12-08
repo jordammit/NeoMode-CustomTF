@@ -72,7 +72,7 @@ void() JobMegaSlam =
 
 	if (self.waterlevel >= 2)
 	{
-		sprint(self, #PRINT_HIGH, "You can't Mega Slam in water!\n");
+		sprint(self, #PRINT_HIGH, "You can't Divebomb in water!\n");
 		self.job_finished = time + 0.5;
 		return;
 	}

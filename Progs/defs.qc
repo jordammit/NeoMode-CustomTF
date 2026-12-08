@@ -1163,6 +1163,15 @@ float ac_cfg_ammo;    // localinfo ac_neo_ammo  - Neo ammo burn multiplier
 #define TF_TD_NOKNOCK		8 // OfN Flag that impides player knockation
 #define TF_TD_DONTGIB	   16 // OfN Flag to impide the damage to gib the target
 #define TF_TD_NOPAIN	   32 // OfN Makes damage function to not call any pain think's
+#define TF_TD_DIRECT       2  // prozac26 name for TF_TD_NOTTEAM (same bit, same meaning: direct, not explosive, damage)
+#define TF_TD_NOTEAMDMG   128 // prozac26: Don't hurt teammates or friendly stuff
+#define TF_TD_NOREVEAL    256 // prozac26: Don't reveal thief when damaged
+#define TF_TD_FORCEDEATH  512 // prozac26: Forces death on damage
+#define TF_TD_FORCEGIB   1024 // prozac26: Forces gibbing on killing of the target
+#define TF_TD_RETURNDMG  2048 // prozac26: Makes TF_T_Damage return the damage done (armour + health)
+#define TF_TD_BYPASSFACT 4096 // prozac26: Bypasses quad-runes-auras-etc... factors on damage
+#define TF_TD_NOCURSE    8192 // prozac26: Damage doesn't count toward the teamkill curse
+#define TF_TD_NO_INVUL  16384 // prozac26: Ignores invulnerability, hurts always
 #define TF_TD_IGNORERESIST 64 // OfN Bypass aura of resist or rune in calculations
 
 #define TF_TD_OTHER 	0  // Ignore armorclass
@@ -2858,7 +2867,73 @@ void(entity client, float ammount) BackFlash;
 #define VOTESLEEP_RATECHECK   5 // Rate in seconds of the think for sleeping votes
 #define VOTESLEEP_DURATION	 10 // Maximum minutes for a vote to be sleeping before getting discarded
 
-// prozac backports (bug fixes), code by OfN - backport by STAL
+// Prozac 2026 backports (bug fixes), code by OfN - backport by STAL
 float() CheckForPlatMove;
 float(entity e1, entity e2) EntsTouching3;
 float(void(entity intersectent) CallbackFunc) CheckIfSelfInNonValid;
+
+// STAL Backport (2026-12-08): TF_T_Damage results. Old src's th_die functions don't return a value
+// (new src does), so a kill is reported as THDIE_OTHER, except Explosive Body which is THDIE_GIBBED.
+#define THDIE_NOT_DEAD         0 // Didn't die, either damaged or not
+#define THDIE_CORPSE           1 // Died, and resuted into a corpse
+#define THDIE_GIBBED           2 // Died, and gibbed
+#define THDIE_NON_ORGANIC      3 // Died, machine or non-biologic
+#define THDIE_NON_ORGANIC_GIBS 4 // Died, resulted in non-organic gibs
+#define THDIE_OTHER            5 // Died, special/other scenarios
+
+// STAL Backport (2026-12-08): T_RadiusDamageEx / T_DelayedRadiusDamage (combat.qc)
+float(entity inflictor, entity attacker, float damage, entity ignore, float td_flags, float dmgkind, float trd_flags) T_RadiusDamageEx;
+#define TRD_SETOFFMINES  1 // Detonate all mines at reach of the explosion
+#define TRD_DETGOALS     2 // The explosion should trigger goals by dets
+#define TRD_COOLPUSH     4 // The explosion generates a cool standard push on gibs/heads or whatever
+#define TRD_THRUWALLS    8 // The explosion goes through walls
+#define TRD_NOREGDMG    16 // The explosion does no regular damage
+#define TRD_STANDARD #TRD_SETOFFMINES | #TRD_COOLPUSH// This is normal explosion setting
+#define TRD_RECORD_DMG  32 // Reports damage as return value
+#define TRD_NEG_ONGOALS 64 // Sets the returning value to negative in case of a goal activation (dets and airstrike)
+#define TRD_NEGATIVE_NODMG_BUTGOAL -8388608 // TRD returns this if no regular damage and some goal/s activated
+void(entity inflictor, entity attacker, float damage, entity ignore, float deathkind) T_DelayedRadiusDamage;
+
+// STAL Backport (2026-12-08): optimize.qc helpers
+float(float minval, float maxval, float minref, float maxref, float refvalue, float modeflags) TranslateRange;
+#define TR_MODE_NORMAL     0
+#define TR_MODE_BOUNDVAL   1
+#define TR_MODE_REVERSED   2
+#define TR_MODE_RNDFACTOR  4
+float(float minval, float maxval) RandomRange;
+float(float minval, float maxval) RandomFutureRange;
+void(entity ent, float minval, float maxval) EntNextRange;
+void(float minval, float maxval) SelfNextRange;
+
+float(float minval, float addval) RandomAdd;
+float(float minval, float addval) RandomFutureAdd;
+void(entity ent, float minval, float addval) EntNextAdd;
+void(float minval, float addval) SelfNextAdd;
+
+float(float minval, float maxval, float pos) PosRange;
+
+float(float minv, float value, float maxv) bound;
+float(float v1, float v2) minvalue;
+float(float v1, float v2) maxvalue;
+
+// Bitwise utilities/tools
+float(float byte1, float byte2, float byte3) ConstructFromBytes;
+void(entity ent, .float floatfield, float numbyte, float val) PutByte;
+float(entity ent, .float floatfield, float numbyte) GetByte;
+float(float val, float bits) BinaryLeft;
+float(float val, float bits) BinaryRight;
+void(entity ent, .float floatfield, float bits) DisplaceField;
+float(float inval, float bits) DisplaceFloat;
+float(float inval) GetFirstShort;
+float(float inval) GetSecondShort;
+float(float targetval, float val) PutFirstShort;
+float(float targetval, float val) PutSecondShort;
+float(float inval) GetFirstNibble;
+float(float inval) GetSecondNibble;
+float(float targetval, float val) PutFirstNibble;
+float(float targetval, float val) PutSecondNibble;
+float(float nibble1, float nibble2) ConstructFromNibbles;
+float(entity e1, entity e2) DistanceBetween;
+float(float passes) PRandom;
+float(float passes) CPRandom;
+float(float val, float numbits) CountBits;
