@@ -45,7 +45,11 @@ void() Teleporter_touch =
 					te.heat = #TELEPORTER_WAIT;
 					if (self.is_malfunctioning & #SCREWUP_FOUR || te.is_malfunctioning & #SCREWUP_FOUR)
 					{
+						#ifdef CPRINT_FIXES
+						MidPriorityCenterPrint(other, "The other teleporter is out of power.\n","","","","","","");
+						#else
 						CenterPrint(other, "The other teleporter is out of power.\n");
+						#endif
 						return;
 					}
 					
@@ -97,7 +101,11 @@ void() Teleporter_touch =
 						sprint (self.real_owner, #PRINT_HIGH, "A teleporter is getting low on power.\n");
 				}
 				else if (te.ammo_cells < #TELEPORTER_CELLS)
+					#ifdef CPRINT_FIXES
+					MidPriorityCenterPrint(other, "The other teleporter is out of power.\n","","","","","","");
+					#else
 					CenterPrint(other, "The other teleporter is out of power.\n");
+					#endif
 			}
 		}
 	}
@@ -137,12 +145,20 @@ float(entity targ) Teleporter_check_person =
 {
 	if (self.ammo_cells < #TELEPORTER_CELLS) {
 		if (Teammate(targ, self)) //only to team member
+			#ifdef CPRINT_FIXES
+			MidPriorityCenterPrint(other, "This teleporter is out of power.\n","","","","","","");
+			#else
 			CenterPrint(other, "This teleporter is out of power.\n");
+			#endif
 		return #FALSE;
 	}
 	if (self.real_owner.has_teleporter == 1) {
 		if (Teammate(targ, self)) //only to team member
+			#ifdef CPRINT_FIXES
+			MidPriorityCenterPrint(other, "There is no other teleporter!\n","","","","","","");
+			#else
 			CenterPrint(other, "There is no other teleporter!\n");
+			#endif
 		return #FALSE;
 	}
 #ifdef QUAKE_WORLD // culled by KK. was QUAKE_WORLD
@@ -172,11 +188,19 @@ float(entity targ) Teleporter_check_person =
 	if (targ.is_detpacking)
 		return #FALSE;
 	if (targ.playerclass == #PC_CIVILIAN) {
+		#ifdef CPRINT_FIXES
+		MidPriorityCenterPrint(targ, "Can't use teleporters as civilian!\n","","","","","","");
+		#else
 		CenterPrint(targ, "Civilian + Teleporter = No, NFC!\n");
+		#endif
 		return #FALSE;
 	}
 	if (targ.effects & (#EF_BRIGHTLIGHT | #EF_DIMLIGHT | #EF_BRIGHTFIELD)) {//no flag for you!
+		#ifdef CPRINT_FIXES
+		MidPriorityCenterPrint(targ, "Can't use teleporter while glowing!\n","","","","","","");
+		#else
 		CenterPrint(targ, "Can't use teleporter while glowing!\n");
+		#endif
 		return #FALSE;
 	}
 

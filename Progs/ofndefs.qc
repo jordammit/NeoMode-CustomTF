@@ -90,6 +90,8 @@
 #define IDABLE_CORPSES           // <-- Allows corpses to be ID'ed
 #define IDABLE_TFITEMS           // <-- Allows tf items to be ID'ed
 #define IDABLE_RUNES             // <-- Allows runes to be ID'ed
+#define CPRINT_FIXES             // <-- Definitive measures to erase Centerprint blinks once and for all
+#define CLIENT_TEXTCOLORS        // <-- Disable this if you don't want the mod to use client coloured text features at all
 //------------------------------------------//
 #endif // _FANCY_STUFF_                     //
 //------------------------------------------//
@@ -130,7 +132,7 @@
 #define BERSERKER_DMGFACTOR        1.5 //WK 8/4/7 2.1 //2.4 //-was 2.65 was 2 then 2.2
 #define BERSERKER_HP_COST_NEO      40  // skillset neo: stronger Berserker (from prozac-customtf-mod)
 #define BERSERKER_DMGFACTOR_NEO    2.1 // skillset neo
-#define TKD_DIVISOR                5   // newer TKD kick damage = speed / this (original Shaka was 12)
+#define TKD_DIVISOR                5   // newer TKD kick damage = speed / this (original was 12)
 #define TKD_ROLLOFF_MIN            100 // TKD roll-off: speed lost per second high in the air
 #define TKD_ROLLOFF_MAX            600 // TKD roll-off: speed lost per second right above the ground
 #define TKD_ROLLOFF_HEIGHT         256 // TKD roll-off: at or above this height, the slowest rate applies
@@ -355,6 +357,17 @@
 
 #define DEFAULT_CYCLEDIR cpcycle // Default was "qwmcycle"
 #define UNABLE_TOVOTE_FORSAME_MAP
+
+#define IGNORE_DISPENSERS_ONMENUS
+
+#define SHOW_TIMELIMIT_CHANGES // I prefer this disabled and not publicly set timelimit
+
+// April 2022 - For color text on modern clients - what's considered maximum damage, so reddish
+#define MAX_DETPACK_REPORTDMG 1200
+#define MAX_AIRSTRIKE_REPORTDMG 1200
+#define MAX_EMP_REPORTDMG 600
+#define MAX_NAPALM_REPORTDMG 400
+#define MAX_CRUSADER_REPORTDMG 500
 
 //#define XMAS_STUFF
 //#define LIGHTNING_PUSHES

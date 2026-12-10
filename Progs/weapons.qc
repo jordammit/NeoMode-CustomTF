@@ -6322,6 +6322,8 @@ void() ImpulseCommands =
 	self.impulse = 0;
 };
 
+void() Player_ClassInfo; // January 2024
+
 /*====================
 	DeadImpulses
 
@@ -6614,6 +6616,9 @@ void() DeadImpulses =
 		Admin_Call_Ceasefire();
 	}*/
 #endif
+	// January 2024
+	else if (self.impulse == #IMPULSE_CLASSINFO)
+		Player_ClassInfo();
 	// TeamFortress Alias checking
 	else if (self.impulse == #TF_ALIAS_CHECK)
 	{

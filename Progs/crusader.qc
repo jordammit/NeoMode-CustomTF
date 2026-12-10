@@ -596,10 +596,39 @@ void() CrusaderMassCure =
 	
 };*/
 
+void() Crusader_dmgReport =
+{
+	if (self.owner.classname != "player" || !self.owner.is_connected)
+	{
+		dremove(self);
+		return;
+	}
+
+	local float tf;
+	local string ts;
+	tf = self.dmg / #MAX_CRUSADER_REPORTDMG;
+
+	ts = ftos(floor(self.dmg));
+	if (tf == 0)
+		ts = "no";
+
+	sprint(self.owner,#PRINT_HIGH,"Your Dispel inflicted ");
+	StartEffectColorText(self.owner,#PRINT_HIGH, tf);
+	sprint(self.owner,#PRINT_HIGH, ts, " damage");
+	EndColoredText(self.owner,#PRINT_HIGH);
+	sprint(self.owner,#PRINT_HIGH,"!\n");
+
+	dremove(self);
+};
+
+
 void() CrusaderDispel =
 {
 	local entity te;
 	local float amount;
+	local float dmgdone, rnum; // STAL backport: damage report (April 2022)
+
+	dmgdone = 0;
 	
 	amount = GetSpecificJobFinished(self, #JOB_CRUSADER);
 	amount = time - amount;
@@ -630,7 +659,10 @@ void() CrusaderDispel =
 					TF_T_Damage(te, self, self, 250, 0, #TF_TD_OTHER);
 			}*/
 			if (IsMonsterNonArmy(te))
-				TF_T_Damage(te, self, self, 300 + 300*random(), 0, #TF_TD_OTHER); // Original 500
+			{
+				rnum = TF_T_Damage(te, self, self, 300 + 300*random(), #TF_TD_RETURNDMG, #TF_TD_OTHER); // Original 500
+				dmgdone = dmgdone + rnum;
+			}
 			else if (te.classname == "player" && te.health > 0)
 				if (HasJob(te, #JOB_WARLOCK))
 				{
@@ -648,7 +680,8 @@ void() CrusaderDispel =
 					sound (te, #CHAN_ITEM, "auras/aura3b.wav", 1, #ATTN_NORM);
 
 					deathmsg = #DMSG_DISPEL;
-					TF_T_Damage(te, self, self, 25, 0, #TF_TD_OTHER);
+					rnum = TF_T_Damage(te, self, self, 25, #TF_TD_RETURNDMG, #TF_TD_OTHER);
+					dmgdone = dmgdone + rnum;
 				}
 		
 		te = te.chain;
@@ -657,6 +690,12 @@ void() CrusaderDispel =
 	amount = amount - 30;
 	SetSpecificJobFinished(self, #JOB_CRUSADER, time - amount);
 	sound(self, #CHAN_ITEM, "misc/power.wav", 1, #ATTN_NORM);
+
+	te = spawn();
+	te.owner = self;
+	te.think = Crusader_dmgReport;
+	EntNextRange(te, 0.25, 0.5);
+	te.dmg = dmgdone;
 };
 
 void() Aura_Regenerate =

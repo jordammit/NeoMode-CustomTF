@@ -189,6 +189,11 @@ void(float inAuto) TeamFortress_ID =
 			return; 
 	}
 
+	#ifdef CPRINT_FIXES
+	if (self.current_menu > #MENU_DEFAULT)
+		return;
+	#endif
+
 	//if (!inAuto)
 		//spacer = "\n\n\n\n\n";
 		spacer = "\n";

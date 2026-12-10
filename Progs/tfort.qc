@@ -319,7 +319,11 @@ void() TeamFortress_ChangeClass =
 
 		if (spot.message)
 		{
+			#ifdef CPRINT_FIXES
+			MidPriorityCenterPrint(self, spot.message,"","","","","","");
+			#else
 			CenterPrint(self, spot.message);
+			#endif
 
 			if (!(spot.goal_activation & #TFSP_MULTIPLEMSGS))
 				spot.message = string_null;

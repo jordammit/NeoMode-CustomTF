@@ -224,6 +224,33 @@ void() EMPGrenadeTouch =
 
 //=========================================================================
 // EMP Grenade explode function, for when the PRIMETIME runs out
+void() EMP_dmgReport =
+{
+	if (self.owner.classname != "player" || !self.owner.is_connected)
+	{
+		dremove(self);
+		return;
+	}
+
+	local float tf;
+	local string ts;
+	tf = self.dmg / #MAX_EMP_REPORTDMG;
+
+	ts = ftos(floor(self.dmg));
+	if (tf == 0)
+		ts = "no";
+
+	sprint(self.owner,#PRINT_HIGH,"Your EMP ", self.netname, " inflicted ");
+	StartEffectColorText(self.owner,#PRINT_HIGH, tf);
+	sprint(self.owner,#PRINT_HIGH, ts, " damage");
+	EndColoredText(self.owner,#PRINT_HIGH);
+	sprint(self.owner,#PRINT_HIGH,"!\n");
+
+	dremove(self);
+};
+
+//=========================================================================
+// EMP Grenade explode function (STAL backport: report function above added with damage reports)
 void() EMPGrenadeExplode =
 {
 	local float expsize;
@@ -393,14 +420,21 @@ void() EMPGrenadeExplode =
 
 	sound (self, #CHAN_WEAPON, "weapons/gren_emp.wav", 1, #ATTN_NORM); //- OfN - cool sound! :)
 
-if (total_exp > 0) {//CH Thanks Slice for the idea :)
-
-	sprint(self.owner,#PRINT_HIGH, "Your EMP ",desc," inflicted ");
-	local string st;
-	st = ftos(total_exp);
-	sprint(self.owner,#PRINT_HIGH, st);
-	sprint(self.owner,#PRINT_HIGH, " damage\n");
-}
+	if (total_exp > 0) 
+	{//CH Thanks Slice for the idea :)
+		te = spawn();
+		te.owner = self.owner;
+		te.think = EMP_dmgReport;
+		EntNextRange(te, 0.3, 0.6);
+		te.netname = desc;
+		te.dmg = total_exp;
+	
+		/*sprint(self.owner,#PRINT_HIGH, "Your EMP ",desc," inflicted ");
+		local string st;
+		st = ftos(total_exp);
+		sprint(self.owner,#PRINT_HIGH, st);
+		sprint(self.owner,#PRINT_HIGH, " damage\n");*/
+	}
 
 #ifdef QUAKE_WORLD
 	dremove(self);
@@ -444,12 +478,20 @@ void() TeamFortress_EngineerBuild =
 
 
 	if (self.is_detpacking == 1) {
+		#ifdef CPRINT_FIXES
+		MidPriorityCenterPrint(self, "You can't build while detpacking\n","","","","","","");
+		#else
 		CenterPrint(self, "You can't build while detpacking\n");
+		#endif
 		return; 	
 	}
 
 	if (self.is_feigning == 1) {
+		#ifdef CPRINT_FIXES
+		MidPriorityCenterPrint(self, "You can't build while feigning\n","","","","","","");
+		#else
 		CenterPrint(self, "You can't build while feigning\n");
+		#endif
 		return; 	
 	}
 
@@ -459,7 +501,11 @@ void() TeamFortress_EngineerBuild =
 		// Check to see if they've got enuf metal to build anything
 		if (self.ammo_cells < #BUILD_COST_CAMERA && self.has_dispenser == #FALSE && self.has_sentry == #FALSE && self.has_tesla == #FALSE && self.has_camera == #FALSE && self.has_teleporter == #FALSE && self.has_sensor == #FALSE && self.has_fieldgen == #FALSE)
 		{
+			#ifdef CPRINT_FIXES
+			MidPriorityCenterPrint(self, "You don't have enough metal to \nbuild anything.\n\n","","","","","","");
+			#else
 			CenterPrint(self, "You don't have enough metal to \nbuild anything.\n\n");
+			#endif
 			return;
 		}
 
@@ -1361,6 +1407,11 @@ void() T_Dispenser =
 	if (other.classname != "player")
 		return;
 		
+	#ifdef IGNORE_DISPENSERS_ONMENUS
+	if (other.current_menu > #MENU_DEFAULT)
+		return;
+	#endif
+
 	if (self.is_malfunctioning & #SCREWUP_ONE)
 		return;
 		
@@ -1930,8 +1981,10 @@ void(entity tele) Engineer_UseTeleporter =
 	dist_checker.enemy = tele;
 	dist_checker.think = CheckDistance;
 	dist_checker.nextthink = time + 0.3;
-
 };
+
+float(entity player) IsInDistanceCheck; // October 2020
+
 //=========================================================================
 // Think function for the timer which checks the distance between the 
 // Engineer and the building he's using
@@ -1943,6 +1996,14 @@ void() CheckDistance =
 	// without leaving the area of this one.
 	if (self.owner.building != self.enemy)
 	{
+		dremove(self);
+		return;
+	}
+
+	// November 2020
+	if (!IsInDistanceCheck(self.owner)) // Handles wrongly legit .building assignments? CHECK
+	{
+		self.owner.building = world;// Handles wrongly legit .building assignments? CHECK
 		dremove(self);
 		return;
 	}

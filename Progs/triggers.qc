@@ -365,20 +365,40 @@ void() counter_use =
 		&& (self.spawnflags & #SPAWNFLAG_NOMESSAGE) == 0)
 		{
 			if (self.count >= 4)
+				#ifdef CPRINT_FIXES
+				MidPriorityCenterPrint(activator, "There are more to go...","","","","","","");
+				#else
 				CenterPrint (activator, "There are more to go...");
+				#endif
 			else if (self.count == 3)
+				#ifdef CPRINT_FIXES
+				MidPriorityCenterPrint(activator, "Only 3 more to go...","","","","","","");
+				#else
 				CenterPrint (activator, "Only 3 more to go...");
+				#endif
 			else if (self.count == 2)
+				#ifdef CPRINT_FIXES
+				MidPriorityCenterPrint(activator, "Only 2 more to go...","","","","","","");
+				#else
 				CenterPrint (activator, "Only 2 more to go...");
+				#endif
 			else
+				#ifdef CPRINT_FIXES
+				MidPriorityCenterPrint(activator, "Only 1 more to go...","","","","","","");
+				#else
 				CenterPrint (activator, "Only 1 more to go...");
+				#endif
 		}
 		return;
 	}
 	
 	if (activator.classname == "player"
 	&& (self.spawnflags & #SPAWNFLAG_NOMESSAGE) == 0)
+		#ifdef CPRINT_FIXES
+		MidPriorityCenterPrint(activator, "Sequence completed!","","","","","","");
+		#else
 		CenterPrint(activator, "Sequence completed!");
+		#endif
 	self.enemy = activator;
 	multi_trigger ();
 };
@@ -801,7 +821,11 @@ void() trigger_onlyregistered_touch =
 	{
 		if (self.message != "")
 		{
+			#ifdef CPRINT_FIXES
+			MidPriorityCenterPrint(other, self.message,"","","","","","");
+			#else
 			CenterPrint (other, self.message);
+			#endif
 			sound (other, #CHAN_BODY, "misc/talk.wav", 1, #ATTN_NORM);
 		}
 	}

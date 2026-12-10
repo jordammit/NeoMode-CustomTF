@@ -113,5 +113,6 @@ neo.qc
 vwep.qc
 indicator.qc
 fraglog.qc
+colortxt.qc
 
 #endlist

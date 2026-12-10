@@ -253,7 +253,11 @@ void() door_touch =
 
 	if (self.owner.message != "")
 	{
+		#ifdef CPRINT_FIXES
+		MidPriorityCenterPrint(other, self.owner.message,"","","","","","");
+		#else
 		CenterPrint (other, self.owner.message);
+		#endif
 		sound (other, #CHAN_VOICE | #CHAN_NO_PHS_ADD, "misc/talk.wav", 1, #ATTN_NORM);
 	}
 	
@@ -268,17 +272,29 @@ void() door_touch =
 		{
 			if (world.worldtype == 2)
 			{
+				#ifdef CPRINT_FIXES
+				MidPriorityCenterPrint(other, "You need the silver keycard","","","","","","");
+				#else
 				CenterPrint (other, "You need the silver keycard");
+				#endif
 				sound (self, #CHAN_VOICE | #CHAN_NO_PHS_ADD, self.noise3, 1, #ATTN_NORM);
 			}
 			else if (world.worldtype == 1)
 			{
+				#ifdef CPRINT_FIXES
+				MidPriorityCenterPrint(other, "You need the silver runekey","","","","","","");
+				#else
 				CenterPrint (other, "You need the silver runekey");
+				#endif
 				sound (self, #CHAN_VOICE | #CHAN_NO_PHS_ADD, self.noise3, 1, #ATTN_NORM);
 			}
 			else if (world.worldtype == 0)
 			{
+				#ifdef CPRINT_FIXES
+				MidPriorityCenterPrint(other, "You need the silver key","","","","","","");
+				#else
 				CenterPrint (other, "You need the silver key");
+				#endif
 				sound (self, #CHAN_VOICE | #CHAN_NO_PHS_ADD, self.noise3, 1, #ATTN_NORM);
 			}
 		}
@@ -286,17 +302,29 @@ void() door_touch =
 		{
 			if (world.worldtype == 2)
 			{
+				#ifdef CPRINT_FIXES
+				MidPriorityCenterPrint(other, "You need the gold keycard\n","","","","","","");
+				#else
 				CenterPrint (other, "You need the gold keycard\n");
+				#endif
 				sound (self, #CHAN_VOICE | #CHAN_NO_PHS_ADD, self.noise3, 1, #ATTN_NORM);
 			}
 			else if (world.worldtype == 1)
 			{
+				#ifdef CPRINT_FIXES
+				MidPriorityCenterPrint(other, "You need the gold runekey","","","","","","");
+				#else
 				CenterPrint (other, "You need the gold runekey");
+				#endif
 				sound (self, #CHAN_VOICE | #CHAN_NO_PHS_ADD, self.noise3, 1, #ATTN_NORM);			
 			}
 			else if (world.worldtype == 0)
 			{
+				#ifdef CPRINT_FIXES
+				MidPriorityCenterPrint(other, "You need the gold key","","","","","","");
+				#else
 				CenterPrint (other, "You need the gold key");
+				#endif
 				sound (self, #CHAN_VOICE | #CHAN_NO_PHS_ADD, self.noise3, 1, #ATTN_NORM);
 			}
 		}
@@ -812,7 +840,11 @@ void() secret_touch =
 	
 	if (self.message)
 	{
+		#ifdef CPRINT_FIXES
+		MidPriorityCenterPrint(other, self.message,"","","","","","");
+		#else
 		CenterPrint (other, self.message);
+		#endif
 		sound (other, #CHAN_BODY, "misc/talk.wav", 1, #ATTN_NORM);
 	}
 };

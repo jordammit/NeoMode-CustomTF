@@ -885,10 +885,13 @@ Although this only seems to be used with napalm grenades right now
 T_RadiusFireDamage
 ============
 */
-void(vector place, entity inflictor, entity attacker, float damage, float fireprob, float radius) T_RadiusFireDamage =
+float(vector place, entity inflictor, entity attacker, float damage, float fireprob, float radius) T_RadiusFireDamage =
 {
 	local entity head;
 	local float finaldmg;
+	local float dmgdone;
+
+	dmgdone = 0;
 
 	//WK 5-15-08 Added explicit radius parameter (was a radius of damage+50)
 	if (radius == 0) radius = damage+50;
@@ -908,7 +911,7 @@ void(vector place, entity inflictor, entity attacker, float damage, float firepr
 
 			if (finaldmg > 0)
 			{				 
-				TF_T_Damage(head, inflictor, attacker, finaldmg, #TF_TD_NOKNOCK | #TF_TD_DONTGIB, #TF_TD_FIRE);
+				dmgdone = dmgdone + TF_T_Damage(head, inflictor, attacker, finaldmg, #TF_TD_NOKNOCK | #TF_TD_DONTGIB | #TF_TD_RETURNDMG, #TF_TD_FIRE);
 
 				if (FavorBadRoll(head, attacker, fireprob)) // Favor adjusts it
 				{
@@ -931,6 +934,8 @@ void(vector place, entity inflictor, entity attacker, float damage, float firepr
 	#ifdef COOL_GIBS	
 	CoolExplosion(inflictor, damage,20);
 	#endif
+
+	return dmgdone;
 };
 
 /*
@@ -943,6 +948,10 @@ void(entity inflictor, entity attacker, float damage, entity ignore) T_RadiusDam
 	local	float	points;
 	local	entity	head, te; 
 	local	vector	org;
+	local	float	recording, tmpf; // STAL: damage report (see trd_record in defs.qc)
+
+	recording = trd_record;
+	trd_record = #FALSE;
 
 	head = findradius(inflictor.origin, damage+40);
 	
@@ -975,6 +984,8 @@ void(entity inflictor, entity attacker, float damage, entity ignore) T_RadiusDam
 							if (Activated(head,attacker))
 							{
 								DoResults(head, attacker, #TRUE);
+								if (recording)
+									trd_didgoal = #TRUE;
 							}
 							else
 							{
@@ -1009,6 +1020,12 @@ void(entity inflictor, entity attacker, float damage, entity ignore) T_RadiusDam
 				{
 					if (CanDamage (head, inflictor))
 					{
+						if (recording)
+						{
+							tmpf = TF_T_Damage (head, inflictor, attacker, points, #TF_TD_NOTTEAM | #TF_TD_RETURNDMG, #TF_TD_EXPLOSION);
+							trd_recorded = trd_recorded + tmpf;
+						}
+						else
 						TF_T_Damage (head, inflictor, attacker, points, #TF_TD_NOTTEAM, #TF_TD_EXPLOSION);						  
 					}
 					//Turrets have fucked up bounding boxes due to their natures
@@ -1016,6 +1033,12 @@ void(entity inflictor, entity attacker, float damage, entity ignore) T_RadiusDam
 					//But only 50% damage, since they are turrets...
 					else if ((head.classname == "building_sentrygun" || head.classname == "building_tesla") && head.tf_items & #NIT_TURRET) {
 							points = rint(points / 2);
+							if (recording)
+							{
+								tmpf = TF_T_Damage (head, inflictor, attacker, points, #TF_TD_NOTTEAM | #TF_TD_RETURNDMG, #TF_TD_EXPLOSION);
+								trd_recorded = trd_recorded + tmpf;
+							}
+							else
 							TF_T_Damage (head, inflictor, attacker, points, #TF_TD_NOTTEAM, #TF_TD_EXPLOSION);						
 					}					 
 				}

@@ -2185,6 +2185,8 @@ void(string nfmap) LaunchMap =
 {
 	local string temp;
 
+	launching_newmap = #TRUE;
+
 	bprint(#PRINT_HIGH,"\nLoading ");
 	bprint(#PRINT_HIGH,nfmap);
 	bprint(#PRINT_HIGH," map file...\n");
@@ -3971,4 +3973,677 @@ float(void(entity intersectent) CallbackFunc) CheckIfSelfInNonValid =
 	}
 
 	return #FALSE;
+};
+
+//===================================================================================
+// Returns TRUE if the current menu on player is a building with distance checker
+
+float(entity player) IsInDistanceCheck =
+{
+	if (player.current_menu == #MENU_ENGINEER_FIX_DISPENSER)
+		return #TRUE;
+	if (player.current_menu == #MENU_ENGINEER_FIX_SENTRYGUN)
+		return #TRUE;
+	if (player.current_menu == #MENU_ENGINEER_FIX_TESLA)
+		return #TRUE;
+	if (player.current_menu == #MENU_ENGINEER_FIX_TESLA2)
+		return #TRUE;
+	if (player.current_menu == #MENU_ENGINEER_FIX_CAMERA)
+		return #TRUE;
+	if (player.current_menu == #MENU_ENGINEER_FIX_SENSOR)
+		return #TRUE;
+	if (player.current_menu == #MENU_ENGINEER_FIX_TELEPORTER)
+		return #TRUE;
+	if (player.current_menu == #MENU_ENGINEER_FIX_FIELDGEN)
+		return #TRUE;
+	// STAL: no MENU_ENGINEER_FIX_MINITURRET (no mini-turrets yet)
+
+	if (player.current_menu == #MENU_DISPENSER)
+		return #TRUE;
+
+	return #FALSE;
+};
+
+//=========================================================================================================
+// Used for low priority CenterPrints for them not to interfere with menus, mainly called by tf map funcs
+
+void(entity client, string st1, string st2, string st3, string st4, string st5, string st6, string st7) LowPriorityCenterPrint =
+{
+	if (client.current_menu > #MENU_DEFAULT) // STAL: no is_cameraviewing field (modern prozac also skips while viewing a camera)
+		return;
+
+	CenterPrint7(client, st1, st2, st3, st4, st5, st6, st7);
+};
+
+//=====================================================================================================================
+// Used for mid priority CenterPrints allowing to print while in menu but resetting the menu refresh rate
+
+void(entity client, string st1, string st2, string st3, string st4, string st5, string st6, string st7) MidPriorityCenterPrint =
+{
+	client.menu_count = 0;
+
+	CenterPrint7(client, st1, st2, st3, st4, st5, st6, st7);
+};
+
+//================================================================================================
+// General purposse time left string formatter
+
+string() GetTimeLeftFormatted =
+{
+	local string st, temp;
+	local float fl, fl2;
+
+	if (timelimit <= 0)
+		st = strcat(st,"No limit");
+	else
+	{
+		if (time >= timelimit)
+			return "Instant"; // May 2023 was ""
+
+		fl = floor(((timelimit - time)/60)/60);
+		temp = ftos(fl);
+		st = strcat(st,temp);
+		st = strcat(st,"Ί");
+
+		fl2 = floor((timelimit - time)/60);
+		fl = fl2 - (fl*60);
+		temp = ftos(fl);
+		if (strlen(temp)< 2)
+			st = strcat(st,"0");    
+		st = strcat(st,temp);
+		st = strcat(st,"Ί");
+		
+		fl = floor(timelimit - time) - (fl2*60);
+		temp = ftos(fl);
+		if (strlen(temp)< 2)
+			st = strcat(st,"0");    
+		st = strcat(st,temp);    
+
+		st = colstr(st,#COLSTR_NUMBER);						
+	}
+
+	return st;
+};
+
+//===============================================================================================
+// Called in startframe() in world.qc displays any needed messages
+
+void() PerformTimeLeftMessages =
+{
+	if (intermission_running)
+		return;
+	
+	local string tstr;
+	local float isstart; //, tfloat;
+	isstart = #FALSE;
+
+	if (/*current_timelimit <= 0 || */time < 10 || launching_newmap == #TRUE)
+		isstart = #TRUE;
+
+	//if ()
+	//	istart = #TRUE;
+
+	if (timelimit != current_timelimit)
+	{
+		#ifdef SHOW_TIMELIMIT_CHANGES
+		if (!isstart)
+		{
+			/*bprint(#PRINT_MEDIUM,"Timelimit changed! From ");
+			tfloat = (current_timelimit/60);//floor(current_timelimit/60);
+			if (tfloat == 0)
+				tstr = "υξμινιτεδ";
+			else
+			{
+				tstr = ftos(tfloat);
+				tstr = colstr(tstr,#COLSTR_NUMBER);
+			}
+			bprint(#PRINT_MEDIUM,tstr);*/
+		}
+		#endif
+
+		lasttimeleft_min = (timelimit-time)/60;
+		current_timelimit = timelimit;
+		
+		#ifdef SHOW_TIMELIMIT_CHANGES
+		if (!isstart)
+		{
+			/*bprint(#PRINT_MEDIUM," to ");
+			
+			if (timelimit == 0)
+			{
+				tstr = "υξμινιτεδ";
+			}
+			else
+			{
+				tstr = ftos(current_timelimit/60);//ftos(floor(current_timelimit/60));
+				tstr = colstr(tstr,#COLSTR_NUMBER);
+			}
+
+			bprint(#PRINT_MEDIUM,tstr,"\n");*/
+			
+			BroadcastSoundEx("doors/runetry.wav",1);
+
+			tstr = GetTimeLeftFormatted();
+			bprint(#PRINT_MEDIUM,"Timelimit change...\nΤινε Μεζτ: ", tstr," to finish the match\n");
+		}		
+		#endif
+	}
+
+	if (timelimit-time <= 60*30 && lasttimeleft_min > 30)
+	{
+		bprint(#PRINT_MEDIUM," •’ νιξυτεσ left\n");
+		lasttimeleft_min = 30;
+		BroadcastSoundEx("doors/runetry.wav",1);
+		//GB_E_TimePass(30); // GibBot not ported
+	}
+	else if (timelimit-time <= 60*15 && lasttimeleft_min > 15)
+	{
+		bprint(#PRINT_MEDIUM," “— νιξυτεσ left\n");
+		lasttimeleft_min = 15;
+		BroadcastSoundEx("doors/runetry.wav",1);
+		//GB_E_TimePass(15); // GibBot not ported
+	}
+	else if (timelimit-time <= 60*10 && lasttimeleft_min > 10)
+	{
+		bprint(#PRINT_MEDIUM," “’ νιξυτεσ left\n");
+		lasttimeleft_min = 10;
+		BroadcastSoundEx("doors/runetry.wav",1);
+		//GB_E_TimePass(10); // GibBot not ported
+	}
+	else if (timelimit-time <= 60*5 && lasttimeleft_min > 5)
+	{
+		bprint(#PRINT_MEDIUM," — νιξυτεσ left\n");
+		lasttimeleft_min = 5;
+		BroadcastSoundEx("doors/runetry.wav",1);
+		//GB_E_TimePass(5); // GibBot not ported
+	}
+	else if (timelimit-time <= 60 && lasttimeleft_min > 1)
+	{
+		bprint(#PRINT_MEDIUM," “ νιξυτε left\n");
+		lasttimeleft_min = 1;
+		BroadcastSoundEx("doors/runetry.wav",1);
+		//GB_E_TimePass(1); // GibBot not ported
+	}
+	else if (timelimit-time <= 30 && lasttimeleft_min > 0.5)
+	{
+		bprint(#PRINT_MEDIUM," •’ σεγοξδσ left\n");
+		lasttimeleft_min = 0.5;
+		BroadcastSoundEx("doors/runetry.wav",1);
+		//GB_E_TimePass(0); // GibBot not ported
+	}	
+};
+
+//===========================================================================
+// Modified from cutfmenu.qc returns the health set we currently use
+
+float() GetCurrentHPItem2 =
+{
+    if (self.maxarmor == 300)
+        return 7;
+    if (self.maxarmor == 200)
+        return 6;
+    if (self.maxarmor == 150)
+        return 5;
+    if (self.maxarmor == 120)
+        return 4;
+    if (self.maxarmor == 100)
+        return 3;
+    if (self.max_health == 90)
+        return 2;
+    if (self.max_health == 75)
+        return 1;
+    
+    return 0;
+};
+
+//===========================================================================================================================
+// Displays all items the current class holds, for Pulse request mainly
+
+void(string itemdesc) PrintClassItem;
+// STAL: GetJobSingleDesc (modern prozac SPECTATE.QC, spectator inspect) not ported; TeamFortress_GetJobName names the jobs below
+
+void() Player_ClassInfo =
+{
+	if (self.playerclass == #PC_UNDEFINED)
+	{
+		sprint(self,#PRINT_HIGH,"You didn't pick or build a class yet!\n");
+		self.impulse = 0;
+		return;
+	}
+
+	local string st1, st2, st3;
+	local float fl1, firstPrint;
+
+	if (self.playerclass == #PC_CUSTOM)
+		st1 = TeamFortress_GetJobName(self.job);
+	else
+		st1 = TeamFortress_GetClassName(self.playerclass);
+
+	st1 = colstr(st1, #COLSTR_RED);
+
+	sprint(self, #PRINT_HIGH, "Your ", st1, " class information:\n");
+
+	// Weapons
+	if (self.weapons_carried || self.cutf_items & #CUTF_KNIFE)
+	{
+		firstPrint = #TRUE;
+		sprint(self,#PRINT_HIGH, "Weapons: ");
+		if (self.weapons_carried & #WEAP_SNIPER_RIFLE)
+			{                                                  PrintClassItem("Sniper Rifle");    firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_ASSAULT_CANNON)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Assault Cannon");  firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_ROCKET_LAUNCHER)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Rocket Launcher"); firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_INCENDIARY)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Pyro Toys");       firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_GRENADE_LAUNCHER)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Grenade Set");     firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_LIGHTNING)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Lightning Gun");   firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_LIGHT_ASSAULT)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Light Assault");   firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_SNG)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Super-Nailgun");   firstPrint = #FALSE; }
+		if (self.cutf_items & #CUTF_KNIFE)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Combat Knife");    firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_SUPER_SHOTGUN)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Super-Shotgun");   firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_RAILGUN)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Rail-gun");        firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_NAILGUN)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Nailgun");         firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_TRANQ)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Tranquilizer");    firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_SHOTGUN)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Shotgun");         firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_MAUSER)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Mauser");          firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_AIRF)
+		{
+			if (!firstPrint) sprint(self, #PRINT_HIGH,", ");   PrintClassItem("Air-Fist");        firstPrint = #FALSE;
+			if (self.cutf_items & #CUTF_AIRFISTUPGRADE)
+				PrintClassItem(" (Upgraded)");
+		}		
+		// STAL backport: no CUTF2_SWEET_HOME (homing impulse rifle), so no "else" below
+		//if (self.cutf2_items & #CUTF2_SWEET_HOME)
+		//	{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Upgraded Daedalus");   firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_DAEDALUS)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Impulse Rifle");   firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_LASERCANNON)
+		#ifdef ZG_GUN
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Gravity-Gun");     firstPrint = #FALSE; }
+		#else
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Laser-Cannon");    firstPrint = #FALSE; }
+		#endif
+		// STAL: no WEAP_PLASMAGUN (yet?)
+		//if (self.weapons_carried & #WEAP_PLASMAGUN)
+		//	{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Plasma-Gun");      firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_HOOK)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Grappling-Hook");  firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_MEDIKIT)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("MediKit");         firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_SPANNER)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Spanner");         firstPrint = #FALSE; }
+		if (!(self.cutf_items & #CUTF_KNIFE) && self.weapons_carried & #WEAP_AXE)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Axe");             firstPrint = #FALSE; }
+		
+		sprint(self,#PRINT_HIGH,"\n");
+	}
+
+
+	// Player speed
+	st1 = ftos(self.maxspeed);
+	st1 = colstr(st1, #COLSTR_NUMBERV);
+	sprint(self, #PRINT_HIGH, "Running at speed ", st1);
+
+	// STAL: STR_SPEED7 is "Imperial Penguin" (16 characters, modern prozac's "ImperialPenguin "), so substr(..., 16) for it
+	st2 = " (";  // PZ NOTE: Using substr(), below, because we don't have a built-in function to remove whitespace.
+	if      (self.maxspeed == #CUSTOM_SPEED1)
+		{ st3 = substr(#STR_SPEED1, 0, 7);  st2 = strcat(st2, st3); }
+	else if (self.maxspeed == #CUSTOM_SPEED2)
+		{ st3 = substr(#STR_SPEED2, 0, 6);  st2 = strcat(st2, st3); }
+	else if (self.maxspeed == #CUSTOM_SPEED3)
+		{ st3 = substr(#STR_SPEED3, 0, 11); st2 = strcat(st2, st3); }
+	else if (self.maxspeed == #CUSTOM_SPEED4)
+		{ st3 = substr(#STR_SPEED4, 0, 9);  st2 = strcat(st2, st3); }
+	else if (self.maxspeed == #CUSTOM_SPEED5)
+		{ st3 = substr(#STR_SPEED5, 0, 11); st2 = strcat(st2, st3); }
+	else if (self.maxspeed == #CUSTOM_SPEED6)
+		{ st3 = substr(#STR_SPEED6, 0, 11); st2 = strcat(st2, st3); }
+	else if (self.maxspeed == #CUSTOM_SPEED7)
+		{ st3 = substr(#STR_SPEED7, 0, 16); st2 = strcat(st2, st3); }
+	else
+	{
+		if      (self.maxspeed > #CUSTOM_SPEED1)
+			{ st2 = strcat(st2, "Greater than "); st3 = substr(#STR_SPEED1, 0, 7);  st2 = strcat(st2, st3); }
+		else if (self.maxspeed > #CUSTOM_SPEED2)
+			{ st2 = strcat(st2, "Between "); st3 = substr(#STR_SPEED1, 0, 7);  st2 = strcat(st2, st3); st2 = strcat(st2, " and ");
+			                                 st3 = substr(#STR_SPEED2, 0, 6);  st2 = strcat(st2, st3); }
+		else if (self.maxspeed > #CUSTOM_SPEED3)
+			{ st2 = strcat(st2, "Between "); st3 = substr(#STR_SPEED2, 0, 6);  st2 = strcat(st2, st3); st2 = strcat(st2, " and ");
+			                                 st3 = substr(#STR_SPEED3, 0, 11); st2 = strcat(st2, st3); }
+		else if (self.maxspeed > #CUSTOM_SPEED4)
+			{ st2 = strcat(st2, "Between "); st3 = substr(#STR_SPEED3, 0, 11); st2 = strcat(st2, st3); st2 = strcat(st2, " and ");
+			                                 st3 = substr(#STR_SPEED4, 0, 9);  st2 = strcat(st2, st3); }
+		else if (self.maxspeed > #CUSTOM_SPEED5)
+			{ st2 = strcat(st2, "Between "); st3 = substr(#STR_SPEED4, 0, 9);  st2 = strcat(st2, st3); st2 = strcat(st2, " and ");
+			                                 st3 = substr(#STR_SPEED5, 0, 11); st2 = strcat(st2, st3); }
+		else if (self.maxspeed > #CUSTOM_SPEED6)
+			{ st2 = strcat(st2, "Between "); st3 = substr(#STR_SPEED5, 0, 11); st2 = strcat(st2, st3); st2 = strcat(st2, " and ");
+			                                 st3 = substr(#STR_SPEED6, 0, 11); st2 = strcat(st2, st3); }
+		else if (self.maxspeed > #CUSTOM_SPEED7)
+			{ st2 = strcat(st2, "Between "); st3 = substr(#STR_SPEED6, 0, 11); st2 = strcat(st2, st3); st2 = strcat(st2, " and ");
+			                                 st3 = substr(#STR_SPEED7, 0, 16); st2 = strcat(st2, st3); }
+		else
+			{ st2 = strcat(st2, "Less than "); st3 = substr(#STR_SPEED7, 0, 16);  st2 = strcat(st2, st3); }
+	}
+	sprint(self, #PRINT_HIGH, st2, ")\n");
+
+	
+	// Armor and hp
+	sprint(self, #PRINT_HIGH, "With armor and hp: ");
+	if (self.playerclass == #PC_CUSTOM)
+	{
+		fl1 = GetCurrentHPItem2();
+
+		if (fl1 == 7) //	7 red 300
+			PrintClassItem("300 Red 100 HP");
+		else if (fl1 == 6) //	6 red 200
+			PrintClassItem("200 Red 100 HP");
+		else if (fl1 == 5) //	5 yellow 150
+			PrintClassItem("150 Yellow 100 HP");
+		else if (fl1 == 4) //	4 yellow 120 hp 90
+			PrintClassItem("120 Yellow 90 HP");
+		else if (fl1 == 3) //	3 yellow 100 hp 80
+			PrintClassItem("100 Yellow 80 HP");
+		else if (fl1 == 2) //	2 green 50 hp 90
+			PrintClassItem("50 Green 90 HP");
+		else if (fl1 == 1) //	1 50 green hp 75
+			PrintClassItem("50 Green 75 HP");		
+		else if (fl1 == 0) //0 armor 50 hp
+			PrintClassItem("No armor, 50 HP");
+	}
+	else
+	{
+		if (self.armortype >= 0.3)
+		{
+			if      (self.armortype >= 0.8)
+				st2 = " red";
+			else if (self.armortype >= 0.6)
+				st2 = " yellow";
+			else
+				st2 = " green";
+			st1 = ftos(self.maxarmor);
+			st1 = colstr(st1, #COLSTR_NUMBERV);
+			st1 = strcat(st1, st2);
+			st1 = strcat(st1, " armor / ");
+			st2 = ftos(self.max_health);
+			st2 = colstr(st2, #COLSTR_NUMBERV);
+			st2 = strcat(st2, " hp");
+		}
+		else // No armortype
+		{
+			st1 = "No armor, 50 HP";
+			st2 = "";
+		}
+
+		sprint(self, #PRINT_HIGH,st1, st2);
+	}
+	
+	sprint(self,#PRINT_HIGH,"\n");
+
+	// Special armors
+	if (!self.armorclass)
+		sprint(self,#PRINT_HIGH,"No special armors\n");
+	else
+	{
+		firstPrint = #TRUE;
+		sprint(self, #PRINT_HIGH, "Special armors:\n");
+		if (self.armorclass & #AT_SAVEELECTRICITY)
+			{                                                  PrintClassItem("Ceramic");  firstPrint = #FALSE; }
+		if (self.armorclass & #AT_SAVEMELEE)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Impact");   firstPrint = #FALSE; }
+		if (self.armorclass & #AT_SAVEFIRE)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Asbestos"); firstPrint = #FALSE; }
+		if (self.armorclass & #AT_SAVESHOT)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Kevlar");   firstPrint = #FALSE; }
+		if (self.armorclass & #AT_SAVEEXPLOSION)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Blast");    firstPrint = #FALSE; }
+		sprint(self, #PRINT_HIGH, "\n");
+	}
+
+
+	// Ammmo misc
+	if (self.tf_items & #NIT_AMMO_BACKPACK)
+		sprint(self,#PRINT_HIGH,"Ammo backpack\n");
+	if (self.tf_items & #NIT_AMMO_BANDOLIER)
+		sprint(self,#PRINT_HIGH,"Ammo bandolier\n");
+
+	// Misc items
+	if (self.tf_items & #NIT_SCANNER)
+	{
+		if (self.tf_items & #NIT_AUTOSCANNER)
+			sprint(self,#PRINT_HIGH,"Auto-Scanner\n");
+		else
+			sprint(self,#PRINT_HIGH,"Scanner\n");
+	}
+
+	if (self.cutf_items & #CUTF_CLIPEXTEND)
+		sprint(self,#PRINT_HIGH, "Clip-Extender\n");
+
+	// STAL no CUTF2_AIRSTRIKE (airstrike not yet ported)
+	//if (self.cutf2_items & #CUTF2_AIRSTRIKE)
+	//	sprint(self,#PRINT_HIGH, "Air-force member\n");
+
+	// Special items
+	// STAL no CUTF2_DROPS (MegaTF drops not yet ported)
+	//if (self.cutf2_items & #CUTF2_DROPS)
+	//	sprint(self, #PRINT_HIGH, "Drops Kit\n");
+	if (self.cutf_items & #CUTF_DETPACK)
+		sprint(self, #PRINT_HIGH, "Detpack\n");
+	if (self.cutf_items & #CUTF_SPY_KIT)
+		sprint(self, #PRINT_HIGH, "Spy-Kit\n");
+	if (self.tf_items & #NIT_SCUBA)
+		sprint(self, #PRINT_HIGH, "Scuba gear\n");
+
+	if (self.cutf_items & #CUTF_JAMMER)
+		sprint(self, #PRINT_HIGH, "Scanner Jammer\n");
+	if (self.cutf_items & #CUTF_CYBERAUG)
+		sprint(self, #PRINT_HIGH, "Cyber-Augmentations\n");
+	
+	if (self.cutf_items & #CUTF_SENSOR)
+		sprint(self, #PRINT_HIGH, "Motion Sensor\n");
+	
+	if (self.cutf_items & #CUTF_FIELDGEN)
+		sprint(self, #PRINT_HIGH, "Field generators\n");
+	
+	if (self.cutf_items & #CUTF_FULLARMOUR)
+		sprint(self, #PRINT_HIGH, "Full Armour\n");
+	
+	if (self.cutf_items & #CUTF_TOSSABLEDET)
+		sprint(self, #PRINT_HIGH, "C4 Tossable Detpack\n");
+
+	if (self.cutf_items & #CUTF_DISPENSER)
+		sprint(self, #PRINT_HIGH, "Dispenser\n");
+	
+	// Grenades
+	if (self.tp_grenades_1 | self.tp_grenades_2)
+	{
+		if (self.tp_grenades_1)
+		{
+			st1 = GetGrenadeText(self.tp_grenades_1);
+			st1 = colstr(st1, #COLSTR_RED);
+			sprint(self,#PRINT_HIGH, st1, " grenades\n");
+		}
+		if (self.tp_grenades_2)
+		{
+			st1 = GetGrenadeText(self.tp_grenades_2);
+			st1 = colstr(st1, #COLSTR_RED);
+			sprint(self,#PRINT_HIGH, st1, " grenades\n");
+		}
+	}
+
+	// Engineering items
+	if (self.cutf_items & #CUTF_SENTRYGUN)
+	{
+		if (self.cutf_items & #CUTF_DOUBLESENTRY)
+			st1 = "2 Sentry guns";
+		else
+			st1 = "1 Sentry gun";
+		
+		st1 = colstr(st1, #COLSTR_NUMBERV);
+		st1 = colstr(st1, #COLSTR_RED);
+
+		if (self.tf_items & #NIT_TURRET)
+			st1 = strcat(st1, " with Turret upgrades\n");
+		else
+			st1 = strcat(st1,"\n");
+
+		sprint(self,#PRINT_HIGH,st1);
+	}
+
+	if (self.tf_items & #NIT_TESLA)
+	{
+		if (self.tf_items & #NIT_DOUBLETESLA)
+			st1 = "2 Tesla-Coil guns";
+		else
+			st1 = "1 Tesla-Coil gun";
+		
+		st1 = colstr(st1, #COLSTR_NUMBERV);
+		st1 = colstr(st1, #COLSTR_RED);
+
+		if (self.tf_items & #NIT_TESLA_UPGRADE)
+			st1 = strcat(st1, " with extended upgrades\n");
+		else
+			st1 = strcat(st1,"\n");
+
+		sprint(self,#PRINT_HIGH,st1);
+	}
+
+	if (self.tf_items & #NIT_SECURITY_CAMERA)
+		sprint(self,#PRINT_HIGH,"Security camera\n");
+
+	if (self.tf_items & #NIT_TELEPORTER)
+		sprint(self,#PRINT_HIGH,"Deployable Teleporter pads\n");
+
+	if (self.job & #JOB_ALL)
+	{
+		st1 = TeamFortress_GetJobName(self.job & #JOB_ALL); // STAL: GetJobSingleDesc not ported
+		sprint(self, #PRINT_HIGH, "First/main Job: ",st1,"\n");
+	}
+	if (self.job2 & #JOB_ALL)
+	{
+		st1 = TeamFortress_GetJobName(self.job2 & #JOB_ALL); // STAL: GetJobSingleDesc not ported
+		sprint(self, #PRINT_HIGH, "Second Job: ",st1,"\n");
+	}
+	if (self.job3 & #JOB_ALL)
+	{		
+		st1 = TeamFortress_GetJobName(self.job3 & #JOB_ALL); // STAL: GetJobSingleDesc not ported
+		sprint(self, #PRINT_HIGH, "Third Job: ",st1,"\n");
+	}
+
+	// Profficiencies
+	if (self.cutf_items & #CUTF_STEALTH)
+		sprint(self,#PRINT_HIGH,"Stealth training\n");
+	if (self.cutf_items & #CUTF_HIGHJUMP)
+		sprint(self,#PRINT_HIGH,"High-jump trained\n");
+	if (self.cutf_items & #CUTF_HWGUY)
+		sprint(self,#PRINT_HIGH,"Heavy-weapons guy aspect\n");
+	if (self.cutf_items & #CUTF_EXPBODY)
+		sprint(self,#PRINT_HIGH,"Exploding body on death\n");
+	if (self.cutf_items & #CUTF_GYMNAST)
+		sprint(self,#PRINT_HIGH,"Gymnast agility\n");
+	if (self.cutf_items & #CUTF_DEMONLORE)
+		sprint(self,#PRINT_HIGH,"Demon lore\n");
+	if (self.cutf_items & #CUTF_CLOSECOMBAT)
+		sprint(self,#PRINT_HIGH,"Close-combat profficiency\n");
+
+	// Optional equipment
+	if (self.tf_items & #NIT_AUTOID)
+		sprint(self,#PRINT_HIGH,"Auto IDentification\n");
+	
+	if (self.tf_items & #NIT_RESPAWN_GUARD)
+		sprint(self,#PRINT_HIGH,"Respawn guard protection\n");
+
+	if (self.tf_items & #NIT_HOVER_BOOTS)
+	{
+		if (self.tf_items & #NIT_HOVER_BOOTS_UPGRADE)
+			sprint(self,#PRINT_HIGH,"Upgraded hover boots\n");
+		else
+			sprint(self,#PRINT_HIGH,"Standard hover boots\n");
+	}
+	
+	// no CUTF2_PYRO_UPGRADE
+	//if (self.cutf2_items & #CUTF2_PYRO_UPGRADE)
+	//	sprint(self,#PRINT_HIGH,"Upgraded Flame-thrower\n");
+
+	// no CUTF2_ROCKET_UPGRADE (CuTF 09 has CUTF2_FASTER_ROX, listed below)
+	//if (self.cutf2_items & #CUTF2_ROCKET_UPGRADE)
+	//	sprint(self,#PRINT_HIGH,"Faster Rockets upgrade\n");
+
+	// no CUTF2_FARPIPES
+	//if (self.cutf2_items & #CUTF2_FARPIPES)
+	//	sprint(self,#PRINT_HIGH,"Far-ranged pipebombs upgrade\n");
+
+	if (self.tf_items & #NIT_RL_LASER_SIGHT)
+		sprint(self,#PRINT_HIGH,"Laser guided rockets\n");
+
+	if (self.cutf_items & #CUTF_OTR)
+		sprint(self,#PRINT_HIGH,"OTR Sniper-rifle bullets\n");
+	
+	// no CUTF2_POTION
+	//if (self.cutf2_items & #CUTF2_POTION)
+	//	sprint(self,#PRINT_HIGH,"Healing potions\n");
+
+	if (self.cutf_items & #CUTF_HOLO)
+		sprint(self,#PRINT_HIGH,"Holograph device\n");
+
+	if (self.tf_items & #NIT_CLUSTER_ROCKETS)
+		sprint(self,#PRINT_HIGH,"Cluster rockets mode\n");
+
+	// STAL: CuTF 09 items, which modern prozac doesn't have (WK's 2007-2009 upgrades; Favor is the skillset neo proficiency)
+	if (self.cutf2_items & #CUTF2_SHINIGAMI)
+		sprint(self,#PRINT_HIGH,"Shinigami projectile sniper rifle\n");
+	if (self.cutf2_items & #CUTF2_CRIPPLER)
+		sprint(self,#PRINT_HIGH,"Crippling sniper shots\n");
+	if (self.cutf2_items & #CUTF2_OVERCHARGE)
+		sprint(self,#PRINT_HIGH,"Sniper-rifle max charge upgrade\n");
+	if (self.cutf2_items & #CUTF2_CHARGER)
+		sprint(self,#PRINT_HIGH,"Sniper-rifle charge speed upgrade\n");
+	if (self.cutf2_items & #CUTF2_INITIALIZER)
+		sprint(self,#PRINT_HIGH,"Sniper-rifle initial damage upgrade\n");
+	if (self.cutf2_items & #CUTF2_FASTER_ROX)
+		sprint(self,#PRINT_HIGH,"Faster Rockets upgrade\n");
+	if (self.cutf2_items & #CUTF2_HEAT_SEEKING)
+		sprint(self,#PRINT_HIGH,"Heat-seeking rockets\n");
+	if (self.cutf2_items & #CUTF2_LONG_BARREL)
+		sprint(self,#PRINT_HIGH,"Long-barrel shotguns\n");
+	if (self.cutf2_items & #CUTF2_EXPLOSIVE_SHOT)
+		sprint(self,#PRINT_HIGH,"Explosive shots\n");
+	if (self.cutf2_items & #CUTF2_ARMOR_PIERCING)
+		sprint(self,#PRINT_HIGH,"Armor-piercing shots\n");
+	if (self.cutf2_items & #CUTF2_RECOILLESS_RIFLE)
+		sprint(self,#PRINT_HIGH,"Recoilless shots\n");
+	if (self.cutf2_items & #CUTF2_MASSIVE_ATTACK)
+		sprint(self,#PRINT_HIGH,"Massive attacks\n");
+	if (self.cutf2_items & #CUTF2_BLACK_HOLE_GUN)
+		sprint(self,#PRINT_HIGH,"Black hole guns\n");
+	if (self.cutf2_items & #CUTF2_VOID_BODY)
+		sprint(self,#PRINT_HIGH,"Void body\n");
+	if (self.cutf2_items & #CUTF2_CANNIBAL)
+		sprint(self,#PRINT_HIGH,"Cannibal (eats gibs to heal)\n");
+	if (self.cutf2_items & #CUTF2_FAVOR)
+		sprint(self,#PRINT_HIGH,"Favor (chance rolls go your way)\n");
+
+	self.impulse = 0;
+};
+
+//===============================================================================================================
+// Subroutine to simplify stuff when printing class items
+
+void(string itemdesc) PrintClassItem =
+{
+	itemdesc = colstr(itemdesc, #COLSTR_NUMBERV);
+	itemdesc = colstr(itemdesc, #COLSTR_RED);
+	sprint(self, #PRINT_HIGH, itemdesc);
 };

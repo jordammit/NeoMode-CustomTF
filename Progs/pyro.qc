@@ -250,7 +250,7 @@ void() NapalmGrenThink =
 			SpawnSprite(1,#SPRITE_AIRBURST,exporg,'0 0 0',#SPRITEMOVE_UP,0.1);
 		sound (self, #CHAN_MISC, "weapons/flmgrexp.wav", 1, #ATTN_NORM);
 
-		T_RadiusFireDamage(exporg,self,self.owner,damage,0.8,190);
+		self.dmg = self.dmg + T_RadiusFireDamage(exporg,self,self.owner,damage,0.8,190);
 	}
 	else { //Large Radius w/Explosion
 		WriteByte (#MSG_BROADCAST, #SVC_TEMPENTITY);
@@ -262,12 +262,40 @@ void() NapalmGrenThink =
 			multicast (self.origin, #MULTICAST_PHS);
 		#endif
 
-		T_RadiusFireDamage(self.origin,self,self.owner,damage,0.5,300);
+		self.dmg = self.dmg + T_RadiusFireDamage(self.origin,self,self.owner,damage,0.5,300);
 	}
 	
 	
 	if (self.heat <= 0)
+	{
+		if (self.dmg > 0 && self.owner.is_connected)
+		{
+			local string st;
+
+			sprint(self.owner,#PRINT_HIGH, "You napalm ");
+			if (self.netname == "special_mine")
+				sprint(self.owner,#PRINT_HIGH,"mine ");
+			else
+				sprint(self.owner,#PRINT_HIGH,"grenade ");
+			
+			st = ftos(floor(self.dmg));
+
+			#ifdef CLIENT_TEXTCOLORS
+			
+			StartEffectColorText(self.owner,#PRINT_HIGH,self.dmg / #MAX_NAPALM_REPORTDMG);
+			sprint(self.owner,#PRINT_HIGH, "inflicted ",st," damage");
+			EndColoredText(self.owner,#PRINT_HIGH);
+			sprint(self.owner,#PRINT_HIGH,"!\n");
+
+			#else
+
+			sprint(self.owner,#PRINT_HIGH, "inflicted ",st," damage!\n");
+
+			#endif
+		}
+
 		dremove(self);
+	}
 	else
 	{
 		self.nextthink = time + 0.5;	
@@ -292,6 +320,8 @@ void() NapalmGrenadeExplode =
 
 	local entity head;
 
+	self.dmg = 0;
+
 	// do an incendiary-cannon explosion instead
 	self.effects = self.effects | #EF_BRIGHTLIGHT;
 
@@ -304,7 +334,7 @@ void() NapalmGrenadeExplode =
 		if (head.takedamage && head.health > 0)
 		{
 			deathmsg = #DMSG_NAPALM;
-			TF_T_Damage (head, self, self.owner, 40, #TF_TD_NOKNOCK | #TF_TD_DONTGIB | #TF_TD_NOTTEAM, #TF_TD_FIRE);
+			self.dmg = self.dmg + TF_T_Damage (head, self, self.owner, 40, #TF_TD_NOKNOCK | #TF_TD_DONTGIB | #TF_TD_NOTTEAM | #TF_TD_RETURNDMG, #TF_TD_FIRE);
 				
 			// set 'em on fire
 			other = head;  // i can't believe this works!
@@ -508,7 +538,11 @@ void() OnPlayerFlame_touch =
 			if ((teamplay & #TEAMPLAY_NOEXPLOSIVE) && Teammate(other, self.owner))
 				return;
 
+			 #ifdef CPRINT_FIXES
+			 LowPriorityCenterPrint(other,"You are on fire!\n","","","","","","");
+			 #else
 			 CenterPrint(other,"You are on fire!\n");
+			 #endif
 			 stuffcmd (other,"bf\n");
 		}
 
@@ -562,7 +596,11 @@ void() WorldFlame_touch =
 		{
 			if ((teamplay & #TEAMPLAY_NOEXPLOSIVE) && Teammate(other, self.owner))
 					return;
+			#ifdef CPRINT_FIXES
+			LowPriorityCenterPrint(other,"You are on fire!\n","","","","","","");
+			#else
 			CenterPrint(other,"You are on fire!\n");
+			#endif
 			stuffcmd (other,"bf\n");
 		}
 
@@ -650,7 +688,11 @@ void() Flamer_stream_touch =
 				if ((teamplay & #TEAMPLAY_NOEXPLOSIVE) && Teammate(other, self.owner))
 						return;
 
+				#ifdef CPRINT_FIXES
+				LowPriorityCenterPrint(other,"You are on fire!\n","","","","","","");
+				#else
 				CenterPrint(other,"You are on fire!\n");
+				#endif
 					stuffcmd (other,"bf\n");
 			}
 
@@ -735,7 +777,11 @@ void() Napalm_touch =
 				if ((teamplay & #TEAMPLAY_NOEXPLOSIVE) && Teammate(other, self.owner))
 						return;
 
+				#ifdef CPRINT_FIXES
+				LowPriorityCenterPrint(other,"You are on fire!\n","","","","","","");
+				#else
 				CenterPrint(other,"You are on fire!\n");
+				#endif
 				stuffcmd (other,"bf\n");
 				}
 

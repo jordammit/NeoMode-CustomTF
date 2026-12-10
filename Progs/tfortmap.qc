@@ -2491,7 +2491,11 @@ void(entity Goal, entity AP, float addb) DoResults =
 	{
 		// Centerprinting
 		if (Goal.broadcast != string_null && CTF_Map == #FALSE)
+			#ifdef CPRINT_FIXES
+			LowPriorityCenterPrint(te, "\n\n\n", Goal.broadcast,"","","","","");
+			#else
 			CenterPrint2(te, "\n\n\n", Goal.broadcast);
+			#endif
 		if (Goal.netname_broadcast != string_null && CTF_Map == #FALSE)
 		{
 			sprint(te, #PRINT_HIGH, AP.netname);
@@ -2501,14 +2505,26 @@ void(entity Goal, entity AP, float addb) DoResults =
 		if (AP == te)
 		{
 			if (Goal.message != string_null)
+				#ifdef CPRINT_FIXES
+				LowPriorityCenterPrint(te, "\n\n\n", Goal.message,"","","","","");
+				#else
 				CenterPrint2(te, "\n\n\n", Goal.message);
+				#endif
 		}
 		else if (AP.team_no == te.team_no)
 		{
 			if (Goal.owners_team_broadcast != string_null && te.team_no == Goal.owned_by)
+				#ifdef CPRINT_FIXES
+				LowPriorityCenterPrint(te, "\n\n\n", Goal.owners_team_broadcast,"","","","","");
+				#else
 				CenterPrint2(te, "\n\n\n", Goal.owners_team_broadcast);
+				#endif
 			else if (Goal.team_broadcast != string_null)
+				#ifdef CPRINT_FIXES
+				LowPriorityCenterPrint(te, "\n\n\n", Goal.team_broadcast,"","","","","");
+				#else
 				CenterPrint2(te, "\n\n\n", Goal.team_broadcast);
+				#endif
 
 			if (Goal.netname_owners_team_broadcast != string_null && te.team_no == Goal.owned_by)
 			{
@@ -2524,9 +2540,17 @@ void(entity Goal, entity AP, float addb) DoResults =
 		else
 		{
 			if (Goal.owners_team_broadcast != string_null && te.team_no == Goal.owned_by)
+				#ifdef CPRINT_FIXES
+				LowPriorityCenterPrint(te, "\n\n\n", Goal.owners_team_broadcast,"","","","","");
+				#else
 				CenterPrint2(te, "\n\n\n", Goal.owners_team_broadcast);
+				#endif
 			else if (Goal.non_team_broadcast != string_null)
+				#ifdef CPRINT_FIXES
+				LowPriorityCenterPrint(te, "\n\n\n", Goal.non_team_broadcast,"","","","","");
+				#else
 				CenterPrint2(te, "\n\n\n", Goal.non_team_broadcast);
+				#endif
 
 			if (Goal.netname_owners_team_broadcast != string_null && te.team_no == Goal.owned_by)
 			{
@@ -3215,7 +3239,11 @@ void(entity Item, entity AP, float method) tfgoalitem_RemoveFromPlayer =
 			if (te.team_no == Item.owned_by)
 			{
 				if (Item.team_drop != string_null)
+					#ifdef CPRINT_FIXES
+					LowPriorityCenterPrint(te, "\n\n\n", Item.team_drop,"","","","","");
+					#else
 					CenterPrint2(te, "\n\n\n", Item.team_drop);
+					#endif
 				if (Item.netname_team_drop != string_null)
 				{
 					sprint(te, #PRINT_HIGH, AP.netname);
@@ -3225,7 +3253,11 @@ void(entity Item, entity AP, float method) tfgoalitem_RemoveFromPlayer =
 			else // (te.team_no != Item.owned_by)
 			{
 				if (Item.non_team_drop != string_null)
+					#ifdef CPRINT_FIXES
+					LowPriorityCenterPrint(te, "\n\n\n", Item.non_team_drop,"","","","","");
+					#else
 					CenterPrint2(te, "\n\n\n", Item.non_team_drop);
+					#endif
 				if (Item.netname_non_team_drop != string_null)
 				{
 					sprint(te, #PRINT_HIGH, AP.netname);
@@ -3531,9 +3563,17 @@ void() tfgoalitem_remove =
 			while (te)
 			{
 				if (te.team_no == self.owned_by)
+					#ifdef CPRINT_FIXES
+					LowPriorityCenterPrint(te, "\n\n\n", self.noise3,"","","","","");
+					#else
 					CenterPrint2(te, "\n\n\n", self.noise3);
+					#endif
 				else // (te.team_no != self.owned_by)
+					#ifdef CPRINT_FIXES
+					LowPriorityCenterPrint(te, "\n\n\n", self.noise4,"","","","","");
+					#else
 					CenterPrint2(te, "\n\n\n", self.noise4);
+					#endif
 
 				te = find(te, classname, "player");
 			}

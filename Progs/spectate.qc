@@ -27,6 +27,42 @@ void() Player_VoteMap;
 // Resets to MENU_NONE
 void() SpecResetMenu;
 
+// Local sounds function Extended
+void(entity player, string thesound, float vol) PlayClientSoundEx =
+{
+	local string tstr;
+	tstr = ftos(vol);
+    stuffcmd(player, "playvol ");
+    stuffcmd(player,thesound);
+	stuffcmd(player, " ");
+	stuffcmd(player, tstr);
+    stuffcmd(player,"\n");
+};
+
+// used in client.qc
+void(string thesound, float vol) BroadcastSoundEx =
+{
+    local entity te;
+
+    te = find(world, classname, "player");
+	while (te != world)
+    {
+        if (te.is_connected)
+            PlayClientSoundEx(te,thesound,vol);
+        
+        te = find(te, classname, "player");
+    }    
+
+    te = find(world, classname, "spec");
+	while (te != world)
+    {
+        if (te.is_connected)
+            PlayClientSoundEx(te,thesound,vol);
+        
+        te = find(te, classname, "spec");
+    }    
+};
+
 // Local sounds functions
 void(entity player, string thesound) PlayClientSound =
 {

@@ -351,11 +351,54 @@ void() TeamFortress_DetpackSet =
 float (vector targ, vector check) vis2orig;
 
 
+void() Detpack_dmgReport =
+{
+	if (self.owner.classname != "player" || !self.owner.is_connected)
+	{
+		dremove(self);
+		return;
+	}
+
+	local float tf;
+	local string ts;
+	
+	if (self.dmg < 0)
+	{
+		sprint(self.owner, #PRINT_HIGH, "Your detpack accomplished a çïáì!\n");
+
+		if (self.dmg == #TRD_NEGATIVE_NODMG_BUTGOAL)
+		{
+			dremove(self);
+			return;
+		}
+		else
+		{
+			self.dmg = fabs(self.dmg);
+			tf = self.dmg / #MAX_DETPACK_REPORTDMG;
+		}
+	}
+	else
+		tf = self.dmg / #MAX_DETPACK_REPORTDMG;
+
+	ts = ftos(floor(self.dmg));
+	if (tf == 0)
+		ts = "no";
+
+	sprint(self.owner,#PRINT_HIGH,"Your detpack inflicted ");
+	StartEffectColorText(self.owner,#PRINT_HIGH, tf);
+	sprint(self.owner,#PRINT_HIGH, ts, " damage");
+	EndColoredText(self.owner,#PRINT_HIGH);
+	sprint(self.owner,#PRINT_HIGH,"!\n");
+
+	dremove(self);
+};
+
 //=========================================================================
 // The detpack goes BOOM!
 void() TeamFortress_DetpackExplode = 
 {
 	local float pos;
+	local entity head;
 
 	bprint(#PRINT_MEDIUM, "FIRE IN THE HOLE!\n");
 
@@ -364,7 +407,27 @@ void() TeamFortress_DetpackExplode =
 	if (pos != #CONTENT_SOLID && pos != #CONTENT_SKY) 
 	{
 		deathmsg = #DMSG_DETPACK;
+		// STAL backport: T_RadiusDamage is kept (WK camera/turret rules); it records the damage for the report
+		trd_record = #TRUE;
+		trd_recorded = 0;
+		trd_didgoal = #FALSE;
 		T_RadiusDamage (self, self.owner, #WEAP_DETPACK_SIZE, world);
+		trd_record = #FALSE;
+		pos = trd_recorded;
+		if (trd_didgoal) // as T_RadiusDamageEx with TRD_NEG_ONGOALS
+		{
+			if (pos == 0)
+				pos = #TRD_NEGATIVE_NODMG_BUTGOAL;
+			else
+				pos = 0 - pos;
+		}
+
+		// Spawn the damage report entity
+		head = spawn();
+		head.dmg = pos;
+		head.think = Detpack_dmgReport;
+		EntNextRange(head, 0.4, 0.8);
+		head.owner = self.owner;
 
 		sound(self, #CHAN_MISC, "weapons/detpack.wav", 1, #ATTN_NONE);
 

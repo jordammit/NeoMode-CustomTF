@@ -991,6 +991,11 @@ float(float input) cos = #61;
 
 void (vector v1, vector minsize, vector maxsize, vector v2, float nomonsters, entity ignore) tracebox = #90;
 
+// May 2023
+// STAL: only substr from this block (Player_ClassInfo uses it); Often's tokenize/argc/argv (#84-86) not declared
+string(string s, float start, float countn) substr = #116;//{116, PF_substr},		// string(string s, float start, float count) substr
+// End May 2023
+
 // June 2023
 void(entity e, string cmd) stuffcmd2 = #152;
 // End June 2023
@@ -998,6 +1003,22 @@ void(entity e, string cmd) stuffcmd2 = #152;
 void(float kind, string st1, string st2, float f1, float f2, float f3, float f4, float f5) GibBot_Event = #153; // September 2024
 
 #endif // End of PQWSV built-in's assignments
+
+void(entity client, string st1, string st2, string st3, string st4, string st5, string st6, string st7) LowPriorityCenterPrint; // October 2020 - Halloween
+void(entity client, string st1, string st2, string st3, string st4, string st5, string st6, string st7) MidPriorityCenterPrint;
+
+float textcolors; // April 2022 (STAL: declared here, CLIENT_TEXTCOLORS isn't defined yet at this point)
+
+// Colored text functions - Late April 2022
+void(entity client, float priority, float red, float green, float blue) StartColoredTextHex;
+void(entity client, float priority, float red, float green, float blue) StartColoredTextFloat;
+void(entity client, float priority) EndColoredText;
+void(entity client, float priority, float i) StartTeamColorText;
+string(float red, float green, float blue) GetColoredStartStringFloat;
+string(float red, float green, float blue) GetColoredStartStringHex;
+void(entity client, float priority, float i) StartEffectColorText;
+void(entity client, float priority, float i) StartPurpleColorText;
+string(float i) GetStartPurpleColorTextString;
 
 //============================================================================
 
@@ -1582,6 +1603,8 @@ float		rj; 				// Rocket Jump Modifier
 #define IMPULSE_VOTEMAP 	216
 #define IMPULSE_VOTEYES 	217
 #define IMPULSE_VOTENO		218
+
+#define IMPULSE_CLASSINFO 244 // January 2024
 
 
 
@@ -2747,6 +2770,13 @@ entity		newmis; 			// if this is set, the entity that just
 float deathmsg; 	// Global, which is set before every T_Damage, to indicate
 					// the death message that should be used.
 
+float lasttimeleft_min; // August 2020
+float current_timelimit; // August 2020
+float launching_newmap;
+void(entity player, string thesound, float vol) PlayClientSoundEx;
+void(string thesound, float vol) BroadcastSoundEx;
+string() GetTimeLeftFormatted;
+
 #define DMSG_SHOTGUN			1
 #define DMSG_SSHOTGUN			2
 #define DMSG_NAILGUN			3
@@ -2930,6 +2960,11 @@ float(entity inflictor, entity attacker, float damage, entity ignore, float td_f
 #define TRD_RECORD_DMG  32 // Reports damage as return value
 #define TRD_NEG_ONGOALS 64 // Sets the returning value to negative in case of a goal activation (dets and airstrike)
 #define TRD_NEGATIVE_NODMG_BUTGOAL -8388608 // TRD returns this if no regular damage and some goal/s activated
+
+// STAL: lets the original codebase's own T_RadiusDamage total the damage it does, for the detpack damage report
+float trd_record;   // set TRUE just before the call; T_RadiusDamage clears it (nested calls don't record)
+float trd_recorded; // damage done (armour + health)
+float trd_didgoal;  // TRUE if it activated a detpack goal
 void(entity inflictor, entity attacker, float damage, entity ignore, float deathkind) T_DelayedRadiusDamage;
 
 // STAL Backport (2026-12-08): optimize.qc helpers

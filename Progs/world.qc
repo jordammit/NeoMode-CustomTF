@@ -190,6 +190,10 @@ World Types:
 void() worldspawn =
 {	
 	lastspawn = world;
+
+	// OfN Init last time left minute flag
+	lasttimeleft_min = 100;
+	current_timelimit = 0 - 1;//timelimit;
 	
 // custom map attributes
 #ifndef QUAKE_WORLD
@@ -601,6 +605,8 @@ void() worldspawn =
 
 void(float tno, float scoretoadd) TeamFortress_TeamIncreaseScore;
 
+void() PerformTimeLeftMessages;
+
 void() StartFrame =
 {
 	teamplay = cvar("teamplay");
@@ -619,6 +625,8 @@ void() StartFrame =
 	}
 
 	framecount = framecount + 1;
+
+	PerformTimeLeftMessages();
 };
 
 /*

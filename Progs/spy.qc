@@ -564,7 +564,11 @@ void() TeamFortress_SpyUndercoverThink =
 			TeamFortress_SpyCalcName(self.owner);
 
 			if (self.owner.StatusBarSize == 0)
+				#ifdef CPRINT_FIXES
+				MidPriorityCenterPrint(self.owner, "You are now disguised.\n","","","","","","");
+				#else
 				CenterPrint(self.owner, "You are now disguised.\n");
+				#endif
 
 			self.owner.is_undercover = 1;
 		}

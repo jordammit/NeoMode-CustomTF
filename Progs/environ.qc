@@ -397,6 +397,14 @@ void() GetEnvironmentGlobals =
 			no_bright = #FALSE;
 	}	 
 
+	#ifdef CLIENT_TEXTCOLORS
+	st = infokey(world, "textcolors"); // September 2020
+	if (st == "0" || st =="off")
+		textcolors = 0;
+	else
+	    textcolors = 1;
+	#endif
+
 	// January 2023
 	st = infokey(world,"no_flog");
 

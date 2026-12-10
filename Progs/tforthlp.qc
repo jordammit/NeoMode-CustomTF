@@ -104,6 +104,9 @@ void() TeamFortress_MOTD =
 		TeamFortress_Alias("holo", (#IMPULSE_HOLO), 0);
 		TeamFortress_Alias("range", #IMPULSE_TESTRANGE, 0);
 		//TeamFortress_Alias("debug", (#IMPULSE_DEBUG), 0); 193
+
+		// January 2024
+		TeamFortress_Alias("cinfo",#IMPULSE_CLASSINFO,0);
 		
 		// check if player already has aliases
 		if (self.got_aliases == #TRUE)
