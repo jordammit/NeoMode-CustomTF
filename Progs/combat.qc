@@ -340,8 +340,7 @@ float(entity targ, entity inflictor, entity attacker, float damage, float T_flag
 		return #THDIE_NOT_DEAD;
 
 	// STAL: Deflector gunfire hits the shield side is reflected
-	if (targ.job & #JOB_DEFLECTOR)
-	if (targ.job & #JOB_ACTIVE)
+	if (HasJobAndActive(targ, #JOB_DEFLECTOR))
 	if (inflictor == attacker)
 	if (T_AttackType == #TF_TD_SHOT || T_AttackType == #TF_TD_NAIL)
 	if (DeflectorReflectShot(targ, inflictor, attacker, damage))
@@ -358,7 +357,7 @@ float(entity targ, entity inflictor, entity attacker, float damage, float T_flag
 	//BOOKKEEPING
 	//WK Store last person who shot martyr into .martyr_enemy so we can give him a frag when we die
 	//WK 5-15-08 Fixed old Often bug that search-and-replaced converted all Martyr code into Explosive Body
-	if (targ.job & #JOB_MARTYR && deathmsg != #DMSG_MARTYR)
+	if (HasJob(targ, #JOB_MARTYR) && deathmsg != #DMSG_MARTYR)
 	{
 		if (targ.classname == "player" && attacker.classname == "player" && !Teammate(targ, attacker)) {
 			targ.martyr_enemy = attacker;
@@ -501,7 +500,7 @@ float(entity targ, entity inflictor, entity attacker, float damage, float T_flag
 	}
 
 	//PSIONS carrying objects take 50% more damage
-	if (targ.job & #JOB_PSION && targ.job & #JOB_ACTIVE)
+	if (HasJobAndActive(targ, #JOB_PSION))
 		damage = damage * 1.5;
 
 	//MIRROR DAMAGE
@@ -662,7 +661,7 @@ float(entity targ, entity inflictor, entity attacker, float damage, float T_flag
 			//WK 5-15-08 ...only if they are on the ground now!
 			if (targ.cutf_items & #CUTF_HWGUY && targ.flags & #FL_ONGROUND) knockem = 0;
 			//WK 5-15-08 Martyrs now lose Aspect of HWGUY when active
-			if (targ.job & #JOB_MARTYR && targ.job & #JOB_ACTIVE && T_AttackType != #TF_TD_SHOT) knockem = 1;
+			if (HasJobAndActive(targ, #JOB_MARTYR) && T_AttackType != #TF_TD_SHOT) knockem = 1;
 			// Nail Gren doesn't knock ppl
 			if (deathmsg == #DMSG_GREN_NAIL) knockem = 0;
 			if (deathmsg == #DMSG_CLUSTER_ROCKET) knockem = 0; //WK 1/7/7 Clusters are ineffective since they push people away
@@ -720,7 +719,7 @@ float(entity targ, entity inflictor, entity attacker, float damage, float T_flag
 
 	//Make thief visible when he's shot
 	if (!(T_flags & #TF_TD_NOREVEAL)) // STAL backport
-	if (take > 1 && targ != attacker && (targ.job & #JOB_THIEF && (targ.job & #JOB_ACTIVE || targ.job & #JOB_FULL_HIDE)))
+	if (take > 1 && targ != attacker && (HasJobAndBits(targ, #JOB_THIEF, #JOB_ACTIVE | #JOB_FULL_HIDE)))
 		if (!Teammate(targ, attacker))
 			RevealThief(targ,#TRUE);
 
@@ -759,12 +758,14 @@ float(entity targ, entity inflictor, entity attacker, float damage, float T_flag
 	if (targ.health <= 0) {
 
 		//WK 5-15-08 Martyr auto-triggers now... except if we shoot ourselves
-		if (targ.job & #JOB_MARTYR && !(targ.job & #JOB_ACTIVE) && attacker != targ) {
+		if (HasJob(targ, #JOB_MARTYR))
+		if (!HasJobAndActive(targ, #JOB_MARTYR))
+		if (attacker != targ) {
 			te = self;
 			self = targ;
 			self.health = 1;
 			JobMartyr();
-			self.job = self.job | #JOB_TIRED; //Set that we are in automartyr_mode
+			SetBitflagOnJob(self, #JOB_MARTYR, #JOB_TIRED, #TRUE); //Set that we are in automartyr_mode
 			sound (self, #CHAN_VOICE, "shaka/martyr.wav", 1, #ATTN_NORM);
 			self = te;
 			return #THDIE_NOT_DEAD;

@@ -109,7 +109,7 @@ void(float type) TeamFortress_SpyFeignDeath;
 void() TeamFortress_EngineerBuild;
 void() DropKey;
 void() UseSpecialSkill;
-void() UseJobSkill; //WK Function for handling professions
+void(float jobslot) UseJobSkill; //WK Function for handling professions (slot 1..3)
 void (entity targ, float pain) RevealThief;
 void(vector startpos) GuerillaMineSweep;
 void(entity foo,float bar) makeImmune;
@@ -393,13 +393,18 @@ void() W_FireAxe =
 		else	// spy can try for the backstab!
 		{
 			//WK Only give blood if you hit an enemy when being a warlock
-			if ((!Teammate(trace_ent, self) || !(self.job & #JOB_WARLOCK)) && prematch < time)
+			local float knifeslot, knifemate;
+			knifeslot = GetJobSlot(self, #JOB_WARLOCK);
+			knifemate = Teammate(trace_ent, self);
+			if ((!knifemate || !knifeslot) && prematch < time)
 			{
-				self.job = self.job | #JOB_BLOODY_KNIFE;
+				if (!knifeslot)
+					knifeslot = 1; // not a warlock: the bit only keeps the knife bloody
+				JobBitwiseOR(self, knifeslot, #JOB_BLOODY_KNIFE);
 				self.weaponmode = 1; // Put blood on the knife
 				self.weaponmodel = "progs/v_knife2.mdl";
 			}
-			else if (self.job & #JOB_WARLOCK)
+			else if (knifeslot)
 			{
 				sprint(self,#PRINT_HIGH,"You may only draw blood from enemies\n");
 			}
@@ -2759,7 +2764,7 @@ void() W_FireAssaultCannon =
 		OTR = 1;
 
 		//WK Judoka's usually don't have enough ammo to shoot this thing...
-		if (!(self.job & #JOB_JUDOKA && self.job & #JOB_ACTIVE)) {
+		if (!HasJobAndActive(self, #JOB_JUDOKA)) {
 			if (self.cutf_items & #CUTF_OTR && self.ammo_shells > #OTR_AMMO_COST) {
 				OTR = #OTR_DMG_FACTOR;
 				cost = #OTR_AMMO_COST;
@@ -2832,7 +2837,7 @@ void() W_FireLightAssault =
 	OTR = 1;
 
 	//WK Judoka's usually don't have enough ammo to shoot this thing...
-	if (!(self.job & #JOB_JUDOKA && self.job & #JOB_ACTIVE)) {
+	if (!HasJobAndActive(self, #JOB_JUDOKA)) {
 		if (self.cutf_items & #CUTF_OTR && self.ammo_shells > #OTR_AMMO_COST) {
 			OTR = #OTR_DMG_FACTOR;
 			self.currentammo = self.ammo_nails = self.ammo_nails - #OTR_AMMO_COST;
@@ -4039,7 +4044,7 @@ void() W_SetCurrentAmmo =
 
 		if (self.cutf_items & #CUTF_KNIFE) //WK
 		{
-			if (self.job & #JOB_BLOODY_KNIFE)
+			if (BitPresentOnJobs(self, #JOB_BLOODY_KNIFE))
 				self.weaponmode = 1;
 			else
 				self.weaponmode = 0; //CH maybe fix bug that knife is bloody when not?
@@ -4882,7 +4887,7 @@ void() W_Attack =
 	if (self.is_undercover && (self.current_weapon != #WEAP_TRANQ && self.current_weapon != #WEAP_MAUSER))
 		Spy_RemoveDisguise(self);
 
-	if (self.job & #JOB_THIEF && (self.job & #JOB_ACTIVE || self.job & #JOB_FULL_HIDE))
+	if (HasJobAndBits(self, #JOB_THIEF, #JOB_ACTIVE | #JOB_FULL_HIDE))
 		RevealThief(self,#FALSE);
 
 	//WK When conced you randomly don't fire, but not with ass cannon out (it bugs)
@@ -6104,7 +6109,9 @@ float() NoCooldownImpulseCommands =
 		}
 
 	// Uses the special skill of the player's job
-	if (self.impulse == #TF_SKILL) { UseJobSkill(); return 1; }
+	if (self.impulse == #TF_SKILL) { UseJobSkill(1); return 1; }
+	if (self.impulse == #TF_SKILL2) { UseJobSkill(2); return 1; } // multiple professions
+	if (self.impulse == #TF_SKILL3) { UseJobSkill(3); return 1; }
 
 	//WK We can toss grens while chaplaining. Readme says so. :p
 	if (!self.is_building && !self.is_detpacking && !self.is_feigning)
@@ -6204,7 +6211,7 @@ void() ImpulseCommands =
 		UseSpecialSkill();
 
 	// No weapon related impulses can be done when setting detpacks or building //WK or chaplaning
-	if (!self.is_building && !self.is_detpacking && !self.is_feigning && !(self.job & #JOB_CHAPLAN && self.job & #JOB_ACTIVE))
+	if (!self.is_building && !self.is_detpacking && !self.is_feigning && !HasJobAndActive(self, #JOB_CHAPLAN))
 	{
 		if ((self.impulse >= 1 && self.impulse < 9) || (self.impulse == #TF_MEDIKIT))
 			W_ChangeWeapon ();
@@ -6709,7 +6716,7 @@ void() W_WeaponFrame =
 		return;
 
 	//WK ...or Chaplaning
-	if (self.job & #JOB_CHAPLAN && self.job & #JOB_ACTIVE)
+	if (HasJobAndActive(self, #JOB_CHAPLAN))
 		return;
 
 	// Check for release on assault cannon

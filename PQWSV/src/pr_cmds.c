@@ -2307,6 +2307,8 @@ void PF_setspawnparms (void)
 
 	for (i=0 ; i< NUM_SPAWN_PARMS ; i++)
 		(&PR_GLOBAL(parm1))[i] = client->spawn_parms[i];
+
+	SV_RestoreClientExtraSpawnParms(client); // May 2022
 }
 
 /*
@@ -2377,6 +2379,130 @@ void PF_logfrag (void)
 	//	SV_Write_Log(MOD_FRAG_LOG, 1, va("%d\n", time(NULL)));
 	//	SV_Write_Log(MOD_FRAG_LOG, 1, s);
 	//	SV_Write_Log(MOD_FRAG_LOG, 1, "}====================\n");
+}
+
+/*
+OfN - January 2023 - Extended fraglog
+==============
+PF_logfrag2
+
+void(entity attacker, entity targ, float deathmsg, float attID, float targID, float teammates) logfrag2
+=============
+*/
+
+qbool ValidLogFragNetname(char* tnetname)
+{
+	if (!strncmp(tnetname,"‘Â·ÌÀÈÏÏÂÚ (",12))
+		return false;
+
+	if (!strcasecmp(tnetname, "unnamed"))
+		return false;
+	if (!strcasecmp(tnetname, "player"))
+		return false;
+	if (!strcasecmp(tnetname, "(None)"))
+		return false;
+
+	if (!strncmp(tnetname, "CustomTF reject", 15)) // March 2023
+		return false;
+
+	int slen = strlen(tnetname);
+
+	if (slen < 1)
+		return false;
+
+	if (slen > 2)
+	if (tnetname[0] == '(' && tnetname[1] <= '9' && tnetname[1] >= '0')
+	{
+		for (int i = 2; i < slen; i++)
+		{
+			if (tnetname[i] <= '9' && tnetname[i] >= '0')
+				continue;
+			if (tnetname[i] == ')')
+				return false;
+			else
+				return true;
+		}
+	}
+
+	return true;
+}
+
+void PF_logfrag2(void)
+{
+	edict_t* attacker, *targ;
+	char* s,*netnameAtt,*netnameTarg;
+	time_t		t;
+	struct tm* tblock;
+
+	int deathmsg, attID, targID, teammates;
+
+	attacker = G_EDICT(OFS_PARM0);
+	targ = G_EDICT(OFS_PARM1);
+
+	deathmsg = (int)G_FLOAT(OFS_PARM2);
+	attID = (int)G_FLOAT(OFS_PARM3);
+	targID = (int)G_FLOAT(OFS_PARM4);
+	teammates = (int)G_FLOAT(OFS_PARM5);
+
+	netnameAtt = PR1_GetString(attacker->v.netname);
+	netnameTarg = PR1_GetString(targ->v.netname);
+
+	// Check if a valid names
+	if (!ValidLogFragNetname(netnameAtt) || !ValidLogFragNetname(netnameTarg))
+		return;
+
+	t = time(NULL);
+	tblock = localtime(&t);
+
+	if (!tblock)
+		return;// s = va("%s\n", "#bad date#");
+	else
+		s = va("%s\\%s\\%d\\%d\\%d\\%d\\%d-%d-%d %d:%d:%d\n", netnameAtt, netnameTarg,
+			deathmsg, attID, targID, teammates,
+			tblock->tm_year + 1900, tblock->tm_mon + 1, tblock->tm_mday,
+			tblock->tm_hour, tblock->tm_min, tblock->tm_sec);
+
+	SZ_Print(&svs.log[svs.logsequence & 1], s);
+	SV_Write_Log(FRAG_LOG, 1, s);	
+}
+
+/*
+OfN - September 2024 - GibBot integration events
+==============
+PF_gibbot_event
+
+void(float kind, string st1, string st2, float f1, float f2, float f3, float f4, float f5) GibBot_Event
+=============
+*/
+
+extern qbool GB_Connected;
+extern netadr_t GB_IP;
+
+void PF_gibbot_event (void)
+{
+	int f1, f2, f3, f4, f5;
+	char* st1; char* st2;
+	int kind;
+
+	if (!GB_Connected)
+		return;
+
+	kind = (int)G_FLOAT(OFS_PARM0);
+
+	st1 = G_STRING(OFS_PARM1);
+	st2 = G_STRING(OFS_PARM2);
+
+	f1 = (int)G_FLOAT(OFS_PARM3);
+	f2 = (int)G_FLOAT(OFS_PARM4);
+	f3 = (int)G_FLOAT(OFS_PARM5);
+	f4 = (int)G_FLOAT(OFS_PARM6);
+	f5 = (int)G_FLOAT(OFS_PARM7);
+
+	char eventst[320];
+
+	sprintf(eventst, "GIBB_event\n%d\n%s\n%s\n%d\n%d\n%d\n%d\n%d\n", kind, st1, st2, f1, f2, f3, f4, f5);
+
+	NET_SendPacket(NS_SERVER, strlen(eventst), (byte*)eventst, GB_IP);
 }
 
 /*
@@ -2674,6 +2800,8 @@ int team_no_offset;
 
 int cltype_offset;
 int clversion_offset;
+
+float *extra_parms_globals[NUM_EXTRA_SPAWN_PARMS];
 
 float minprozac = 0.0;
 
@@ -3940,6 +4068,234 @@ void PF_linkedict(void)
 		SV_LinkEdict(ent, true);
 }
 
+// Hypersonic's CrossProduct built-in
+void PF_crossproduct(void)
+{
+	vec3_t vec1;
+	vec3_t vec2;
+	vec3_t result;
+
+	//vec1 = G_VECTOR(OFS_PARM1);
+	//vec2 = G_VECTOR(OFS_PARM2);
+	VectorCopy(G_VECTOR(OFS_PARM0), vec1);
+	VectorCopy(G_VECTOR(OFS_PARM1), vec2);
+
+	CrossProduct(vec1, vec2, result);
+	VectorCopy(result, G_VECTOR(OFS_RETURN));
+}
+ 
+/* January 2023 - so Doc may shut up!
+==============
+PF_getmaplist
+
+float(float index, string subst) getmaplist;
+==============
+*/
+
+void PadString(char* str, int numpad, int maxlen)
+{
+	int i;
+	int slen = strlen(str);
+
+	if (slen >= maxlen || slen >= numpad)
+		return;
+
+	for (i = slen; i < numpad && i < maxlen -1; i++)
+	{
+		str[i] = ' ';
+	}
+
+	str[i] = '\0';
+}
+
+void PF_getmaplist(void)
+{
+	edict_t* ent;
+	int entnum, indexf, i;
+	client_t* client;
+	dir_t d;
+	char* filterst;
+
+	char tstr[256], colorized_str[128];
+
+	colorized_str[0] = '\0';
+
+	ent = PROG_TO_EDICT(pr_global_struct->self);
+	entnum = NUM_FOR_EDICT(ent);
+
+	indexf = G_FLOAT(OFS_PARM0);
+	filterst = G_STRING(OFS_PARM1);
+
+	client = &svs.clients[entnum - 1];
+
+	if (strlen(filterst) <= 0)
+	{
+		d = Sys_listdir(va("%s/maps", fs_gamedir), ".bsp", SORT_BY_NAME);
+
+		if (indexf == 0)
+			SV_ClientPrintf2(client, PRINT_HIGH, "Listing all maps in %s/maps directory...\n", fs_gamedir);
+
+		for (i = indexf; i < indexf + 50 && i < d.numfiles; i++)
+		{			
+			strcpy(tstr, COM_StripExtension(d.files[i].name));
+
+			if (i & 1)
+				SV_ClientPrintf2(client, PRINT_HIGH, " %s\n", tstr);
+			else
+			{
+				PadString(tstr, 16, 255);
+				SV_ClientPrintf2(client, PRINT_HIGH, "%s", tstr);
+			}
+		}
+
+		if (i & 1)
+			SV_ClientPrintf2(client, PRINT_HIGH, "\n");
+
+		if (i >= d.numfiles)
+		{			
+			sprintf(colorized_str, "\nTotal %d maps", i);
+
+			QuakeConvertStr(colorized_str, STRCONV_NUMV);
+			QuakeConvertStr(colorized_str, STRCONV_RED);
+
+			strcat(colorized_str, ".\n");
+			
+			//SV_ClientPrintf2(client, PRINT_HIGH, "\nTotal %d maps.\n", i);
+			SV_ClientPrintf2(client, PRINT_HIGH, colorized_str);
+			G_FLOAT(OFS_RETURN) = 0;
+			return;
+		}
+
+		G_FLOAT(OFS_RETURN) = 1;
+	}
+	else
+	{
+		d = Sys_listdir(va("%s/maps", fs_gamedir), filterst, SORT_BY_NAME);
+
+		if (indexf == 0)
+			SV_ClientPrintf2(client, PRINT_HIGH, "Listing files in %s/maps directory, matching '%s' substring...\n", fs_gamedir, filterst);
+
+		for (i = indexf; i < indexf + 50 && i < d.numfiles; i++)
+		{
+			sprintf(colorized_str, "%.2f MB", (float)d.files[i].size / 1024.0 / 1024.0);
+
+			QuakeConvertStr(colorized_str, STRCONV_NUMV);
+			QuakeConvertStr(colorized_str, STRCONV_RED);
+
+			SV_ClientPrintf2(client, PRINT_HIGH, "%s  (%s)\n", d.files[i].name, colorized_str);
+
+			//SV_ClientPrintf2(client, PRINT_HIGH, "%s  (%.2f MB)\n", d.files[i].name, (float)d.files[i].size/1024.0/1024.0);			
+		}
+				
+		if (i >= d.numfiles)
+		{
+			sprintf(colorized_str, "\nTotal %d files", i);
+
+			QuakeConvertStr(colorized_str, STRCONV_NUMV);
+			QuakeConvertStr(colorized_str, STRCONV_RED);
+
+			QuakeConvertStr(filterst, STRCONV_RED);
+
+			strcat(colorized_str, " matching '");
+			strcat(colorized_str, filterst);
+			strcat(colorized_str, "' in the name.\n");
+
+			SV_ClientPrintf2(client, PRINT_HIGH, colorized_str);
+
+			//SV_ClientPrintf2(client, PRINT_HIGH, "\nTotal %d files matching '%s' in the name.\n", i, filterst);
+			G_FLOAT(OFS_RETURN) = 0;
+			return;
+		}
+
+		G_FLOAT(OFS_RETURN) = 1;
+	}
+}
+/*
+======================
+PF_isfraglogging
+
+float() isfraglogging;
+======================
+*/
+
+void PF_isfraglogging(void)
+{
+	if (!(logs[FRAG_LOG].sv_logfile))
+		G_FLOAT(OFS_RETURN) = 0;
+	else
+		G_FLOAT(OFS_RETURN) = 1;
+}
+
+/*
+===========================
+PF_stuffcmd2
+
+void(entity e, string cmd) stuffcmd2
+===========================
+OfN - June 2023, same as regular stuffcmd, but doesn't go into MVD demos or spectators
+*/
+
+void PF_stuffcmd2(void)
+{
+	int		entnum;
+	char* str;
+	client_t* cl;//, * spec;
+	char* buf;
+	//int j;
+
+	entnum = G_EDICTNUM(OFS_PARM0);
+	if (entnum < 1 || entnum > MAX_CLIENTS)
+		PR_RunError("Parm 0 not a client");
+	str = G_STRING(OFS_PARM1);
+
+	cl = &svs.clients[entnum - 1];
+
+	if (!strncmp(str, "disconnect\n", MAX_STUFFTEXT))
+	{
+		// so long and thanks for all the fish
+		cl->drop = true;
+		return;
+	}
+
+	buf = cl->stufftext_buf;
+	if (strlen(buf) + strlen(str) >= MAX_STUFFTEXT)
+		PR_RunError("stufftext buffer overflow");
+	strlcat(buf, str, MAX_STUFFTEXT);
+
+	if (strchr(buf, '\n'))
+	{
+		ClientReliableWrite_Begin(cl, svc_stufftext, 2 + strlen(buf));
+		ClientReliableWrite_String(cl, buf);
+		/*if (sv.mvdrecording)
+		{
+			if (MVDWrite_Begin(dem_single, cl - svs.clients, 2 + strlen(buf)))
+			{
+				MVD_MSG_WriteByte(svc_stufftext);
+				MVD_MSG_WriteString(buf);
+			}
+		}*/
+
+		//bliP: spectator print ->
+		/*if ((int)sv_specprint.value & SPECPRINT_STUFFCMD)
+		{
+			for (j = 0, spec = svs.clients; j < MAX_CLIENTS; j++, spec++)
+			{
+				if (!cl->state || !spec->spectator)
+					continue;
+
+				if ((spec->spec_track == entnum) && (cl->spec_print & SPECPRINT_STUFFCMD))
+				{
+					ClientReliableWrite_Begin(spec, svc_stufftext, 2 + strlen(buf));
+					ClientReliableWrite_String(spec, buf);
+				}
+			}
+		}
+		//<-*/
+
+		buf[0] = 0;
+	}
+}
+
 //==============================================================================
 //==============================================================================
 //==============================================================================
@@ -4148,6 +4504,12 @@ static struct { int num; builtin_t func; } ext_builtins[] =
 {145, PF_setminprozac},
 {146, PF_getrealtime},
 {147, PF_linkedict}, // December 2021
+{148, PF_crossproduct}, // HyperSonic's CrossProduct
+{149, PF_logfrag2}, // January 2023
+{150, PF_getmaplist}, // January 2023
+{151, PF_isfraglogging},
+{152, PF_stuffcmd2}, // June 2023
+{153, PF_gibbot_event}, // September 2024
 // End OfN
 
 {231, PF_calltimeofday},// void() calltimeofday

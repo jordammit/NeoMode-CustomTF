@@ -734,7 +734,7 @@ void () custom_demon_die =
 		sprint(self.real_owner,#PRINT_HIGH,"Your fiend ");
 		sprint(self.real_owner,#PRINT_HIGH,self.netname);
 		sprint(self.real_owner,#PRINT_HIGH," is dead.\n");
-		self.real_owner.job_finished = time + 5; //Can't summon streams of demons SB can so
+		SetWarlockJobFinished(self.real_owner, time + 5); //Can't summon streams of demons SB can so
 		ResetSlotPointer(self.real_owner, self.increase_team1);
 	}
 	

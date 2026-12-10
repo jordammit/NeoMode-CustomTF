@@ -203,7 +203,7 @@ void(entity pl) RefreshStatusBar =
 		self.StatusBarScreen = 5;
 	else if (self.is_undercover != 0)
 		self.StatusBarScreen = 2;  // (self.job & #JOB_WARLOCK && self.job & #JOB_DEMON_OUT)
-	else if (self.is_detpacking || HasMonster(self) || (self.is_haxxxoring && self.job & #JOB_HACKER))
+	else if (self.is_detpacking || HasMonster(self) || (self.is_haxxxoring && HasJob(self, #JOB_HACKER)))
 		self.StatusBarScreen = 3;
 	else
 		self.StatusBarScreen = 0;
@@ -313,7 +313,7 @@ void(entity pl) RefreshStatusBar1 =
 		self.StatusBarScreen = 5;
 	else if (self.is_undercover != 0)
 		self.StatusBarScreen = 2; //(self.job & #JOB_WARLOCK && self.job & #JOB_DEMON_OUT)
-	else if (self.is_detpacking || HasMonster(self) || (self.is_haxxxoring && self.job & #JOB_HACKER))
+	else if (self.is_detpacking || HasMonster(self) || (self.is_haxxxoring && HasJob(self, #JOB_HACKER)))
 		self.StatusBarScreen = 3;
 	else
 		self.StatusBarScreen = 0;
@@ -420,7 +420,7 @@ void(entity pl) RefreshStatusBar4 =
 		self.StatusBarScreen = 5;
 	else if (self.is_undercover != 0)
 		self.StatusBarScreen = 2; //(self.job & #JOB_WARLOCK && self.job & #JOB_DEMON_OUT)
-	else if (self.is_detpacking || HasMonster(self) || (self.is_haxxxoring && self.job & #JOB_HACKER))
+	else if (self.is_detpacking || HasMonster(self) || (self.is_haxxxoring && HasJob(self, #JOB_HACKER)))
 		self.StatusBarScreen = 3;
 	else
 		self.StatusBarScreen = 0;
@@ -451,10 +451,10 @@ void(entity pl) RefreshStatusBar5 =
 	{
 		s2 = GetTrueTeamName(self.scaned.team_no);
 		s3 = ": ";
-		if (self.enemy.playerclass != #PC_CUSTOM)
+		if (self.scaned.playerclass != #PC_CUSTOM) // was self.enemy
 			s4 = TeamFortress_GetClassName(self.scaned.playerclass);
-		else 
-			s4 = TeamFortress_GetJobName(self.scaned.job);
+		else
+			s4 = TeamFortress_GetJobNames(self.scaned);
 		s5 = "\nRange: ";
 		centerprint(pl, s1, s2, s3, s4, s5, s6,s7);
 	}
@@ -509,7 +509,7 @@ void(entity pl) RefreshStatusBar5 =
 //CH determines which screen to show next (its at the end of all RefreshStatusBars)
 	if (self.is_undercover != 0)
 		self.StatusBarScreen = 2; //(self.job & #JOB_WARLOCK && self.job & #JOB_DEMON_OUT)
-	else if (self.is_detpacking || HasMonster(self) || (self.is_haxxxoring && self.job & #JOB_HACKER))
+	else if (self.is_detpacking || HasMonster(self) || (self.is_haxxxoring && HasJob(self, #JOB_HACKER)))
 		self.StatusBarScreen = 3;
 	else
 		self.StatusBarScreen = 0;
@@ -576,7 +576,7 @@ void(entity pl) RefreshStatusBar2 =
 
 //CH determines which screen to show next (its at the end of all RefreshStatusBars)
 							//(self.job & #JOB_WARLOCK && self.job & #JOB_DEMON_OUT)||(self.job & #JOB_ARMY && self.job & #JOB_DEMON_OUT)
-	if (self.is_detpacking || HasMonster(self) || (self.is_haxxxoring && self.job & #JOB_HACKER))
+	if (self.is_detpacking || HasMonster(self) || (self.is_haxxxoring && HasJob(self, #JOB_HACKER)))
 		self.StatusBarScreen = 3;
 	else
 		self.StatusBarScreen = 0;
@@ -606,9 +606,9 @@ void(entity pl) RefreshStatusBar3 =
 	s1 = GetStatusSize(pl);
 
 	   //(self.job & #JOB_WARLOCK && self.job & #JOB_DEMON_OUT)||(self.job & #JOB_ARMY && self.job & #JOB_DEMON_OUT)
-	if (self.is_haxxxoring && self.job & #JOB_HACKER)
+	if (self.is_haxxxoring && HasJob(self, #JOB_HACKER))
 	{
-		if (self.demon_two.has_camera == -2) // we r aborting hack...
+		if (self.hack_target.has_camera == -2) // we r aborting hack...
 		{
 			s2 = "\nÈáãë: Aborting...";
 			s3 = "";
@@ -617,7 +617,7 @@ void(entity pl) RefreshStatusBar3 =
 		else
 		{
 			s2 = "\nÈáãë: ";
-			s3 = ftos(100 - floor((self.demon_two.heat/self.demon_two.ltime) * 100));
+			s3 = ftos(100 - floor((self.hack_target.heat/self.hack_target.ltime) * 100));
 			s4 = "¥ completed";
 		}
 	}	 
@@ -626,12 +626,12 @@ void(entity pl) RefreshStatusBar3 =
 		local entity targ;
 		local float targnum;
 		
-		if (self.increase_team4 > 2) // because guerilla may set this field
-			self.increase_team4 = 0;
+		if (self.status_summon > 2) // safety (was .increase_team4, which guerilla also used)
+			self.status_summon = 0;
 
-		targ = GetSummon(self,self.increase_team4);
+		targ = GetSummon(self,self.status_summon);
 
-		targnum = self.increase_team4;
+		targnum = self.status_summon;
 
 		if (!targ)
 		{
@@ -660,7 +660,7 @@ void(entity pl) RefreshStatusBar3 =
 			}
 		}
 
-		self.increase_team4 = targnum;
+		self.status_summon = targnum;
 
 		if (!targ)
 		{
@@ -681,7 +681,7 @@ void(entity pl) RefreshStatusBar3 =
 		else if (targ.classname == "monster_gremlin")
 			s2 = "\nÇòåíìéî";
 
-		if (self.job & #JOB_WARLOCK)
+		if (HasJob(self, #JOB_WARLOCK))
 		{
 			// Get number of monsters of this kind the player has
 			local float thiskind;
@@ -694,7 +694,7 @@ void(entity pl) RefreshStatusBar3 =
 				tmp = ftos(targnum+1);
 				tmp = colstr(tmp,#COLSTR_NUMBER);
 
-				if (self.job & #JOB_WARLOCK)
+				if (HasJob(self, #JOB_WARLOCK))
 				{
 					s2 = strcat(s2," ¨soul ");
 					s2 = strcat(s2,tmp);
@@ -706,7 +706,7 @@ void(entity pl) RefreshStatusBar3 =
 		}
 		else // army 
 		{
-			if (GetJobExtras(self) == 0)
+			if (GetJobExtras(self, #JOB_ARMY) == 0)
 				s2 = strcat(s2,": ");
 			else
 			{
@@ -723,9 +723,9 @@ void(entity pl) RefreshStatusBar3 =
 		s3 = ftos(floor((targ.health / targ.max_health) * 100));
 		s4 = "¥ health";
 
-		self.increase_team4 = self.increase_team4 +1;
-		if (self.increase_team4 > 2)
-			self.increase_team4 = 0;
+		self.status_summon = self.status_summon +1;
+		if (self.status_summon > 2)
+			self.status_summon = 0;
 	}
 	else
 	{

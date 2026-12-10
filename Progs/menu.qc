@@ -256,7 +256,7 @@ void() Menu_Enemy_Hax;				 //
 void(float inp) Menu_FriendHax_Inp; 	 //
 void() Menu_Friend_Hax; 			 //
 //-------------------------------------------//
-void (float cost1, float cost2) BuyExtra;
+void (float cost1, float cost2, float kind) BuyExtra;
 void() UpdateWeaponItems;
 float() CheckEnemyDismantle;
 void() SBBuildSensor;

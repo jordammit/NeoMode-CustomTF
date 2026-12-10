@@ -156,13 +156,129 @@ entity(entity towner, string tclassname) FindMy =
     return world;
 };
 
+/*
+============
+STAL multiskill backport - career save of the three profession slots.
+
+parm5 holds three 8-bit slot codes: slot 1 in bits 0-7, slot 2 in 8-15,
+slot 3 in 16-23 (< 2^24, so a float holds it exactly). A slot code is a
+profession index (bits 0-4, 0 = none) + 32 EXTRA1 + 64 EXTRA2 + 128 BLOODY_KNIFE.
+
+The index table is APPEND ONLY: the server reloads the dat on every map
+change but keeps the parms, so a newly deployed dat decodes saves written
+by the previous one with its own table. Never renumber; add new
+professions at the end (up to 31).
+============
+*/
+float(float jobval) JobBitToIndex =
+{
+    if (jobval & #JOB_THIEF)      return 1;
+    if (jobval & #JOB_RUNNER)     return 2;
+    if (jobval & #JOB_WARLOCK)    return 3;
+    if (jobval & #JOB_CHAPLAN)    return 4;
+    if (jobval & #JOB_BERSERKER)  return 5;
+    if (jobval & #JOB_GUERILLA)   return 6;
+    if (jobval & #JOB_JUDOKA)     return 7;
+    if (jobval & #JOB_ARMY)       return 8;
+    if (jobval & #JOB_HACKER)     return 9;
+    if (jobval & #JOB_MARTYR)     return 10;
+    if (jobval & #JOB_CRUSADER)   return 11;
+    if (jobval & #JOB_TKD)        return 12;
+    if (jobval & #JOB_PSION)      return 13;
+    if (jobval & #JOB_CANNIBAL)   return 14;
+    if (jobval & #JOB_DIVEBOMBER) return 15;
+    if (jobval & #JOB_DEFLECTOR)  return 16;
+    return 0;
+};
+
+float(float idx) JobIndexToBit =
+{
+    if (idx == 1)  return #JOB_THIEF;
+    if (idx == 2)  return #JOB_RUNNER;
+    if (idx == 3)  return #JOB_WARLOCK;
+    if (idx == 4)  return #JOB_CHAPLAN;
+    if (idx == 5)  return #JOB_BERSERKER;
+    if (idx == 6)  return #JOB_GUERILLA;
+    if (idx == 7)  return #JOB_JUDOKA;
+    if (idx == 8)  return #JOB_ARMY;
+    if (idx == 9)  return #JOB_HACKER;
+    if (idx == 10) return #JOB_MARTYR;
+    if (idx == 11) return #JOB_CRUSADER;
+    if (idx == 12) return #JOB_TKD;
+    if (idx == 13) return #JOB_PSION;
+    if (idx == 14) return #JOB_CANNIBAL;
+    if (idx == 15) return #JOB_DIVEBOMBER;
+    if (idx == 16) return #JOB_DEFLECTOR;
+    return 0;
+};
+
+float(float jobval) PackJobSlot =
+{
+    local float code;
+
+    code = JobBitToIndex(jobval);
+    if (jobval & #JOB_EXTRA1)
+        code = code + 32;
+    if (jobval & #JOB_EXTRA2)
+        code = code + 64;
+    if (jobval & #JOB_BLOODY_KNIFE)
+        code = code + 128;
+    return code;
+};
+
+float(float code) UnpackJobSlot =
+{
+    local float jv, idx;
+
+    idx = code & 31;
+    jv = JobIndexToBit(idx);
+    if (code & 32)
+        jv = jv | #JOB_EXTRA1;
+    if (code & 64)
+        jv = jv | #JOB_EXTRA2;
+    if (code & 128)
+        jv = jv | #JOB_BLOODY_KNIFE;
+    return jv;
+};
+
+float(entity p) PackCareerJobs =
+{
+    local float packed, code;
+
+    packed = PackJobSlot(p.job);
+    code = PackJobSlot(p.job2);
+    packed = packed + (code * 256);
+    code = PackJobSlot(p.job3);
+    packed = packed + (code * 65536);
+    return packed;
+};
+
+// Zero the extra spawn parms (parm17-32): the engine stores whatever they hold.
+void() ClearExtraParms =
+{
+    parm17 = 0; parm18 = 0; parm19 = 0; parm20 = 0;
+    parm21 = 0; parm22 = 0; parm23 = 0; parm24 = 0;
+    parm25 = 0; parm26 = 0; parm27 = 0; parm28 = 0;
+    parm29 = 0; parm30 = 0; parm31 = 0; parm32 = 0;
+};
+
 void() SetChangeParms =
 {
-    if (self.health <= 0)
+    // June 2023 - spectators keep only their own settings, never class data
+    if (self.classname == "spec")
     {
-        SetNewParms ();
+        GetSpecOptions();
         return;
     }
+
+    ClearExtraParms();
+
+	// Commented out in September 2021
+	//if (self.health <= 0)
+ 	//{
+ 	//	SetNewParms ();
+ 	//	return;
+ 	//}
 
     // STAL BACKPORT: class-resume save path ===
     // If the player is currently a custom class (and not still building one),
@@ -212,11 +328,12 @@ void() SetChangeParms =
         parm2 = self.cutf_items;
         parm3 = self.cutf2_items;
         parm4 = self.weapons_carried;
-        parm5 = self.job & (#JOB_ALL | #JOB_EXTRA1 | #JOB_EXTRA2 | #JOB_BLOODY_KNIFE);
+        parm5 = PackCareerJobs(self);   // all three profession slots (format 9998)
         parm6 = self.money;
         parm7 = self.tp_grenades_1 + (self.tp_grenades_2 * 32);
         parm8 = hp_tier + (speed_tier * 16);   // pack two tiers in one parm
-        parm9 = 9999;               // SENTINEL: tells DecodeLevelParms this is career data
+        parm9 = 9998;               // SENTINEL: tells DecodeLevelParms this is career data
+                                    // (9998 = packed profession slots; 9999 = old format, still read)
 
         // stock TF parameters
         parm10 = toggleflags;
@@ -302,7 +419,7 @@ void() SetNewParms =
 	parm4 = 25;
 	parm5 = 0;
 	parm6 = 0;
-	parm6 = 0;
+	parm7 = 0;
 	parm8 = 1;
 	parm9 = 0;
 
@@ -313,6 +430,9 @@ void() SetNewParms =
 	parm13 = 0;
 	parm14 = 0;
 	parm15 = 0;
+	parm16 = 0;
+
+	ClearExtraParms();
 };
 
 // This think kicks in 30 seconds into the map to
@@ -576,9 +696,10 @@ void() DecodeLevelParms =
     // standard parm1..parm9 reads below would clobber player fields incorrectly,
     // so skip them entirely for the career case (PutClientInServer will set
     // sane defaults for ammo/health, and PasteCareer will restore the rest).
-    if (parm9 == 9999)
+    if (parm9 == 9999 || parm9 == 9998)
     {        
         local entity career;
+        local float jcode;
         career = spawn();
         career.takedamage = #DAMAGE_NO;
         career.owner = self;
@@ -587,7 +708,25 @@ void() DecodeLevelParms =
         career.cutf_items = parm2;
         career.cutf2_items = parm3;
         career.weapons_carried = parm4;
-        career.job = parm5;
+        if (parm9 == 9998)
+        {
+            // three 8-bit profession slots (see PackCareerJobs)
+            jcode = parm5 & 255;
+            career.job = UnpackJobSlot(jcode);
+            jcode = floor(parm5 / 256);
+            jcode = jcode & 255;
+            career.job2 = UnpackJobSlot(jcode);
+            jcode = floor(parm5 / 65536);
+            jcode = jcode & 255;
+            career.job3 = UnpackJobSlot(jcode);
+        }
+        else
+        {
+            // old format: slot 1 as raw .job bits
+            career.job = parm5;
+            career.job2 = 0;
+            career.job3 = 0;
+        }
         career.money = parm6;
         career.tp_grenades_1 = parm7 - (floor(parm7 / 32) * 32);
         career.tp_grenades_2 = floor(parm7 / 32);
@@ -1011,6 +1150,9 @@ void() PasteCareer =
     self.tp_grenades_1 = te.tp_grenades_1;
     self.tp_grenades_2 = te.tp_grenades_2;
     self.job          = te.job;
+    self.job2         = te.job2;
+    self.job3         = te.job3;
+    // SkillsetSanitize also drops (and refunds) slots above maxjobs
     self.money        = te.money;
     SkillsetSanitize(self, #TRUE); // STAL: drop/convert skills the current skillset doesn't offer
 
@@ -2272,21 +2414,27 @@ void(float full_clean) CleanUpEverything =
 	DetonateMines(self);
 	DetonateAllGunsForced();
 
-	if (self.job & #JOB_ARMY)
+	if (HasJob(self, #JOB_ARMY))
 		self.delay_time = #FALSE;
 	else
 		self.delay_time = #TRUE; // Avoids setting an armytimer when not needed by switching/rebuilding class*/
 
 	if (!(self.flags & #FL_FINALIZED)) // Only if not a "finalized" player
-		self.dont_do_triggerwork = 0; // warlock points/guerilla mine kills or army rating
-	
-	self.increase_team4 = 0; // used by army/warlock status bar and guerilla stuff
+	{
+		self.dont_do_triggerwork = 0; // army rating
+		self.warlock_hearts = 0; // warlock points
+		self.guerilla_minekills = 0; // guerilla mine kills
+	}
+
+	self.increase_team4 = 0; // guerilla stuff
+	self.status_summon = 0; // army/warlock status bar
 	
 	// Clean up pointers
 	// fixes like when having hacked something and getting army/warlock, phantom monsters
 	self.demon_one = world;
 	self.demon_two = world;
 	self.demon_three = world;
+	self.hack_target = world;
 
 	TeamFortress_RemoveTimers();
 
@@ -2527,7 +2675,7 @@ void() PutClientInServer =
 		if (self.playerclass != #PC_CUSTOM)
 			TeamFortress_PrintClassName(self,self.playerclass, (self.tfstate & #TFSTATE_RANDOMPC));
 		else 
-			TeamFortress_PrintJobName(self,self.job);
+			TeamFortress_PrintJobNames(self,self);
 	}
 	// Set the weapons and ammo for the player based on class
 	TeamFortress_SetEquipment();
@@ -3404,7 +3552,7 @@ void() PlayerPreThink =
 		}
 	}
 	//WK 8/4/7 Thieves can't hide with flags now
-	if (self.job & #JOB_THIEF && self.job & #JOB_FULL_HIDE) 
+	if (HasJobAndBits(self, #JOB_THIEF, #JOB_FULL_HIDE)) 
 	{
 		if (self.effects & (#EF_DIMLIGHT | #EF_BRIGHTLIGHT))
 		{
@@ -3444,8 +3592,8 @@ void() PlayerPreThink =
 
 	//WK 5-15-7 Whenever we land on the ground, we re-enable the ability for TKDists to doublejump again
 	if (self.flags & #FL_ONGROUND || self.waterlevel > 1) //Resets on ground or in water
-		if (self.job & #JOB_TKD && self.job & #JOB_ACTIVE)
-			self.job = self.job - (self.job & #JOB_ACTIVE);
+		if (HasJobAndActive(self, #JOB_TKD))
+			SetBitflagOnJob(self, #JOB_TKD, #JOB_ACTIVE, #FALSE);
 	if (self.flags & #FL_ONGROUND || self.waterlevel > 1) // STAL: the vertical leap is over once we land
 		self.tkd_vertical = #FALSE;
 
@@ -3581,13 +3729,13 @@ void() CheckPowerups =
 	//WK And while being inspired by chaplan
 	if (self.done_custom & #CUSTOM_BUILDING || //We are building a custom class
 		self.playerclass == #PC_UNDEFINED || //Or we're in observer mode
-		(self.job & #JOB_THIEF && self.job & #JOB_FULL_HIDE) || //Or we are fully hiding thieves
+		(HasJobAndBits(self, #JOB_THIEF, #JOB_FULL_HIDE)) || //Or we are fully hiding thieves
 		//(self.tfstate & #TFSTATE_INSPIRED && !(self.job & #JOB_CHAPLAN)) || //ofN comented by
 		self.aura == #AURA_INVIS) //- OfN
 	{
 		self.modelindex = modelindex_null;	// don't use eyes
 	}
-	else if ((self.is_undercover == 1 && invis_only == #TRUE) || (self.job & #JOB_THIEF && self.job & #JOB_ACTIVE))
+	else if ((self.is_undercover == 1 && invis_only == #TRUE) || (HasJobAndActive(self, #JOB_THIEF)))
 	{
 		self.frame = 0;
 		self.modelindex = modelindex_eyes;
@@ -3802,7 +3950,7 @@ void() CheckPowerups =
 		}
 
 	//WK 10/10/7 Add support for shadowstep. ".shadowstep_time" holds our "fuel" for the ability
-	if (self.job & #JOB_THIEF && self.job & (#JOB_EXTRA1 | #JOB_EXTRA2)) {
+	if (HasJobAndBits(self, #JOB_THIEF, #JOB_EXTRA1 | #JOB_EXTRA2)) {
 		//If we're currently shadowstepping, we burn through our fuel
 		if (self.shadowstep_active) {
 			self.shadowstep_time = self.shadowstep_time - 0.1;
@@ -3818,13 +3966,13 @@ void() CheckPowerups =
 		}
 		//Recharge if our 'fuel' is below 0, up to a max of 0
 		else if (self.shadowstep_time < 0) {
-			if (self.job & #JOB_EXTRA2) self.shadowstep_time = self.shadowstep_time + 0.15; //Shadowsprint = 25% faster cooldown
+			if (HasJobAndBits(self, #JOB_THIEF, #JOB_EXTRA2)) self.shadowstep_time = self.shadowstep_time + 0.15; //Shadowsprint = 25% faster cooldown
 			else self.shadowstep_time = self.shadowstep_time + 0.125;
 			if (self.shadowstep_time > 0) self.shadowstep_time = 0;
 		}
 		//If we are motionless in full hide we can charge up the shadowstep
-		else if (vlen(self.velocity) < 10 && self.job & #JOB_FULL_HIDE) {
-			if (self.job & #JOB_EXTRA2) self.shadowstep_time = self.shadowstep_time + 0.15; //Shadowsprint charges in ~4s instead of 5s
+		else if (vlen(self.velocity) < 10 && HasJobAndBits(self, #JOB_THIEF, #JOB_FULL_HIDE)) {
+			if (HasJobAndBits(self, #JOB_THIEF, #JOB_EXTRA2)) self.shadowstep_time = self.shadowstep_time + 0.15; //Shadowsprint charges in ~4s instead of 5s
 			else self.shadowstep_time = self.shadowstep_time + 0.125;
 
 			if (self.shadowstep_time > #MAX_SHADOWSTEP_TIME) { //Charged and ready!
@@ -4046,6 +4194,8 @@ void() ClientConnect =
 	//- OfN
 	self.admin_kick = world;
 
+	self.real_kills = 0; // January 2024
+
 	self.ex_skill_min = 0; // OfN - Used as password attempt count
 	self.ex_skill_max = time; // OfN - Used on cmnd.qc
 	self.option2 = time; // OfN - Used on cmnd.qc
@@ -4176,8 +4326,9 @@ void() ClientDisconnect =
 
 	if (self.admin_flag)
 	{
+		self.admin_flag = #FALSE;
 		AdminLoggedOut(self);
-		self.admin_flag = 0;
+		self.admin_flag = #TRUE; // Persist between cmd observe (June 2023)
 	}
 
 	self.message = "";

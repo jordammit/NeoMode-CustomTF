@@ -119,4 +119,11 @@ void Con_DPrintf (char *fmt, ...);
 qbool SV_RetrieveMapIntegration(void);
 // OfN - End
 
+// May 2023
+#define STRCONV_RED 1
+#define STRCONV_NUM 2
+#define STRCONV_NUMV 3
+
+void QuakeConvertStr(char* str, int mode);
+
 #endif /* !__QWSVDEF_H__ */

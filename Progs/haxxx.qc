@@ -19,7 +19,7 @@ float() Engineer_RepairTesla;
 
 void () Menu_Friend_Hax =
 {
-	if (self.demon_two == world) // safety
+	if (self.hack_target == world) // safety
 	{
 		sprint(self,#PRINT_HIGH,"You have lost the connection!\n");
 		ResetMenu();
@@ -34,61 +34,61 @@ void () Menu_Friend_Hax =
 	st4="";
 	st2="\n.. Add ÏÂˆÂÏ  ICE  €20 sec›";
 
-	if (!visible2x(self,self.demon_two)) st6="\n\nLost connection with target!\n";
+	if (!visible2x(self,self.hack_target)) st6="\n\nLost connection with target!\n";
 /*	  else 
 	{
 		local float dist;
-		dist = vlen(self.origin - self.demon_two.origin);
+		dist = vlen(self.origin - self.hack_target.origin);
 		if (dist > #HAX_UNSTABLEDIST)
 		{
 			st6="\n\nUnstable connection with target!\n";
 		}
 	}*/
 
-	if (Teammate(self.demon_two.real_owner, self))
+	if (Teammate(self.hack_target.real_owner, self))
 	{
-		if (self.demon_two.classname == "building_dispenser")
+		if (self.hack_target.classname == "building_dispenser")
 		{
 			st7="Target∫ Friendly Dispenser\n\n"; 
 			st=".. Improve capacity €15 sec›"; // DONE
 			st3="\n.. Enhance armour   €10 sec›"; // DONE
 			st4="\n.. Upgrade          €30 sec›";
 		}
-		else if (self.demon_two.classname == "building_sentrygun")
+		else if (self.hack_target.classname == "building_sentrygun")
 		{
 			st7="Target∫ Friendly Sentry Gun\n\n";			
 			st=".. Improve capacity €10 sec›"; // DONE - increase shells only
 			st3="\n.. Enhance armour   €25 sec›";
 			st4="\n.. Enhance circuits €30 sec›"; // DONE
 		}
-		else if (self.demon_two.classname == "building_tesla")
+		else if (self.hack_target.classname == "building_tesla")
 		{
 			st7="Target∫ Friendly Tesla Sentry\n\n";
 			st=".. Improve capacity €10 sec›"; // DONE
 			st3="\n.. Enhance armour   €25 sec›"; // DONE
 			st4="\n.. Enhance circuits €30 sec›"; //\n.. Add TractorBeam €20 sec›");
 		}
-		else if (self.demon_two.classname == "building_camera")
+		else if (self.hack_target.classname == "building_camera")
 		{
 			st7="Target∫ Friendly Camera\n\n";
 			st=".. Improve sensors  €20 sec›"; // DONE
 			st3="\n.. Enhance armour   €20 sec›"; // DONE		 
 		}
-		else if (self.demon_two.classname == "building_sensor")
+		else if (self.hack_target.classname == "building_sensor")
 		{
 			st7="Target∫ Friendly Motion Sensor\n\n";
 			st=".. Improve range    €20 sec›"; // DONE
 			st3="\n.. Enhance armour   €10 sec›"; // DONE
 			st4="\n.. Add spy revealer €25 sec›"; // DONE
 		}
-		else if (self.demon_two.classname == "building_teleporter")
+		else if (self.hack_target.classname == "building_teleporter")
 		{
 			st7="Target∫ Friendly Teleporter\n\n";
 			st=".. Improve capacity  €5 sec›"; // DONE
 			st3="\n.. Enhance armour   €20 sec›"; // DONE
 			st4="\n.. Increase range   €30 sec›"; // DONE
 		}
-		else if (self.demon_two.classname == "building_fieldgen")
+		else if (self.hack_target.classname == "building_fieldgen")
 		{
 			st7="Target∫ Friendly Field Generator\n\n";
 			st=   ".. Improve capacity €10 sec›"; // DONE
@@ -97,39 +97,39 @@ void () Menu_Friend_Hax =
 		}
 	}
 
-	if (self.demon_two.all_active & #IMPROVED_ONE)
+	if (self.hack_target.all_active & #IMPROVED_ONE)
 	{
 		st="";
 	}
-	if (self.demon_two.all_active & #IMPROVED_TWO)
+	if (self.hack_target.all_active & #IMPROVED_TWO)
 	{
 		st2="\n.. Add ÏÂˆÂÏ  ICE  €25 sec›";
-		if (self.demon_two.all_active & #IMPROVED_FIVE)
+		if (self.hack_target.all_active & #IMPROVED_FIVE)
 		{
 			st2="\n.. Add ÏÂˆÂÏ  ICE  €30 sec›";
 
-			if (self.demon_two.all_active & #IMPROVED_SIX)
+			if (self.hack_target.all_active & #IMPROVED_SIX)
 			   st2="\n";
 		}
 		
 	}
-	if (self.demon_two.all_active & #IMPROVED_THREE)
+	if (self.hack_target.all_active & #IMPROVED_THREE)
 	{
 		st3="\n";
 	}
 	
-	if (self.demon_two.classname != "building_sensor")
+	if (self.hack_target.classname != "building_sensor")
 	{
-		if (self.demon_two.all_active & #IMPROVED_FOUR)
+		if (self.hack_target.all_active & #IMPROVED_FOUR)
 		{
 		 st4="\n";
 		}
 	}
 	else
 	{
-		if (self.demon_two.all_active & #IMPROVED_FOUR)
+		if (self.hack_target.all_active & #IMPROVED_FOUR)
 		{
-			if (self.demon_two.all_active & #IMPROVED_SEVEN)
+			if (self.hack_target.all_active & #IMPROVED_SEVEN)
 				st4="\n";
 			else
 				st4="\n.. Thief revealer   €25 sec›";
@@ -142,13 +142,13 @@ void () Menu_Friend_Hax =
 
 void(float inp) Menu_FriendHax_Inp =
 {
-	if (self.classname != "player" || self.demon_two == world)
+	if (self.classname != "player" || self.hack_target == world)
 		return;
 	
 	if (inp == 10)
 	{
 		self.impulse=0;
-		self.demon_two=world;
+		self.hack_target=world;
 		BackFlash(self,1);
 		sprint(self,#PRINT_LOW,"Leaving connection with device..\n");
 		//CuTFMenuSound(#MENUSOUND_SELL);
@@ -167,18 +167,18 @@ void(float inp) Menu_FriendHax_Inp =
 		
 		if (inp == 4)
 		{
-			if (self.demon_two.classname == "building_sensor")
+			if (self.hack_target.classname == "building_sensor")
 			{
-				if (self.demon_two.all_active & #IMPROVED_FOUR)
+				if (self.hack_target.all_active & #IMPROVED_FOUR)
 					inp = 7; // already has spy revealer so go for thief, check if it already has thief revealer below..
 			}
-			else if (self.demon_two.classname == "building_camera")
+			else if (self.hack_target.classname == "building_camera")
 				return; // CAMERAS doenst have a 4th frienly hack
 		}
-		if (inp == 2 && self.demon_two.all_active & #IMPROVED_SIX)
+		if (inp == 2 && self.hack_target.all_active & #IMPROVED_SIX)
 			return; // device completelly iced, so do nothing
 		
-		if (self.demon_two.all_active & itob(inp) && inp != 2) // exclude ICE's
+		if (self.hack_target.all_active & itob(inp) && inp != 2) // exclude ICE's
 			return; // device already has this hack done, so do nothing
 
 		InitiateInterface(inp);
@@ -190,13 +190,13 @@ void(float inp) Menu_FriendHax_Inp =
 
 void(float inp) Menu_EnemyHax_Inp =
 {
-	if (self.classname != "player" || self.demon_two == world)
+	if (self.classname != "player" || self.hack_target == world)
 		return;
 	
 	if (inp == 10)
 	{
 		self.impulse=0;
-		self.demon_two=world;
+		self.hack_target=world;
 		BackFlash(self,1);
 		sprint(self,#PRINT_LOW,"Leaving connection with device..\n");
 		//CuTFMenuSound(#MENUSOUND_SELL);
@@ -205,7 +205,7 @@ void(float inp) Menu_EnemyHax_Inp =
 	}
 	if (inp < 5 && inp > 0)
 	{
-		if (self.demon_two.is_malfunctioning & itob(inp))
+		if (self.hack_target.is_malfunctioning & itob(inp))
 			return;
 		
 		InitiateInterface(inp);
@@ -217,7 +217,7 @@ void(float inp) Menu_EnemyHax_Inp =
 
 void () Menu_Enemy_Hax =
 {
-	if (self.demon_two == world) // safety
+	if (self.hack_target == world) // safety
 	{
 		sprint(self,#PRINT_HIGH,"You have lost the connection!\n");
 		ResetMenu();
@@ -230,20 +230,20 @@ void () Menu_Enemy_Hax =
 	st5="\n\n.. ŒÔÙËÈÓÁ                  ";
 	st7=" ¡„ÙÈÔÓ:                    \n\n";
 
-	if (!visible2x(self,self.demon_two)) st6="\n\nLost connection with target!\n";
+	if (!visible2x(self,self.hack_target)) st6="\n\nLost connection with target!\n";
 	else 
 	{
 		local float dist;
-		dist = vlen(self.origin - self.demon_two.origin);
+		dist = vlen(self.origin - self.hack_target.origin);
 		if (dist > #HAX_UNSTABLEDIST)
 		{
 			st6="\n\nUnstable connection with target!\n";
 		}
 	}
 
-	if (!Teammate(self.demon_two.real_owner, self))
+	if (!Teammate(self.hack_target.real_owner, self))
 	{
-		if (self.demon_two.classname == "building_dispenser")
+		if (self.hack_target.classname == "building_dispenser")
 		{
 			st7="‘·ÚÁÂÙ: ≈ÓÂÌ˘ Dispenser\n\n";
 			st=".. Disable           €3 sec›";
@@ -251,7 +251,7 @@ void () Menu_Enemy_Hax =
 			st3="\n.. No production     €3 sec›";
 			st4="\n.. Subtle bomb       €4 sec›";			  
 		}
-		else if (self.demon_two.classname == "building_sentrygun")
+		else if (self.hack_target.classname == "building_sentrygun")
 		{
 			st7="‘·ÚÁÂÙ: ≈ÓÂÌ˘ Sentry Gun\n\n";
 			st=".. Incapacitate      €3 sec›";
@@ -259,7 +259,7 @@ void () Menu_Enemy_Hax =
 			st3="\n.. RL malfunction    €4 sec›";
 			st4="\n.. Hostile takeover €12 sec›";			  
 		}
-		else if (self.demon_two.classname == "building_tesla")
+		else if (self.hack_target.classname == "building_tesla")
 		{
 			st7="‘·ÚÁÂÙ: ≈ÓÂÌ˘ Tesla Sentry\n\n";			 
 			st=".. Incapacitate      €8 sec›";
@@ -267,7 +267,7 @@ void () Menu_Enemy_Hax =
 			st3="\n.. Overload          €7 sec›";
 			st4="\n.. Hostile takeover €15 sec›";
 		}
-		else if (self.demon_two.classname == "building_camera")
+		else if (self.hack_target.classname == "building_camera")
 		{
 			st7="‘·ÚÁÂÙ: ≈ÓÂÌ˘ Camera\n\n";
 			st=".. Disable comms     €5 sec›";
@@ -275,7 +275,7 @@ void () Menu_Enemy_Hax =
 			st3="\n.. Sensor ghosts     €6 sec›";
 			st4="\n.. Hostile takeover  €5 sec›";
 		}
-		else if (self.demon_two.classname == "building_sensor")
+		else if (self.hack_target.classname == "building_sensor")
 		{
 			st7="‘·ÚÁÂÙ: ≈ÓÂÌ˘ Motion Sensor\n\n";
 			st=".. Disable sound     €5 sec›";
@@ -283,7 +283,7 @@ void () Menu_Enemy_Hax =
 			st3="\n.. Deactivate        €5 sec›";
 			st4="\n.. Hostile takeover  €5 sec›";
 		}
-		else if (self.demon_two.classname == "building_teleporter")
+		else if (self.hack_target.classname == "building_teleporter")
 		{
 			st7="‘·ÚÁÂÙ: ≈ÓÂÌ˘ Teleporter\n\n";
 			st=".. Item stripper     €3 sec›";
@@ -291,7 +291,7 @@ void () Menu_Enemy_Hax =
 			st3="\n.. Target builder    €5 sec›";
 			st4="\n.. Disable           €2 sec›";
 		}
-		else if (self.demon_two.classname == "building_fieldgen")
+		else if (self.hack_target.classname == "building_fieldgen")
 		{
 			st7="‘·ÚÁÂÙ: ≈ÓÂÌ˘ Field Generator\n\n";
 			st=".. Corrupt Generator €3 sec›";
@@ -302,19 +302,19 @@ void () Menu_Enemy_Hax =
 
 	}
 
-	if (self.demon_two.is_malfunctioning & #SCREWUP_ONE)
+	if (self.hack_target.is_malfunctioning & #SCREWUP_ONE)
 	{
 		st="";
 	}
-	if (self.demon_two.is_malfunctioning & #SCREWUP_TWO)
+	if (self.hack_target.is_malfunctioning & #SCREWUP_TWO)
 	{
 		st2="\n";
 	}
-	if (self.demon_two.is_malfunctioning & #SCREWUP_THREE)
+	if (self.hack_target.is_malfunctioning & #SCREWUP_THREE)
 	{
 		st3="\n";
 	}
-	if (self.demon_two.is_malfunctioning & #SCREWUP_FOUR)
+	if (self.hack_target.is_malfunctioning & #SCREWUP_FOUR)
 	{
 		st4="\n";
 	}
@@ -862,10 +862,10 @@ void(float input) InitiateInterface =
 {
 	local entity te;
 
-	if (!visible2x(self,self.demon_two))
+	if (!visible2x(self,self.hack_target))
 	{
 		sprint(self, #PRINT_HIGH, "You are not connected to the target.\n");
-		self.demon_two=world;
+		self.hack_target=world;
 		return;
 	}
 
@@ -892,28 +892,28 @@ void(float input) InitiateInterface =
 	te = spawn();
 	te.owner = self;
 	te.classname = "timer";
-	te.origin = self.demon_two.origin;
+	te.origin = self.hack_target.origin;
 	te.nextthink = time + 1;
 	
-	te.has_holo = self.demon_two.team_no; // checked on think to break hacking if changes of team
+	te.has_holo = self.hack_target.team_no; // checked on think to break hacking if changes of team
 	
 	te.has_camera = itob(input);
 	
-	if (!Teammate(self.demon_two, self))
+	if (!Teammate(self.hack_target, self))
 	{			 
-		te.heat = ReturnHackDelay(self.demon_two, input);
+		te.heat = ReturnHackDelay(self.hack_target, input);
 		
-		if (GetICELevel(self.demon_two)==1) // if it has a level1 ice add more delay to the hack
+		if (GetICELevel(self.hack_target)==1) // if it has a level1 ice add more delay to the hack
 			te.heat=te.heat*2.5;
 
 		local string st;
-		st=GetBuildingName(self.demon_two);
+		st=GetBuildingName(self.hack_target);
 
 		teamprefixsprint(self.team_no,self);
-		teamsprint6(self,self.netname," started to hack ",self.demon_two.real_owner.netname,"'s ",st,"\n");
+		teamsprint6(self,self.netname," started to hack ",self.hack_target.real_owner.netname,"'s ",st,"\n");
 
 		local float dist;
-		dist = vlen(self.origin - self.demon_two.origin);
+		dist = vlen(self.origin - self.hack_target.origin);
 		if (dist > #HAX_UNSTABLEDIST)
 		{
 			sprint(self,#PRINT_HIGH,"Connection unstable, it will take longer...");
@@ -922,11 +922,11 @@ void(float input) InitiateInterface =
 	}
 	else
 	{	 
-		te.heat = ReturnFHackDelay(self.demon_two, input);
-		if (input==2 && self.demon_two.all_active & #IMPROVED_TWO)
+		te.heat = ReturnFHackDelay(self.hack_target, input);
+		if (input==2 && self.hack_target.all_active & #IMPROVED_TWO)
 		{
 			te.has_camera=#IMPROVED_FIVE;
-			if (self.demon_two.all_active & #IMPROVED_FIVE)
+			if (self.hack_target.all_active & #IMPROVED_FIVE)
 				te.has_camera=#IMPROVED_SIX;
 		}
 
@@ -934,7 +934,7 @@ void(float input) InitiateInterface =
 	}
 
 	
-	te.martyr_enemy = self.demon_two;
+	te.martyr_enemy = self.hack_target;
 	te.think = SBHackDotTimerThink;
 	
 	self.tfstate = self.tfstate | #TFSTATE_CANT_MOVE;
@@ -945,12 +945,12 @@ void(float input) InitiateInterface =
 	else
 		sprint (self, #PRINT_HIGH, "You immerse yourself in the cybernet...\n");
 
-	sound(self.demon_two,#CHAN_MISC,"weapons/cambeep.wav",1, #ATTN_NORM);
+	sound(self.hack_target,#CHAN_MISC,"weapons/cambeep.wav",1, #ATTN_NORM);
 	
 	makeImmune(self,time + te.heat); //- OfN - WORKS? yup
 
 	te.ltime = te.heat;
-	self.demon_two=te;
+	self.hack_target=te;
 };
 
 float (entity hacked) GetICELevel =
@@ -1264,14 +1264,14 @@ void() JobHacker =
 {
 	local vector source;
 	
-	self.job_finished = time + #HACKER_ATTEMPTRATE;
+	SetSpecificJobFinished(self, #JOB_HACKER, time + #HACKER_ATTEMPTRATE);
 
 	if (self.is_haxxxoring)
 	{		
-		if (self.demon_two.has_camera == -2) return; // if we ralready aborting a hack...
+		if (self.hack_target.has_camera == -2) return; // if we ralready aborting a hack...
 		sprint(self, #PRINT_HIGH, "Aborting hack...\n");
-		self.demon_two.heat = 1 + 2 * random();
-		self.demon_two.has_camera = -2;
+		self.hack_target.heat = 1 + 2 * random();
+		self.hack_target.has_camera = -2;
 		return;
 	}
 	if (self.is_feigning)
@@ -1316,7 +1316,7 @@ void() JobHacker =
 		}
 
 
-		self.demon_two = trace_ent;
+		self.hack_target = trace_ent;
 
 		if (trace_ent.classname=="player")
 		{
@@ -1324,7 +1324,7 @@ void() JobHacker =
 			{
 				sprint(self, #PRINT_HIGH, "You can't hack him.\n");
 				ResetMenu();
-				self.demon_two=world;
+				self.hack_target=world;
 				return;
 			}
 		
@@ -1338,14 +1338,14 @@ void() JobHacker =
 			
 			local string st;
 
-			st=GetBuildingName(self.demon_two);
+			st=GetBuildingName(self.hack_target);
 			
 			sprint (self, #PRINT_HIGH, "Target Ù˘Â: ");
 			sprint (self, #PRINT_HIGH, st);
 			sprint (self, #PRINT_HIGH, "\nTarget Ô˜ÓÂÚ: "); 	   
-			sprint (self, #PRINT_HIGH, self.demon_two.real_owner.netname);
+			sprint (self, #PRINT_HIGH, self.hack_target.real_owner.netname);
 			
-			if (Teammate(self, self.demon_two))
+			if (Teammate(self, self.hack_target))
 				sprint (self, #PRINT_HIGH, "\nFriendly device.\n");
 			else
 				sprint (self, #PRINT_HIGH, "\n≈ÓÂÌ˘ device!\n");
@@ -1358,14 +1358,14 @@ void() JobHacker =
 			WriteCoord (#MSG_ONE, self.origin_x);
 			WriteCoord (#MSG_ONE, self.origin_y);
 			WriteCoord (#MSG_ONE, self.origin_z);
-			WriteCoord (#MSG_ONE, self.demon_two.origin_x);
-			WriteCoord (#MSG_ONE, self.demon_two.origin_y);
-			WriteCoord (#MSG_ONE, self.demon_two.origin_z);
+			WriteCoord (#MSG_ONE, self.hack_target.origin_x);
+			WriteCoord (#MSG_ONE, self.hack_target.origin_y);
+			WriteCoord (#MSG_ONE, self.hack_target.origin_z);
 			
 			// flash machine - Nah..
 			/*WriteByte (#MSG_MULTICAST, #SVC_MUZZLEFLASH);
-			WriteEntity (#MSG_MULTICAST, self.demon_two);
-			multicast (self.demon_two.origin, #MULTICAST_PVS);*/
+			WriteEntity (#MSG_MULTICAST, self.hack_target);
+			multicast (self.hack_target.origin, #MULTICAST_PVS);*/
 
 			stuffcmd(self,"playvol misc/ffact.wav 0.4\n");
 

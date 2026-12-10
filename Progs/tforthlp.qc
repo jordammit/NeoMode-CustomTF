@@ -98,6 +98,8 @@ void() TeamFortress_MOTD =
         stuffcmd(self, "alias rtd \"cmd rtd %0\"\n"); //STAL: equally retarded
         TeamFortress_Alias("range", #IMPULSE_TESTRANGE, 0);
 		TeamFortress_Alias("skill", (#TF_SKILL), 0);
+		TeamFortress_Alias("skill2", (#TF_SKILL2), 0); // multiple professions
+		TeamFortress_Alias("skill3", (#TF_SKILL3), 0);
 		TeamFortress_Alias("throwdet", (#IMPULSE_THROWDETPACK), 0);
 		TeamFortress_Alias("holo", (#IMPULSE_HOLO), 0);
 		TeamFortress_Alias("range", #IMPULSE_TESTRANGE, 0);

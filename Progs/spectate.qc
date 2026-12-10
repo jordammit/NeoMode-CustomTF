@@ -110,7 +110,12 @@ void() SpectatorConnect =
 	self.option2 = time; // OfN - Used on cmnd.qc
 
 	self.owned_by = 0; //#VOTED_JUSTJOINED;
-	
+
+	// STAL backport, settings carried by the spawn parms (cmd observe, map change)
+	self.StatusBarRes = parm13;
+	self.StatusBarSize = parm14;
+	self.admin_flag = parm15;
+
 	self.is_connected = #TRUE;
 
 	if (spec_menu == 1)
@@ -138,6 +143,16 @@ void() SpectatorConnect =
 	//self.goalentity = world; // used for impulse 1 below
 };
 
+
+void() GetSpecOptions =
+{
+	SetNewParms();
+
+	parm13 = self.StatusBarRes;
+	parm14 = self.StatusBarSize;
+	parm15 = self.admin_flag;
+};
+
 /*
 ===========
 SpectatorDisconnect
@@ -152,7 +167,11 @@ void() SpectatorDisconnect =
 	bprint (#PRINT_MEDIUM, " leaves the server\n");
 
 	if (self.admin_flag)
+	{
+		self.admin_flag = #FALSE;
 		AdminLoggedOut(self);
+		self.admin_flag = #TRUE; // Persist in cmd join (STAL backport)
+	}
 
 	self.is_connected = #FALSE;
 	self.classname = ""; // FIXED: if this isnt here, admin kick-cycle reports "phantom" spectators
@@ -175,6 +194,7 @@ void() SpectatorDisconnect =
 			World_FadeOut(0,0,0);
 		}
 	}
+	GetSpecOptions();
 };
 
 /*
@@ -449,7 +469,7 @@ void() Spec_ID =
 			self.StatusRefreshTime = time + 1.5;
 
 			if (trace_ent.playerclass == #PC_CUSTOM)
-				cls = TeamFortress_GetJobName(trace_ent.job);
+				cls = TeamFortress_GetJobNames(trace_ent);
 			else
 				cls = TeamFortress_GetClassName(trace_ent.playerclass);
 
@@ -1029,7 +1049,7 @@ void (float team_num)GetTeamHelpersScan =
 
 	while (te)
 	{
-		if (te.job & #JOB_WARLOCK) // Matches Team number
+		if (HasJob(te, #JOB_WARLOCK)) // Matches Team number
 		{
 			num = num + 1;				
 		}
@@ -1052,7 +1072,7 @@ void (float team_num)GetTeamHelpersScan =
 
 	while (te)
 	{
-		if (te.job & #JOB_ARMY) // Matches job
+		if (HasJob(te, #JOB_ARMY)) // Matches job
 		{
 			num = num + 1;				
 		}
@@ -1131,10 +1151,10 @@ void (float teamnum) GetTeamClassScan =
 
 				sprint (self, #PRINT_HIGH, e.netname);
 				sprint (self, #PRINT_HIGH, " : ");
-				if (e.playerclass == #PC_CUSTOM)
+				if (e.playerclass != #PC_CUSTOM) // was "==", which swapped class and job names
 					TeamFortress_PrintClassName(self,e.playerclass, (e.tfstate & #TFSTATE_RANDOMPC));
 				else
-					TeamFortress_PrintJobName(self,e.job);
+					TeamFortress_PrintJobNames(self,e);
 					
 			}
 		}

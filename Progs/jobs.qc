@@ -23,7 +23,7 @@ void() FragGrenadeExplode;
 void() KracGrenadeTouch;
 void() KracGrenadeExplode; 
 void(entity bastard,float threshold) createBastard;
-void() UseJobSkill; //Function for handling professions
+void(float jobslot) UseJobSkill; //Function for handling professions (slot 1..3)
 void (entity targ,float pain) RevealThief;
 float (entity thing) canairpush;
 void() PsionicTimer;
@@ -65,48 +65,60 @@ void(entity player) ArmyInit;
 //==================================================================
 // Functions to handle extras on army and warlock jobs (by now)
 
-float(entity player) GetJobExtras =
+// STAL backport - multiple professions: kindjob picks the slot; 0 if not owned
+float(entity player, float kindjob) GetJobExtras =
 {
-	if (player.job & #JOB_EXTRA1)
+	local float jobslot, jobval;
+	jobslot = GetJobSlot(player, kindjob);
+	if (!jobslot)
+		return 0;
+	jobval = GetJobValue(player, jobslot);
+
+	if (jobval & #JOB_EXTRA1)
 	{
-		if (player.job & #JOB_EXTRA2)
+		if (jobval & #JOB_EXTRA2)
 			return 3; // For future extra item
-		
+
 		return 1;
 	}
 
-	if (player.job & #JOB_EXTRA2)
+	if (jobval & #JOB_EXTRA2)
 		return 2;
 
 	return 0;
 };
 
-void(entity player, float extras) SetJobExtras =
+void(entity player, float extras, float kindjob) SetJobExtras =
 {
+	local float jobslot;
+	jobslot = GetJobSlot(player, kindjob);
+	if (!jobslot)
+		return;
+
 	if (!extras)
 	{
-		player.job = player.job - (player.job & (#JOB_EXTRA1 | #JOB_EXTRA2));
+		JobBitwiseSubstract(player, jobslot, #JOB_EXTRA1 | #JOB_EXTRA2);
 		return;
 	}
 
 	if (extras == 1)
 	{
-		player.job = player.job - (player.job & #JOB_EXTRA2);
-		player.job = player.job | #JOB_EXTRA1;
+		JobBitwiseSubstract(player, jobslot, #JOB_EXTRA2);
+		JobBitwiseOR(player, jobslot, #JOB_EXTRA1);
 		return;
 	}
 
 	if (extras == 2)
 	{
-		player.job = player.job - (player.job & #JOB_EXTRA1);
-		player.job = player.job | #JOB_EXTRA2;
-		return;    
+		JobBitwiseSubstract(player, jobslot, #JOB_EXTRA1);
+		JobBitwiseOR(player, jobslot, #JOB_EXTRA2);
+		return;
 	}
 
 	if (extras == 3) // Unused by now
 	{
-		player.job = player.job | #JOB_EXTRA2 | #JOB_EXTRA1;
-		return;    
+		JobBitwiseOR(player, jobslot, #JOB_EXTRA2 | #JOB_EXTRA1);
+		return;
 	}
 };
 
@@ -147,7 +159,7 @@ void() JobThief =
 		return;
 	}
 
-	if (self.job & #JOB_ACTIVE) { //We are hiding
+	if (HasJobAndBits(self, #JOB_THIEF, #JOB_ACTIVE)) { //We are hiding
 		//If we hit "skill" again and we are moving, we leave shadows
 		//vel = vlen(self.velocity);
 		/*if (vel > 100) { //Leave shadows
@@ -163,16 +175,16 @@ void() JobThief =
 			self.frame = 0;
 			self.weaponframe = 0;
 			self.modelindex = modelindex_null;
-			self.job = self.job | #JOB_FULL_HIDE;
+			SetBitflagOnJob(self, #JOB_THIEF, #JOB_FULL_HIDE, #TRUE);
 		} */
 		sprint(self, #PRINT_HIGH, "Μεαφιξη σθαδοχσ...\n");
 		self.modelindex = modelindex_player;
-		self.job = self.job - #JOB_ACTIVE;
-		self.job = self.job - (self.job & #JOB_FULL_HIDE);
-		self.job_finished = time + 2;
+		SetBitflagOnJob(self, #JOB_THIEF, #JOB_ACTIVE, #FALSE);
+		SetBitflagOnJob(self, #JOB_THIEF, #JOB_FULL_HIDE, #FALSE);
+		SetSpecificJobFinished(self, #JOB_THIEF, time + 2);
 		TeamFortress_SetSpeed(self);
 	}
-	/*else if (self.job & #JOB_FULL_HIDE) {
+	/*else if (HasJobAndBits(self, #JOB_THIEF, #JOB_FULL_HIDE)) {
 		RevealThief(self,#FALSE);
 	} */
 	else { //Start hiding
@@ -188,8 +200,8 @@ void() JobThief =
 		self.frame = 0;
 		self.weaponframe = 0;
 		self.modelindex = modelindex_eyes;
-		self.job = self.job | #JOB_ACTIVE;
-		self.job_finished = time + 2;
+		SetBitflagOnJob(self, #JOB_THIEF, #JOB_ACTIVE, #TRUE);
+		SetSpecificJobFinished(self, #JOB_THIEF, time + 2);
 		TeamFortress_SetSpeed(self);
 
 		te = spawn();
@@ -219,13 +231,13 @@ void() RunnerThink =
 	}
 	else if (self.heat == 2) {
 		sprint(self.owner,#PRINT_HIGH,"Recovering...\n");
-		self.owner.job = self.owner.job | #JOB_TIRED;
+		SetBitflagOnJob(self.owner, #JOB_RUNNER, #JOB_TIRED, #TRUE);
 		TeamFortress_SetSpeed(self.owner);
 		self.nextthink = time + #PHASE2;
 	}	
 	else if (self.heat == 3) {
-		self.owner.job = self.owner.job - (self.owner.job & #JOB_ACTIVE);
-		self.owner.job = self.owner.job - (self.owner.job & #JOB_TIRED);
+		SetBitflagOnJob(self.owner, #JOB_RUNNER, #JOB_ACTIVE, #FALSE);
+		SetBitflagOnJob(self.owner, #JOB_RUNNER, #JOB_TIRED, #FALSE);
 		TeamFortress_SetSpeed(self.owner);
 		self.nextthink = time + #PHASE3;
 	}
@@ -237,7 +249,7 @@ void() JobRunner =
 {
 	local entity RunnerTimer;
 
-	self.job = self.job | #JOB_ACTIVE; //Timer will remove this
+	SetBitflagOnJob(self, #JOB_RUNNER, #JOB_ACTIVE, #TRUE); //Timer will remove this
 
 	RunnerTimer = spawn ();
 	RunnerTimer.classname = "timer";
@@ -245,7 +257,7 @@ void() JobRunner =
 	RunnerTimer.nextthink = time + 0.5; //Small delays are cool
 	RunnerTimer.think = RunnerThink;
 	RunnerTimer.heat = 0;
-	self.job_finished = time + #PHASE1 + #PHASE2 + #PHASE3 + 0.6;
+	SetSpecificJobFinished(self, #JOB_RUNNER, time + #PHASE1 + #PHASE2 + #PHASE3 + 0.6);
 };
 
 
@@ -257,7 +269,7 @@ void() JobWarlock =
 	if (self.attack_finished > time)
 	{
 		sprint(self,#PRINT_HIGH,"You can't shoot and summon at the same time\n");
-		self.job_finished = time + 2;
+		SetSpecificJobFinished(self, #JOB_WARLOCK, time + 2);
 		return;
 	}
 	
@@ -318,7 +330,7 @@ void() ChaplanInspire = {
 			   Teammate(head, self) && //Same Team
 			   head != self &&			//Not me
 			   !(head.is_undercover)  &&		//Not a spy
-			   !(head.job & #JOB_CHAPLAN)  &&	//Not a chaplan
+			   !HasJob(head, #JOB_CHAPLAN)  &&	//Not a chaplan
 			   head.playerclass != #PC_CIVILIAN &&	//KK
 			   //... and not Quadded
 			   !(head.items & #IT_QUAD && !(head.tfstate & #TFSTATE_INSPIRED))
@@ -387,7 +399,7 @@ void() ChaplanThink = {
 		else { //We stopped preaching
 			sprint(self,#PRINT_HIGH,"You finish your sermon\n");
 			//Sync CHAN_MUSIC with disconnect and sound below
-			self.job = self.job - (self.job & #JOB_ACTIVE);
+			SetBitflagOnJob(self, #JOB_CHAPLAN, #JOB_ACTIVE, #FALSE);
 			//sound (self, #CHAN_MUSIC, "items/r_item1.wav", 0.1, #ATTN_NORM);
 			//sound (self, #CHAN_MUSIC, "misc/null.wav", 0.1, #ATTN_NORM);
 			//WK 1/7/7 Better music stopping
@@ -406,17 +418,17 @@ void() ChaplanThink = {
 void() JobChaplan =
 {
 	local entity tWeapon;
-	if (self.job & #JOB_ACTIVE) {
-		//self.job = self.job - #JOB_ACTIVE;
+	if (HasJobAndBits(self, #JOB_CHAPLAN, #JOB_ACTIVE)) {
+		//SetBitflagOnJob(self, #JOB_CHAPLAN, #JOB_ACTIVE, #FALSE);
 		if (self.heat == #TRUE) //Only print this once
 			sprint(self,#PRINT_HIGH,"You gradually stop preaching...\n");
 		self.heat = #FALSE; //Bad to turn off active, since technically job is still on.
-		self.job_finished = time + 0.7; //Don't allow them to trigger too often
+		SetSpecificJobFinished(self, #JOB_CHAPLAN, time + 0.7); //Don't allow them to trigger too often
 		return;
 	}
 	if (self.tfstate & #TFSTATE_RELOADING || self.is_feigning || self.heat) {
 		sprint(self,#PRINT_HIGH,"You can't preach while doing other stuff\n");
-		self.job_finished = time + 0.5; //Don't allow them to trigger too often
+		SetSpecificJobFinished(self, #JOB_CHAPLAN, time + 0.5); //Don't allow them to trigger too often
 		return;
 	}
 
@@ -427,8 +439,8 @@ void() JobChaplan =
 	tWeapon.classname = "timer";
 	tWeapon.nextthink = time + #GUIDE_TIME;
 	tWeapon.think = ChaplanThink;
-	self.job = self.job | #JOB_ACTIVE;
-	self.job_finished = time + 0.3; //Don't allow them to trigger too often
+	SetBitflagOnJob(self, #JOB_CHAPLAN, #JOB_ACTIVE, #TRUE);
+	SetSpecificJobFinished(self, #JOB_CHAPLAN, time + 0.3); //Don't allow them to trigger too often
 
 	//Hide our weapon. Can't shoot while preaching.
 	self.weapon = self.current_weapon;
@@ -501,8 +513,8 @@ void() JobMartyr =
 	self.invincible_finished = time + martyr_time + 1; //Overlap so we can't die till end
 	sound (self, #CHAN_VOICE, "shaka/martyr.wav", 1, #ATTN_NORM); //WK 5-15-08 Ieeeee!
 
-	self.job = self.job | #JOB_ACTIVE;
-	self.job_finished = time + martyr_time + 10; //Once it's triggered, that's it
+	SetBitflagOnJob(self, #JOB_MARTYR, #JOB_ACTIVE, #TRUE);
+	SetSpecificJobFinished(self, #JOB_MARTYR, time + martyr_time + 10); //Once it's triggered, that's it
 	
 	tWeapon = spawn();
 	tWeapon.owner = self;
@@ -523,7 +535,7 @@ void() JobMartyr =
 
 void() BerserkerKillTimer =
 {
-	if (!self.tfstate & #TFSTATE_CONCUSSIONED)
+	if (!(self.owner.tfstate & #TFSTATE_CONCUSSIONED)) // STAL backport: was !self.tfstate & ... on the timer
 		stuffcmd(self.owner, "v_idlescale 0\n");
 	
 	if (self.has_sensor)
@@ -533,7 +545,8 @@ void() BerserkerKillTimer =
 	}
 
 
-	self.job = self.job - (self.job & #JOB_ACTIVE); //- OfN
+	// STAL backport: this cleared the timer's .job, so Berserker stayed active until respawn
+	SetBitflagOnJob(self.owner, #JOB_BERSERKER, #JOB_ACTIVE, #FALSE); //- OfN
 	self.owner.is_abouttodie = #FALSE;
 	dremove(self);
 };
@@ -567,8 +580,8 @@ void() JobBerserker =
 	self.super_damage_finished = time + #BERSERK_TIME + 1;
 	self.items = self.items | #IT_QUAD;
 	self.is_abouttodie = #TRUE;
-	self.job = self.job | #JOB_ACTIVE; //- OfN
-	self.job_finished = time + #BERSERK_TIME * 3;
+	SetBitflagOnJob(self, #JOB_BERSERKER, #JOB_ACTIVE, #TRUE); //- OfN
+	SetSpecificJobFinished(self, #JOB_BERSERKER, time + #BERSERK_TIME * 3);
 	
 	stuffcmd(self, "v_idlescale 20\n"); //WK 30
 };
@@ -593,7 +606,7 @@ void() JudokaRearm =
 	//Self.enemy is the guy who took it away
 	local entity oself,te;
 
-	self.enemy.job = self.enemy.job - (self.enemy.job & #JOB_ACTIVE);
+	SetBitflagOnJob(self.enemy, #JOB_JUDOKA, #JOB_ACTIVE, #FALSE);
 	if (self.heat == 1) { //We have their weapon
 		////Fix feign while stolen
 		self.enemy.weapon = 0;
@@ -678,7 +691,7 @@ void() JudokaRearm =
 void() JobJudoka =
 {
 	//Take the weapon of any person in front of you and force a reload
-	self.job_finished = time + #MISS_DELAY; //Delay if we don't hit
+	SetSpecificJobFinished(self, #JOB_JUDOKA, time + #MISS_DELAY); //Delay if we don't hit
 	local vector	source;
 	local entity tWeapon,oself;
 	local entity te;
@@ -749,7 +762,7 @@ void() JobJudoka =
 		sprint (trace_ent, #PRINT_HIGH, self.netname);
 		sprint (trace_ent, #PRINT_HIGH, "\n");
 
-		self.job = self.job | #JOB_ACTIVE;
+		SetBitflagOnJob(self, #JOB_JUDOKA, #JOB_ACTIVE, #TRUE);
 		//Simplify the dual-weapon problem
 		if (trace_ent.current_weapon == #WEAP_AUTO_RIFLE)
 			trace_ent.current_weapon = #WEAP_SNIPER_RIFLE;
@@ -789,7 +802,9 @@ void() JobJudoka =
 		TeamFortress_SetSpeed(self);  //WK 3/2/7 Judo Speed fix
 		TeamFortress_SetSpeed(trace_ent); //WK 3/2/7 Judo Speed fix
 
-		if ((trace_ent.job & #JOB_JUDOKA && trace_ent.job_finished > time) || trace_ent.current_weapon == 0) {
+		local float judofin;
+		judofin = GetSpecificJobFinished(trace_ent, #JOB_JUDOKA); // 0 if not a judoka
+		if (judofin > time || trace_ent.current_weapon == 0) {
 			//Hit fellow judoka or chaplan
 			sprint (self, #PRINT_HIGH, "You throw him with a mighty Seoi Otoshi\n");
 			deathmsg = #DMSG_JUDOKA;
@@ -855,7 +870,7 @@ void() JobJudoka =
 			TF_T_Damage (trace_ent, self, self, 40, #TF_TD_NOTTEAM, #TF_TD_MELEE); //WK 65
 		}
 
-		self.job_finished = time + #HIT_DELAY;
+		SetSpecificJobFinished(self, #JOB_JUDOKA, time + #HIT_DELAY);
 	}
 	else
 		sprint (self, #PRINT_HIGH, "You miss.\n");
@@ -892,7 +907,7 @@ void () JobTKDThink =
 	if (!self.lip)
 	if (time >= self.ltime)
 	{
-		p.job = p.job - (p.job & #JOB_TKD_KICKACTIVE);
+		SetBitflagOnJob(p, #JOB_TKD, #JOB_TKD_KICKACTIVE, #FALSE);
 		p.gravity = 1;
 		self.lip = #TRUE;
 	}
@@ -901,7 +916,7 @@ void () JobTKDThink =
 	{
 		if (!self.lip)
 		{
-			p.job = p.job - (p.job & #JOB_TKD_KICKACTIVE);
+			SetBitflagOnJob(p, #JOB_TKD, #JOB_TKD_KICKACTIVE, #FALSE);
 			p.gravity = 1;
 		}
 		dremove(self);
@@ -964,7 +979,7 @@ void() JobTKD =
 	local entity TKD_Brake, te, next;
 	local vector temp_velocity;
 
-	if (self.job & #JOB_ACTIVE) //WK 5-15-7 Don't allow further jumps after a double jump
+	if (HasJobAndBits(self, #JOB_TKD, #JOB_ACTIVE)) //WK 5-15-7 Don't allow further jumps after a double jump
 		return;
 
 	// One roll-off at a time: a double jump replaces the first leap's timer
@@ -990,8 +1005,8 @@ void() JobTKD =
 	else
 		sound (self, #CHAN_VOICE, "demon/djump.wav", 1, #ATTN_NORM);
 
-	// Newer TKD (prozac, April 2023): you can only kick during a leap
-	self.job = self.job | #JOB_TKD_KICKACTIVE;
+	// Newer TKD (STAL Backport): you can only kick during a leap
+	SetBitflagOnJob(self, #JOB_TKD, #JOB_TKD_KICKACTIVE, #TRUE);
 
 	temp_velocity = self.velocity;
 	temp_velocity_z = 0;
@@ -1012,14 +1027,14 @@ void() JobTKD =
 	if (highjump) { //High jump
 		self.tkd_vertical = #TRUE;
 		TKD_Brake.ltime = time + #TKDHIGHJUMPTIME;
-		self.job_finished = time + #TKDHIGHJUMPRESET; //High jumps are less tiring
+		SetSpecificJobFinished(self, #JOB_TKD, time + #TKDHIGHJUMPRESET); //High jumps are less tiring
 
 		//We allow ninja-style double jumps, but only once.
 		if (!(self.flags & #FL_ONGROUND) && !(self.waterlevel > 0)) {
-			self.job_finished = self.job_finished + 1;
+			SetSpecificJobFinished(self, #JOB_TKD, time + #TKDHIGHJUMPRESET + 1);
 			self.velocity_z = 0;
 			//The following flag gets cleared in player_think when we land on the ground...
-			self.job = self.job | #JOB_ACTIVE; //WK 5-15-7 Set ACTIVE flag indicating we've done a double jump
+			SetBitflagOnJob(self, #JOB_TKD, #JOB_ACTIVE, #TRUE); //WK 5-15-7 Set ACTIVE flag indicating we've done a double jump
 		}
 
 		self.gravity = 0.5;
@@ -1042,7 +1057,7 @@ void() JobTKD =
 			self.velocity_z = self.velocity_z + 180;
 
 		TKD_Brake.ltime = time + #TKDLONGJUMPTIME;
-		self.job_finished = time + #TKDLONGJUMPRESET; //Long jumps are tiring
+		SetSpecificJobFinished(self, #JOB_TKD, time + #TKDLONGJUMPRESET); //Long jumps are tiring
 	}
 
 /*
@@ -1106,7 +1121,7 @@ void() HaulingTimer =
 	//Figure out if we have to drop it
 	if (!self.owner) dropit = 1;
 	else {
-		if (!(self.owner.job & #JOB_ACTIVE)) {
+		if (!(HasJobAndBits(self.owner, #JOB_PSION, #JOB_ACTIVE))) {
 			dropit = 1;
 			boom = 0;
 		}
@@ -1123,8 +1138,8 @@ void() HaulingTimer =
 		}
 	}
 
-	if (self.owner.job & #JOB_TIRED) { //Set only when we die, during RemoveTimers, to force a drop
-		self.owner.job = self.owner.job - #JOB_TIRED; //Clear flag
+	if (HasJobAndBits(self.owner, #JOB_PSION, #JOB_TIRED)) { //Set only when we die, during RemoveTimers, to force a drop
+		SetBitflagOnJob(self.owner, #JOB_PSION, #JOB_TIRED, #FALSE); //Clear flag
 		dropit = 1;
 		boom = 1;
 	}
@@ -1199,7 +1214,7 @@ void() HaulingTimer =
 
 
 		if (self.owner) { //Clean up job flags and speed
-			self.owner.job = self.owner.job - (self.owner.job & #JOB_ACTIVE);
+			SetBitflagOnJob(self.owner, #JOB_PSION, #JOB_ACTIVE, #FALSE);
 			TeamFortress_SetSpeed(self.owner);
 		}
 		self.oldenemy = self.owner = world; //Clean up
@@ -1262,8 +1277,8 @@ void() JobPsion =
 	local float radius,dist,dotproduct,grabbed,ever_grabbed;
 
 	radius = 200; //Level 1 Psion has smallest range
-	if (self.job & #JOB_EXTRA1) radius = 300; //Level 2 Psion increases range
-	else if (self.job & #JOB_EXTRA2) radius = 400; //Level 3 Psion increases range
+	if (HasJobAndBits(self, #JOB_PSION, #JOB_EXTRA1)) radius = 300; //Level 2 Psion increases range
+	else if (HasJobAndBits(self, #JOB_PSION, #JOB_EXTRA2)) radius = 400; //Level 3 Psion increases range
 		
 	deathmsg = #DMSG_PSION;
 	ever_grabbed = 0; //We can only pick up one object. Set this when we have.
@@ -1300,7 +1315,7 @@ void() JobPsion =
 							multicast (self.origin, #MULTICAST_PHS);
 						#endif
 						sound (self, #CHAN_WEAPON, "weapons/lhit.wav", 1, #ATTN_NORM);
-						if (!(head.job & #JOB_PSION) && head.health > 0) { //Can't psionize a psion
+						if (!HasJob(head, #JOB_PSION) && head.health > 0) { //Can't psionize a psion
 							// create psionic timer
 							newmis = spawn();
 							newmis.classname = "timer";
@@ -1309,8 +1324,8 @@ void() JobPsion =
 							newmis.owner = head;
 							newmis.think = PsionicTimer;
 							newmis.nextthink = time + 0.75; //WK 10/10/7 Was 1,1.5,2s
-							if (self.job & #JOB_EXTRA1) newmis.nextthink = time + 1; //Level 2
-							else if (self.job & #JOB_EXTRA2) newmis.nextthink = time + 1.5; //Level 3
+							if (HasJobAndBits(self, #JOB_PSION, #JOB_EXTRA1)) newmis.nextthink = time + 1; //Level 2
+							else if (HasJobAndBits(self, #JOB_PSION, #JOB_EXTRA2)) newmis.nextthink = time + 1.5; //Level 3
 							head.tfstate = head.tfstate | #TFSTATE_PSIONIZED;
 							head.button0 = 0;
 							head.button1 = 0;
@@ -1345,34 +1360,34 @@ void() JobPsion =
 						if (infokey(head.real_owner,"psi") == "on") allowed = 1; //Moving allowed builds ok
 						if (self == head.real_owner) allowed = 1; //We can always move our own builds
 
-						if (head.classname == "detpack" && (self.job & (#JOB_EXTRA1 | #JOB_EXTRA2))) {
+						if (head.classname == "detpack" && (HasJobAndBits(self, #JOB_PSION, #JOB_EXTRA1 | #JOB_EXTRA2))) {
 							sprint(self,#PRINT_HIGH,"Placing a detpack in statis...\n");
 							grabbed = ever_grabbed = 1;
 						}
 						//.trigger_field is the sentry's base
-						else if (head.classname == "building_sentrygun" && !(head.tf_items & #NIT_TURRET) && (self.job & #JOB_EXTRA2) && allowed) {
+						else if (head.classname == "building_sentrygun" && !(head.tf_items & #NIT_TURRET) && (HasJobAndBits(self, #JOB_PSION, #JOB_EXTRA2)) && allowed) {
 							//if (head.trigger_field)
 							//	haul_target = head.trigger_field; //Grab it by the base instead
 							sprint(self,#PRINT_HIGH,"Grabbed a sentry\n");
 							grabbed = ever_grabbed = 1;
 						}
-						else if (head.classname == "building_sentrygun_base" && !(head.tf_items & #NIT_TURRET) && (self.job & #JOB_EXTRA2) && allowed) {
+						else if (head.classname == "building_sentrygun_base" && !(head.tf_items & #NIT_TURRET) && (HasJobAndBits(self, #JOB_PSION, #JOB_EXTRA2)) && allowed) {
 							sprint(self,#PRINT_HIGH,"Grabbed a sentry base\n");
 							if (head.oldenemy)
 								haul_target = head.oldenemy; //Switch target to the sentry's head.
 							grabbed = ever_grabbed = 1;
 						}
-						else if (head.classname == "building_tesla" && !(head.tf_items & #NIT_TURRET) &&(self.job & #JOB_EXTRA2) && allowed) {
+						else if (head.classname == "building_tesla" && !(head.tf_items & #NIT_TURRET) &&(HasJobAndBits(self, #JOB_PSION, #JOB_EXTRA2)) && allowed) {
 							sprint(self,#PRINT_HIGH,"Grabbed a tesla\n");
 							grabbed = ever_grabbed = 1;
 						}
-						else if (head.classname == "building_dispenser" && (self.job & #JOB_EXTRA2) && allowed) {
+						else if (head.classname == "building_dispenser" && (HasJobAndBits(self, #JOB_PSION, #JOB_EXTRA2)) && allowed) {
 							sprint(self,#PRINT_HIGH,"Grabbed a dispenser\n");
 							grabbed = ever_grabbed = 1;
 						}
 						//Ok, if we're grabbing it, let's do it
 						if (grabbed) {
-							self.job = self.job | #JOB_ACTIVE; //Indicate we're hauling
+							SetBitflagOnJob(self, #JOB_PSION, #JOB_ACTIVE, #TRUE); //Indicate we're hauling
 							TeamFortress_SetSpeed(self);
 
 							//Create hauling timer
@@ -1388,7 +1403,7 @@ void() JobPsion =
 					}
 				} //End dotproduct > 0.95
 				//Burst airfist effect
-				if (self.job & (#JOB_EXTRA1 | #JOB_EXTRA2)) {
+				if (HasJobAndBits(self, #JOB_PSION, #JOB_EXTRA1 | #JOB_EXTRA2)) {
 					if (grabbed != 1 && canairpush(head)) {
 						//Take em off the ground and fling them away
 						head.flags = head.flags - (head.flags & #FL_ONGROUND);
@@ -1423,7 +1438,7 @@ void() JobPsion =
 		head = head.chain;
 	}
 	//Special effects
-	if (self.job & (#JOB_EXTRA1 | #JOB_EXTRA2)) {
+	if (HasJobAndBits(self, #JOB_PSION, #JOB_EXTRA1 | #JOB_EXTRA2)) {
 		WriteByte (#MSG_BROADCAST, #SVC_TEMPENTITY);
 		WriteByte (#MSG_BROADCAST, #TE_EXPLOSION);
 		WriteCoord (#MSG_BROADCAST, self.origin_x);
@@ -1433,36 +1448,65 @@ void() JobPsion =
 			multicast (self.origin, #MULTICAST_PHS);
 		#endif
 	}
-	self.job_finished = time + 10;
+	SetSpecificJobFinished(self, #JOB_PSION, time + 10);
 };
 
-void() UseJobSkill =
+// STAL backport - multi-skills: jobslot is 1..3 (skill, skill2, skill3)
+void(float jobslot) UseJobSkill =
 {
-	local float myjob;
+	local float myjob, fin;
 	//local string sx,sy,sz;
 
 	//Make sure they can do it
 	if (self.done_custom & #CUSTOM_BUILDING) return;
 
+	if (jobslot > maxjobs)
+	{
+		fin = GetJobFinished(self, jobslot);
+		if (fin > time) return;
+		if (maxjobs == 1)
+			sprint(self,#PRINT_HIGH,"This server allows only one job.\n");
+		else
+			sprint(self,#PRINT_HIGH,"This server allows only two jobs.\n");
+		SetJobFinished(self, jobslot, time + 5); //Don't let them print this message that often
+		return;
+	}
+
+	myjob = GetJobValue(self, jobslot);
+
 	// OfN - Psionized guys can't use skill
 	if (self.tfstate & #TFSTATE_PSIONIZED)
 	{
 		sprint(self,#PRINT_HIGH,"You hardly can do anything psionized!\n");
-		self.job_finished = time + 1;
+		SetJobFinished(self, jobslot, time + 1);
 		return;
 	}
 
 
 	//We can drop things as a psion before our job_finished is up
-	if (self.job & #JOB_PSION && self.job & #JOB_ACTIVE) {
-		self.job = self.job - (self.job & #JOB_ACTIVE);
-		if (self.job_finished < time) self.job_finished = time + 1; //Don't double trigger
+	if (myjob & #JOB_PSION)
+	if (myjob & #JOB_ACTIVE) {
+		JobBitwiseSubstract(self, jobslot, #JOB_ACTIVE);
+		fin = GetJobFinished(self, jobslot);
+		if (fin < time) SetJobFinished(self, jobslot, time + 1); //Don't double trigger
 		return;
 	}
 
-	if (self.job_finished > time) return;
+	fin = GetJobFinished(self, jobslot);
+	if (fin > time) return;
 
-	myjob = self.job;
+	// STAL Backport: delay when alternating between profession slots
+	if (maxjobs > 1)
+	if (myjob & #JOB_ALL)
+	{
+		if (jobslot != self.lastJobUsed)
+		if (self.global_jobfinished > time)
+			return;
+
+		self.global_jobfinished = time + #INTER_JOB_DELAY;
+		self.lastJobUsed = jobslot;
+	}
+
 	if (myjob & #JOB_THIEF)
 		JobThief();
 	else if (myjob & #JOB_RUNNER)
@@ -1498,13 +1542,18 @@ void() UseJobSkill =
 		JobPsion();
 	else if (myjob & #JOB_CANNIBAL)
 		JobCannibal();
-	else if (myjob & #JOB_MEGASLAM)
-		JobMegaSlam();
+	else if (myjob & #JOB_DIVEBOMBER)
+		JobDivebomber();
 	else if (myjob & #JOB_DEFLECTOR)
 		JobDeflector();
 	else {
-		sprint(self,#PRINT_HIGH,"You don't have a job. Go get employed.\n");
-		self.job_finished = time + 5; //Don't let them print this message that often
+		if (jobslot == 2)
+			sprint(self,#PRINT_HIGH,"You don't have a second job.\n");
+		else if (jobslot == 3)
+			sprint(self,#PRINT_HIGH,"You don't have a third job.\n");
+		else
+			sprint(self,#PRINT_HIGH,"You don't have a job. Go get employed.\n");
+		SetJobFinished(self, jobslot, time + 5); //Don't let them print this message that often
 	}
 };
 
@@ -1519,16 +1568,16 @@ void (entity targ, float pain) RevealThief =
 	if (pain) {
 		sprint(targ,#PRINT_HIGH,"You have been uncovered!\n");
 		targ.attack_finished = time + #EXPOSURE_NORELOAD_TIME;
-		targ.job_finished = time + #EXPOSURE_NOHIDE_TIME;
+		SetSpecificJobFinished(targ, #JOB_THIEF, time + #EXPOSURE_NOHIDE_TIME);
 	}
 	else {
 		sprint(targ,#PRINT_HIGH,"Μεαφιξη σθαδοχσ...\n");
-		targ.job_finished = time + #NOHIDE_TIME;
-		if (targ.job & #JOB_FULL_HIDE)
+		SetSpecificJobFinished(targ, #JOB_THIEF, time + #NOHIDE_TIME);
+		if (HasJobAndBits(targ, #JOB_THIEF, #JOB_FULL_HIDE))
 			targ.attack_finished = time + #FULLH_NORELOAD_TIME;
 	}
-	targ.job = targ.job - (targ.job & #JOB_FULL_HIDE);
-	targ.job = targ.job - (targ.job & #JOB_ACTIVE);
+	SetBitflagOnJob(targ, #JOB_THIEF, #JOB_FULL_HIDE, #FALSE);
+	SetBitflagOnJob(targ, #JOB_THIEF, #JOB_ACTIVE, #FALSE);
 	//WK 10/10/7 Added in shadowstep support
 	targ.items = targ.items - (targ.items & #IT_INVISIBILITY);
 	if (targ.shadowstep_time > 0) targ.shadowstep_time = 0;
@@ -1544,19 +1593,394 @@ void() InitJobStuff =
 	// Abort if already initialized
 	if (self.goal_activation) return;
 
-	// Initialize respective jobs
-	if (self.job & #JOB_ARMY)
+	// Initialize respective jobs (each one the player has, in any slot)
+	local float didinit;
+	didinit = #FALSE;
+	if (HasJob(self, #JOB_ARMY)) {
 		ArmyInit(self);
-	else if (self.job & #JOB_GUERILLA)
+		didinit = #TRUE;
+	}
+	if (HasJob(self, #JOB_GUERILLA)) {
 		GuerillaInit(self);
-	else if (self.job & #JOB_THIEF) {
+		didinit = #TRUE;
+	}
+	if (HasJob(self, #JOB_THIEF)) {
 		self.shadowstep_time = 0;
 		self.shadowstep_active = 0;
+		didinit = #TRUE;
 	}
-	else
+	if (!didinit)
 		return; // If nothing done just return
 	
 	// Set our "initialization done" flag to true
 	self.goal_activation = #TRUE;
 };
 
+//=======================================================================================================================//
+// STAL backport (2026-12-08), from OfteN's current JOBS.QC
+// STUFF RELATED TO THE MULTIPLE JOBS FUNCTIONALITY
+//=======================================================================================================================//
+
+//================================================================================================
+// Gets the job-slot for the given job kind, returns 0 if the player doesn't have it
+// STAL: tests with & (prozac: ==), so a kind given as several bits finds the first of them
+
+float(entity player, float kindjob) GetJobSlot =
+{
+	if (kindjob == 0)
+		return 0;
+
+	if (player.job & kindjob & #JOB_ALL)
+		return 1;
+	if (player.job2 & kindjob & #JOB_ALL)
+		return 2;
+	if (player.job3 & kindjob & #JOB_ALL)
+		return 3;
+
+	return 0;
+};
+
+//================================================================================================
+// STAL: TRUE if the player owns any of the given profession bit(s), in any slot
+
+float(entity player, float kindjob) HasJob =
+{
+	if (player.job & kindjob & #JOB_ALL)
+		return #TRUE;
+	if (player.job2 & kindjob & #JOB_ALL)
+		return #TRUE;
+	if (player.job3 & kindjob & #JOB_ALL)
+		return #TRUE;
+
+	return #FALSE;
+};
+
+//=========================================================================================
+// Obtains the number of jobs a player has
+
+float(entity player) GetNoJobs =
+{
+	local float result;
+
+	result = 0;
+
+	if (player.job & #JOB_ALL)
+		result = result + 1;
+	if (player.job2 & #JOB_ALL)
+		result = result + 1;
+	if (player.job3 & #JOB_ALL)
+		result = result + 1;
+
+	return result;
+};
+
+//==========================================================================================
+// Logically bitwise OR's the specified job bitfield
+
+void(entity player, float jobslot, float bits) JobBitwiseOR =
+{
+	if (jobslot == 1)
+		player.job = player.job | bits;
+	else if (jobslot == 2)
+		player.job2 = player.job2 | bits;
+	else if (jobslot == 3)
+		player.job3 = player.job3 | bits;
+};
+
+//=========================================================================================
+// Logically bitwise substracts the specified job bitfield
+
+void(entity player, float jobslot, float bits) JobBitwiseSubstract =
+{
+	if (jobslot == 1)
+		player.job = player.job - (player.job & bits);
+	else if (jobslot == 2)
+		player.job2 = player.job2 - (player.job2 & bits);
+	else if (jobslot == 3)
+		player.job3 = player.job3 - (player.job3 & bits);
+};
+
+//=========================================================================================================================
+// Bitwise checks for a bit flag, returns TRUE if any bit/s is/are inside the specified job slot, otherwise returns FALSE
+
+float(entity player, float jobslot, float bits) JobHasBits =
+{
+	if (jobslot == 1)
+	{
+		if (player.job & bits)
+			return #TRUE;
+	}
+	else if (jobslot == 2)
+	{
+		if (player.job2 & bits)
+			return #TRUE;
+	}
+	else if (jobslot == 3)
+	{
+		if (player.job3 & bits)
+			return #TRUE;
+	}
+
+	return #FALSE;
+};
+
+//===================================================================================================
+// Returns the first available job slot (within maxjobs), returns 0 if none
+
+float(entity player) JobFreeSlot =
+{
+	if (!(player.job & #JOB_ALL))
+		return 1;
+	if (maxjobs >= 2)
+	if (!(player.job2 & #JOB_ALL))
+		return 2;
+	if (maxjobs >= 3)
+	if (!(player.job3 & #JOB_ALL))
+		return 3;
+
+	return 0;
+};
+
+//===============================================================================================
+// Forces a fixed value on the specified job slot
+
+void(entity player, float jobslot, float fixedval) JobForceValue =
+{
+	if (jobslot == 1)
+		player.job = fixedval;
+	else if (jobslot == 2)
+		player.job2 = fixedval;
+	else if (jobslot == 3)
+		player.job3 = fixedval;
+};
+
+//=================================================================================================
+// Get and set values for a slot on the corresponding field
+
+float(entity player, float jobslot) GetJobValue =
+{
+	if (jobslot == 1)
+		return player.job;
+	else if (jobslot == 2)
+		return player.job2;
+	else if (jobslot == 3)
+		return player.job3;
+
+	return 0;
+};
+
+float(entity player, float jobslot) GetJobFinished =
+{
+	if (jobslot == 1)
+		return player.job_finished;
+	else if (jobslot == 2)
+		return player.job_finished2;
+	else if (jobslot == 3)
+		return player.job_finished3;
+
+	return 0;
+};
+
+void(entity player, float jobslot, float value) SetJobFinished =
+{
+	if (jobslot == 1)
+		player.job_finished = value;
+	else if (jobslot == 2)
+		player.job_finished2 = value;
+	else if (jobslot == 3)
+		player.job_finished3 = value;
+};
+
+//================================================================================================
+// Returns the job level including extras (1 = none, 2 = EXTRA1, 3 = EXTRA2), 0 if no matching job
+
+float(entity player, float kindjob) GetJobLevel =
+{
+	if (player.job & kindjob & #JOB_ALL)
+	{
+		if (player.job & #JOB_EXTRA2)
+			return 3;
+		else if (player.job & #JOB_EXTRA1)
+			return 2;
+		else
+			return 1;
+	}
+
+	if (player.job2 & kindjob & #JOB_ALL)
+	{
+		if (player.job2 & #JOB_EXTRA2)
+			return 3;
+		else if (player.job2 & #JOB_EXTRA1)
+			return 2;
+		else
+			return 1;
+	}
+
+	if (player.job3 & kindjob & #JOB_ALL)
+	{
+		if (player.job3 & #JOB_EXTRA2)
+			return 3;
+		else if (player.job3 & #JOB_EXTRA1)
+			return 2;
+		else
+			return 1;
+	}
+
+	return 0;
+};
+
+//===================================================================================================
+// Removes the job in the specified slot, moves the later jobs down, and returns if success.
+// STAL: the cooldowns move down with their jobs.
+
+float(entity player, float jobslot) RemoveJob =
+{
+	if (jobslot == 3)
+	{
+		player.job3 = 0;
+		player.job_finished3 = 0;
+		return #TRUE;
+	}
+	else if (jobslot == 2)
+	{
+		player.job2 = player.job3;
+		player.job_finished2 = player.job_finished3;
+		player.job3 = 0;
+		player.job_finished3 = 0;
+		return #TRUE;
+	}
+	else if (jobslot == 1)
+	{
+		player.job = player.job2;
+		player.job_finished = player.job_finished2;
+		player.job2 = player.job3;
+		player.job_finished2 = player.job_finished3;
+		player.job3 = 0;
+		player.job_finished3 = 0;
+		return #TRUE;
+	}
+
+	return #FALSE;
+};
+
+//====================================================================================================
+// Returns TRUE if has the specific job and it has the JOB_ACTIVE flag, otherwise FALSE
+
+float(entity player, float jobkind) HasJobAndActive =
+{
+	local float tfloat;
+
+	tfloat = GetJobSlot(player, jobkind);
+
+	if (!tfloat)
+		return #FALSE;
+
+	if (JobHasBits(player, tfloat, #JOB_ACTIVE))
+		return #TRUE;
+	else
+		return #FALSE;
+};
+
+//================================================================================================
+// Same but with customizable bitflag mask
+
+float(entity player, float jobkind, float bits) HasJobAndBits =
+{
+	local float tfloat;
+
+	tfloat = GetJobSlot(player, jobkind);
+
+	if (!tfloat)
+		return #FALSE;
+
+	if (JobHasBits(player, tfloat, bits))
+		return #TRUE;
+	else
+		return #FALSE;
+};
+
+//==================================================================================================
+// Returns TRUE if the specified slot job is active (JOB_ACTIVE bitflag)
+
+float(entity player, float jobslot) JobIsActive =
+{
+	if (JobHasBits(player, jobslot, #JOB_ACTIVE))
+		return #TRUE;
+	else
+		return #FALSE;
+};
+
+//==============================================================================================
+// Removes or adds the bitflag/s to the specified job kind
+
+void(entity player, float jobkind, float bitflags, float newstate) SetBitflagOnJob =
+{
+	local float fl;
+
+	fl = GetJobSlot(player, jobkind);
+
+	if (!fl)
+		return;
+
+	if (newstate)
+		JobBitwiseOR(player, fl, bitflags);
+	else
+		JobBitwiseSubstract(player, fl, bitflags);
+};
+
+//=============================================================================================
+// Returns TRUE if the bitflag is present on any job for the player
+
+float(entity player, float bit) BitPresentOnJobs =
+{
+	if (player.job & bit)
+		return #TRUE;
+	if (player.job2 & bit)
+		return #TRUE;
+	if (player.job3 & bit)
+		return #TRUE;
+
+	return #FALSE;
+};
+
+//=======================================================================================
+// Used to not repeat a lot, sets the job_finished for warlock
+
+void(entity player, float value) SetWarlockJobFinished =
+{
+	local float jobslot;
+	jobslot = GetJobSlot(player, #JOB_WARLOCK);
+
+	if (!jobslot)
+		return;
+
+	SetJobFinished(player, jobslot, value);
+};
+
+//=======================================================================================
+// Same as above but lets you specify the job kind
+
+void(entity player, float jobkind, float value) SetSpecificJobFinished =
+{
+	local float jobslot;
+	jobslot = GetJobSlot(player, jobkind);
+
+	if (!jobslot)
+		return;
+
+	SetJobFinished(player, jobslot, value);
+};
+
+//=======================================================================================
+// STAL: the cooldown of the given job kind, 0 if the player doesn't have it
+
+float(entity player, float jobkind) GetSpecificJobFinished =
+{
+	local float jobslot;
+	jobslot = GetJobSlot(player, jobkind);
+
+	if (!jobslot)
+		return 0;
+
+	return GetJobFinished(player, jobslot);
+};

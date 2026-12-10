@@ -99,7 +99,14 @@ Entity fields used for player:
 
 .demon_blood         - Contains number of hearts, heads and meat the player has
 .g_e                 - Contains current selected soul number, and usage settings
-.dont_do_triggerwork - Overall quantity of hearts the player has collected
+.warlock_hearts      - Overall quantity of hearts the player has collected
+
+STAL: Warlock monsters and Army soldiers share the three summon slots 
+(.demon_one/two/three). Warlock soul N is slot N; Army reserve N is slot N,
+or slot 2 - N when the player also has Warlock (ArmySummonSlot). Menus only
+show their own kind (GetSummonOfKind). The selected soul (.g_e byte 1) is
+shared too, so each menu clamps it to its own range. This is a defect from
+modern Prozac, and deliberately chosen as a balance measure for Neo mode.
 
 =================================================================================*/
 
@@ -129,6 +136,8 @@ float(entity player) GetMeatUsage;
 float(entity player) GetHeadsUsage;
 
 entity(entity warlock, float numsummon) GetSummon;
+entity(entity player, float slot, float soldier) GetSummonOfKind;
+float(entity player, float reserve) ArmySummonSlot;
 void(entity warlock, float soulnum) KillSoul;
 float(entity warlock, float input) GetNeededHearts;
 
@@ -217,15 +226,20 @@ void() Menu_Demon =
     local float knifekills;
     knifekills = GetHearts(self);
 
+    local float extras;
+    extras = GetJobExtras(self, #JOB_WARLOCK);
+
     local float currentsoul;
     currentsoul = GetCurrentSoul(self);
+    if (currentsoul > extras) // the selected soul is shared with Army
+        currentsoul = 0;
 
     local entity soul;
-    soul = GetSummon(self,currentsoul);
+    soul = GetSummonOfKind(self, currentsoul, #FALSE); // monsters only: a soldier may hold the slot
 
-    local float extras;
-    extras = GetJobExtras(self);
-    
+    local entity slotsoldier;
+    slotsoldier = GetSummon(self, currentsoul);
+
     if (extras == 0)
     {
         st3 = "Áãôéïî";
@@ -240,8 +254,11 @@ void() Menu_Demon =
             st3 = "Óïõì £³";
     }
 
+    if (soul == world && slotsoldier != world)
+        st3 = strcat(st3, " (soldier)");
+
 	if (soul!=world)
-    {    
+    {
         st=GetMonsterName(soul);
 
         st3 = strcat("\n\n",st3);
@@ -328,7 +345,7 @@ void() Menu_Demon =
 
         if (numsummons == 0)
         {
-            if (self.job & #JOB_BLOODY_KNIFE)
+            if (HasJobAndBits(self, #JOB_WARLOCK, #JOB_BLOODY_KNIFE))
                 st=strcat(st3,":                  \n\n.. Summon Scrag        (âìïïä)\n.. Summon Piranha      (âìïïä)");
             else
                 st=strcat(st3,":                  \n\n.. Summon Scrag        (blood)\n.. Summon Piranha      (blood)");
@@ -485,6 +502,7 @@ void() SummonThink =
 	local entity oself;
 	oself = self;
 	self = self.owner;
+	SetCurrentSoul(self, oself.increase_team1); // summon into the slot chosen in the menu
 	custom_demon_create(oself.has_tesla,oself.has_fieldgen);
     //spawnFOG(oself.origin); MOVED
 
@@ -505,10 +523,12 @@ void(float inp) Menu_Demon_Input =
 
     knifekills = GetHearts(self);
 
-    currentsoul = GetCurrentSoul(self);
-    soul = GetSummon(self,currentsoul);
+    extras = GetJobExtras(self, #JOB_WARLOCK);
 
-    extras = GetJobExtras(self);
+    currentsoul = GetCurrentSoul(self);
+    if (currentsoul > extras) // the selected soul is shared with Army
+        currentsoul = 0;
+    soul = GetSummonOfKind(self, currentsoul, #FALSE); // monsters only: a soldier may hold the slot
 	
     if (inp == 10) // nothing
 	{	
@@ -706,6 +726,17 @@ void(float inp) Menu_Demon_Input =
         return;
     }
 
+    // multiple professions: one of our soldiers may hold this soul slot
+    local entity slotsoldier;
+    slotsoldier = GetSummon(self, currentsoul);
+    if (slotsoldier != world)
+    {
+        sprint(self,#PRINT_HIGH,"Your soldier is using that soul slot!\n");
+        ResetMenu();
+        self.impulse = 0;
+        return;
+    }
+
     neededhearts = GetNeededHearts(self,inp);
 
     if (neededhearts > knifekills)
@@ -720,7 +751,7 @@ void(float inp) Menu_Demon_Input =
 
     if (neededhearts == 0)
     {
-        if (!(self.job & #JOB_BLOODY_KNIFE))
+        if (!(HasJobAndBits(self, #JOB_WARLOCK, #JOB_BLOODY_KNIFE)))
         {
             if (inp == 1)
                 sprint(self,#PRINT_HIGH,"You have to get blood from an enemy to summon a scrag!\n");
@@ -768,8 +799,8 @@ void(float inp) Menu_Demon_Input =
     
 	if (!neededhearts)
 	{
-		if (self.job & #JOB_BLOODY_KNIFE && (inp == 1 || inp == 2))
-			self.job = self.job - #JOB_BLOODY_KNIFE; //- OfN - caused bug
+		if (HasJobAndBits(self, #JOB_WARLOCK, #JOB_BLOODY_KNIFE) && (inp == 1 || inp == 2))
+			SetBitflagOnJob(self, #JOB_WARLOCK, #JOB_BLOODY_KNIFE, #FALSE); //- OfN - caused bug
         
 		if (self.current_weapon == #WEAP_AXE && (inp == 1 || inp == 2))
 		{
@@ -796,7 +827,8 @@ void(float inp) Menu_Demon_Input =
     SummonTimer.has_tesla = points;
     SummonTimer.heat = 0;
     SummonTimer.has_fieldgen = inp;
-    self.job_finished = time + 5; //Delay if summon goes bad SB reduced to 5
+    SummonTimer.increase_team1 = currentsoul; // the soul slot chosen now (the selector may change meanwhile)
+    SetSpecificJobFinished(self, #JOB_WARLOCK, time + 5); //Delay if summon goes bad SB reduced to 5
     self.attack_finished = time + 2.1;
 };
 
@@ -1330,6 +1362,19 @@ void (float points, float type) custom_demon_create =
 	local float slotnum;
     slotnum = GetCurrentSoul(self);
 
+	// STAL backport: the slot may have been filled while summoning
+	local entity slotent;
+	slotent = GetSummon(self, slotnum);
+	if (slotent != world)
+	{
+		sprint(self,#PRINT_HIGH,"That soul slot is taken, your summoning fails!\n");
+		local float shearts, sneeded;
+		shearts = GetHearts(self);
+		sneeded = GetNeededHearts(self, type);
+		SetHearts(self, shearts + sneeded);
+		return;
+	}
+
 	//Play random summoning sound here
 	//r = random();
 	//if (r < 0.33)
@@ -1452,7 +1497,7 @@ void (float points, float type) custom_demon_create =
     teamsprint6(self,self.netname," has summoned the ", MName, " ", newmis.netname,"\n");
 
 	//self.job = self.job | #JOB_DEMON_OUT; 
-	self.job_finished = time + 3;	//Don't let em kill demon for 15 secs.
+	SetSpecificJobFinished(self, #JOB_WARLOCK, time + 3);	//Don't let em kill demon for 15 secs.
 									// SB 15 is tight; 10
 									// 10 is tight; 5
                                     // OfN 5 is tight; 3 ;)
@@ -2178,15 +2223,19 @@ float(entity warlock) GetNumSummons =
     local float res;
     res = 0;
 
+    // STAL: monsters only; Army soldiers may share the slots
     if (warlock.demon_one)
+    if (warlock.demon_one.classname != "monster_army")
         res = 1;
 
     if (warlock.demon_two)
+    if (warlock.demon_two.classname != "monster_army")
         res = res + 1;
-    
+
     if (warlock.demon_three)
+    if (warlock.demon_three.classname != "monster_army")
         res = res + 1;
-    
+
     return res;
 };
 
@@ -2203,6 +2252,43 @@ entity(entity warlock, float numsummon) GetSummon =
         return warlock.demon_three;
 
     return world;
+};
+
+//=============================================
+// STAL: Warlock monsters and Army soldiers share the summon slots.
+// Returns the summon in the slot only if it's of the asked kind
+// (soldier = TRUE for Army, FALSE for Warlock monsters). Multiple
+// profession balance.
+
+entity(entity player, float slot, float soldier) GetSummonOfKind =
+{
+    local entity e;
+    e = GetSummon(player, slot);
+    if (e == world)
+        return world;
+
+    if (soldier)
+    {
+        if (e.classname == "monster_army")
+            return e;
+        return world;
+    }
+
+    if (e.classname == "monster_army")
+        return world;
+    return e;
+};
+
+//=============================================
+// STAL: Army reserve number (0..2) -> summon slot. With Warlock too, Army
+// fills the slots from the top (reserve 1 = slot 3), so the two only compete
+// for a slot when their summons together would exceed three.
+
+float(entity player, float reserve) ArmySummonSlot =
+{
+    if (HasJob(player, #JOB_WARLOCK))
+        return 2 - reserve;
+    return reserve;
 };
 
 //=====================================================
@@ -2243,7 +2329,7 @@ void (entity attacker) WarlockKnifeKill =
 {
 	local float extras;
 
-    if (attacker.job & #JOB_WARLOCK)
+    if (HasJob(attacker, #JOB_WARLOCK))
     {
         local float numhearts;
         numhearts = GetHearts(attacker);
@@ -2254,26 +2340,26 @@ void (entity attacker) WarlockKnifeKill =
         if (extras_mode == 2)
             return;
 
-        attacker.dont_do_triggerwork = attacker.dont_do_triggerwork + 1;
-        numhearts = attacker.dont_do_triggerwork;
+        attacker.warlock_hearts = attacker.warlock_hearts + 1;
+        numhearts = attacker.warlock_hearts;
 
         if (numhearts == #WARLOCK_BONUS1)
         {
             bprint(#PRINT_HIGH,attacker.netname);
             bprint(#PRINT_HIGH," has collected #WARLOCK_BONUS1 hearts!\n");
 
-            extras = GetJobExtras(attacker);
+            extras = GetJobExtras(attacker, #JOB_WARLOCK);
 
             if (extras == 0)
             {
                 sprint(attacker, #PRINT_HIGH, "Your warlock skills have been improved!\n");
-                SetJobExtras(attacker,1);
+                SetJobExtras(attacker,1, #JOB_WARLOCK);
                 return;
             }
             else if (extras == 1)
             {
                 sprint(attacker, #PRINT_HIGH, "Your warlock skills have been maxed out!\n");
-                SetJobExtras(attacker,2);
+                SetJobExtras(attacker,2, #JOB_WARLOCK);
                 return;
             }
         }
@@ -2283,18 +2369,18 @@ void (entity attacker) WarlockKnifeKill =
             bprint(#PRINT_HIGH,attacker.netname);
             bprint(#PRINT_HIGH," has collected #WARLOCK_BONUS2 hearts!!\n");
 
-            extras = GetJobExtras(attacker);
+            extras = GetJobExtras(attacker, #JOB_WARLOCK);
 
             if (extras == 0) // this only would happen by toggling extras_mode but..
             {
                 sprint(attacker, #PRINT_HIGH, "Your warlock skills have been improved!\n");
-                SetJobExtras(attacker,1);
+                SetJobExtras(attacker,1, #JOB_WARLOCK);
                 return;
             }
             else if (extras == 1)
             {
                 sprint(attacker, #PRINT_HIGH, "Your warlock skills have been maxed out!\n");
-                SetJobExtras(attacker,2);
+                SetJobExtras(attacker,2, #JOB_WARLOCK);
                 return;
             }
         }
@@ -2470,7 +2556,7 @@ void() monster_head_touch =
         if (other.done_custom & #CUSTOM_BUILDING) // ppl customizing
             return;
 
-        if (other.job & #JOB_WARLOCK) // Warlock collects this head
+        if (HasJob(other, #JOB_WARLOCK)) // Warlock collects this head
         #ifndef WARLOCK_TEST
         if (!Teammate(other,self)) // Only enemy heads can be picked up
         #endif    
@@ -2826,6 +2912,10 @@ void(entity player, float slot) ResetSlotPointer =
         player.demon_two = world;
     else if (slot == 2)
         player.demon_three = world;
+
+    // STAL: a freed slot (a monster died) may let a waiting Army reserve in
+    if (HasJob(player, #JOB_ARMY))
+        UpdateReserves(player);
 };
 
 //============================================================================

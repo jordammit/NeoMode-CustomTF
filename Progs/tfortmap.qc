@@ -1173,7 +1173,7 @@ void(entity Goal, entity Player, entity AP, float addb) Apply_Results =
 //CH added looking for spykit also removes thief
 	if (Goal.goal_result & #TFGR_REMOVE_DISGUISE)
 	{
-		if (Player.job & #JOB_THIEF && (Player.job & #JOB_ACTIVE || Player.job & #JOB_FULL_HIDE))
+		if (HasJobAndBits(Player, #JOB_THIEF, #JOB_ACTIVE | #JOB_FULL_HIDE))
 			RevealThief(Player,#FALSE);
 
 		if (Player.playerclass == #PC_SPY || Player.cutf_items & #CUTF_SPY_KIT)
@@ -2980,7 +2980,7 @@ void(entity Item, entity AP, entity Goal) tfgoalitem_GiveToPlayer =
 //CH added looking for spykit & thief
 	if (Item.goal_result & #TFGR_REMOVE_DISGUISE)
 	{
-		if (AP.job & #JOB_THIEF && (AP.job & #JOB_ACTIVE || AP.job & #JOB_FULL_HIDE))
+		if (HasJobAndBits(AP, #JOB_THIEF, #JOB_ACTIVE | #JOB_FULL_HIDE))
 			RevealThief(AP,#FALSE);
 
 		if (AP.playerclass == #PC_SPY || AP.cutf_items & #CUTF_SPY_KIT)

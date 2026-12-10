@@ -397,6 +397,20 @@ void() GetEnvironmentGlobals =
 			no_bright = #FALSE;
 	}	 
 
+	// January 2023
+	st = infokey(world,"no_flog");
+
+    if (st == "") // we should use a default then..
+        no_flog = #FALSE;
+    else
+    {
+        if (st == "1")
+            no_flog = #TRUE;
+        else
+            no_flog = #FALSE;
+    }
+	// End January 2023
+
 	// Get runes global
 	GetRunesGlobal();
 

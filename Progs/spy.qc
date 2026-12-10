@@ -307,7 +307,7 @@ void(float type) TeamFortress_SpyFeignDeath =
 			return;
 		}
 		//WK Prevent worker/feigners
-		if (self.job & #JOB_ACTIVE) {
+		if (BitPresentOnJobs(self, #JOB_ACTIVE)) { // any profession at work
 			sprint(self, #PRINT_HIGH, "Can't rest while working, you lazy bum!\n");
 			return;
 		}

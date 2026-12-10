@@ -972,6 +972,8 @@ static void Cmd_Begin_f (void)
 		for (i=0 ; i< NUM_SPAWN_PARMS ; i++)
 			(&PR_GLOBAL(parm1))[i] = sv_client->spawn_parms[i];
 
+		SV_RestoreClientExtraSpawnParms(sv_client);
+
 		// call the spawn function
 		pr_global_struct->time = sv.time;
 		pr_global_struct->self = EDICT_TO_PROG(sv_player);
@@ -2882,6 +2884,14 @@ static void Cmd_Join_f (void)
 	pr_global_struct->self = EDICT_TO_PROG(sv_player);
 	PR_GameClientDisconnect(1);
 
+	// June 2023 - Moved from below
+	//PR_GameSetChangeParms(); NOT NEEDED IN THIS DIRECTION! (Spec => Player) Done in PR_GameClientDisconnect(1) (void() SpectatorDisconnect QuakeC)
+	for (i = 0; i < NUM_SPAWN_PARMS; i++)
+		sv_client->spawn_parms[i] = (&PR_GLOBAL(parm1))[i];
+
+	SV_StoreClientExtraSpawnParms(sv_client);
+	// End June 2023
+
 	// this is like SVC_DirectConnect.
 	// turn the spectator into a player
 	sv_client->old_frags = 0;
@@ -2900,9 +2910,18 @@ static void Cmd_Join_f (void)
 	// call the progs to get default spawn parms for the new client
 	PR_GameSetNewParms();
 
-	// copy spawn parms out of the client_t
-	for (i=0 ; i<NUM_SPAWN_PARMS ; i++)
+	// copy spawn parms out of the client_t MOVED June 2023
+	/*for (i = 0; i<NUM_SPAWN_PARMS; i++)
 		sv_client->spawn_parms[i] = (&PR_GLOBAL(parm1))[i];
+
+	SV_StoreClientExtraSpawnParms(sv_client);*/
+
+	// copy spawn parms out of the client_t - added June 2023
+	for (i = 0; i < NUM_SPAWN_PARMS; i++)
+		(&PR_GLOBAL(parm1))[i] = sv_client->spawn_parms[i];
+
+	SV_RestoreClientExtraSpawnParms(sv_client);
+	// End June 2023
 
 	// call the spawn function
 	pr_global_struct->time = sv.time;
@@ -2970,6 +2989,14 @@ static void Cmd_Observe_f (void)
 	pr_global_struct->self = EDICT_TO_PROG(sv_player);
 	PR_GameClientDisconnect(0);
 
+	// June 2023 - Moved from below
+	PR_GameSetChangeParms();
+	for (i = 0; i < NUM_SPAWN_PARMS; i++)
+		sv_client->spawn_parms[i] = (&PR_GLOBAL(parm1))[i];
+
+	SV_StoreClientExtraSpawnParms(sv_client);
+	// End June 2023
+
 	// this is like SVC_DirectConnect.
 	// turn the player into a spectator
 	sv_client->old_frags = 0;
@@ -2990,9 +3017,18 @@ static void Cmd_Observe_f (void)
 
 	SV_SpawnSpectator ();
 
-	// copy spawn parms out of the client_t
-	for (i=0 ; i<NUM_SPAWN_PARMS ; i++)
+	// copy spawn parms out of the client_t // MOVED IN JUNE 2023
+	/*for (i = 0; i<NUM_SPAWN_PARMS; i++)
 		sv_client->spawn_parms[i] = (&PR_GLOBAL(parm1))[i];
+
+	SV_StoreClientExtraSpawnParms(sv_client);*/
+
+	// copy spawn parms out of the client_t - added June 2023
+	for (i = 0; i < NUM_SPAWN_PARMS; i++)
+		(&PR_GLOBAL(parm1))[i] = sv_client->spawn_parms[i];
+
+	SV_RestoreClientExtraSpawnParms(sv_client);
+	// End June 2023
 
 	// call the spawn function
 	pr_global_struct->time = sv.time;

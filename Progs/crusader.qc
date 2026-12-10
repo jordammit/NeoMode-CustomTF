@@ -46,7 +46,8 @@ void() Menu_Crusader =
 	local string	str1;
 	local float 	amount;
 	
-	amount = time - self.job_finished;
+	amount = GetSpecificJobFinished(self, #JOB_CRUSADER);
+	amount = time - amount;
 	if (amount > 60)
 		amount = 60;
 	
@@ -161,7 +162,8 @@ void(float aur) AddAura =
 	local float amount;
 	local entity targ;
 	
-	amount = time - self.job_finished;
+	amount = GetSpecificJobFinished(self, #JOB_CRUSADER);
+	amount = time - amount;
 	if (amount > 60)
 		amount = 60;
 	
@@ -220,7 +222,7 @@ void(float aur) AddAura =
 	#ifndef CRUSADER_TEST
 
 	#ifndef ALLOW_AURAS_ON_CRUSADERS
-	if (!(targ.job & #JOB_CRUSADER))
+	if (!HasJob(targ, #JOB_CRUSADER))
 	{
 	#endif
 
@@ -271,7 +273,7 @@ void(float aur) AddAura =
 		targ.aura = aur;
 		targ.crusader_inspirator = self;
 		amount = amount - 15;
-		self.job_finished = time - amount;
+		SetSpecificJobFinished(self, #JOB_CRUSADER, time - amount);
 		
 		// Spawn regeneration timer, if needed (monsters dont use one, they use the AI_Check_Contents sub)
 		if (aur == #AURA_REGEN && targ.classname == "player")
@@ -374,7 +376,8 @@ void() CrusaderAddInvisibility =
 	local float amount;
 	local entity targ;
 	
-	amount = time - self.job_finished;
+	amount = GetSpecificJobFinished(self, #JOB_CRUSADER);
+	amount = time - amount;
 	if (amount > 60)
 		amount = 60;
 	
@@ -405,7 +408,7 @@ void() CrusaderAddInvisibility =
 	}
 	
 	#ifndef ALLOW_AURAS_ON_CRUSADERS
-	if (!(targ.job & #JOB_CRUSADER))
+	if (!HasJob(targ, #JOB_CRUSADER))
 	{
 	#endif
 		sound (targ, #CHAN_ITEM, "auras/aura3b.wav", 1, #ATTN_NORM);
@@ -447,7 +450,7 @@ void() CrusaderAddInvisibility =
 		targ.aura = #AURA_INVIS;
 		targ.aura_time = time + 10;
 		amount = amount - 45;
-		self.job_finished = time - amount;
+		SetSpecificJobFinished(self, #JOB_CRUSADER, time - amount);
 		targ.items = targ.items | #IT_INVISIBILITY;
 
 		if (!Teammate(self, targ))// && Teammate(self.team_no,targ.undercover_team)) // Spies
@@ -479,7 +482,8 @@ void() CrusaderMassHeal =
 		return;
 	}
 
-	amount = time - self.job_finished;
+	amount = GetSpecificJobFinished(self, #JOB_CRUSADER);
+	amount = time - amount;
 	if (amount > 60)
 		amount = 60;
 	
@@ -527,7 +531,7 @@ void() CrusaderMassHeal =
 		te = te.chain;
 	}
 	amount = amount - 20;
-	self.job_finished = time - amount;
+	SetSpecificJobFinished(self, #JOB_CRUSADER, time - amount);
 	sound(self, #CHAN_ITEM, "items/r_item2.wav", 1, #ATTN_NORM);
 };
 
@@ -545,7 +549,8 @@ void() CrusaderMassCure =
 		return;
 	}
 	
-	amount = time - self.job_finished;
+	amount = GetSpecificJobFinished(self, #JOB_CRUSADER);
+	amount = time - amount;
 	if (amount > 60)
 		amount = 60;
 	
@@ -586,7 +591,7 @@ void() CrusaderMassCure =
 		te = te.chain;
 	}
 	amount = amount - 20;
-	self.job_finished = time - amount;
+	SetSpecificJobFinished(self, #JOB_CRUSADER, time - amount);
 	sound(self, #CHAN_ITEM, "items/health1.wav", 1, #ATTN_NORM);
 	
 };*/
@@ -596,7 +601,8 @@ void() CrusaderDispel =
 	local entity te;
 	local float amount;
 	
-	amount = time - self.job_finished;
+	amount = GetSpecificJobFinished(self, #JOB_CRUSADER);
+	amount = time - amount;
 	if (amount > 60)
 		amount = 60;
 	
@@ -626,12 +632,12 @@ void() CrusaderDispel =
 			if (IsMonsterNonArmy(te))
 				TF_T_Damage(te, self, self, 300 + 300*random(), 0, #TF_TD_OTHER); // Original 500
 			else if (te.classname == "player" && te.health > 0)
-				if (te.job & #JOB_WARLOCK)
+				if (HasJob(te, #JOB_WARLOCK))
 				{
 					local entity oself;
 					
 					te.attack_finished = time + 5;
-					te.job_finished = time + 25;
+					SetWarlockJobFinished(te, time + 25);
 					sprint(te, #PRINT_HIGH, self.netname, " dispels you!\n");
 					oself = self;
 					self = te;
@@ -649,7 +655,7 @@ void() CrusaderDispel =
 	}
 	
 	amount = amount - 30;
-	self.job_finished = time - amount;
+	SetSpecificJobFinished(self, #JOB_CRUSADER, time - amount);
 	sound(self, #CHAN_ITEM, "misc/power.wav", 1, #ATTN_NORM);
 };
 

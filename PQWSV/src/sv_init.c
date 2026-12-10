@@ -166,6 +166,8 @@ static void SV_SaveSpawnparms (void)
 		PR_GameSetChangeParms();
 		for (j=0 ; j<NUM_SPAWN_PARMS ; j++)
 			sv_client->spawn_parms[j] = (&PR_GLOBAL(parm1))[j];
+			
+		SV_StoreClientExtraSpawnParms(sv_client);
 	}
 }
 

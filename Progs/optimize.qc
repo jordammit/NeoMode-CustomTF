@@ -229,7 +229,7 @@ float(entity targ, entity checker, float chkvis, float chkrng, float istesla, fl
 			return #FALSE;
 		if (targ.items & #IT_INVISIBILITY && (checker.classname != "building_sensor")) //|| checker.classname != "monster_army"))
 			return #FALSE;
-		if (targ.job & #JOB_THIEF && (targ.job & #JOB_ACTIVE || targ.job & #JOB_FULL_HIDE))
+		if (HasJobAndBits(targ, #JOB_THIEF, #JOB_ACTIVE | #JOB_FULL_HIDE))
 		{
 			if (istesla)
 			{
@@ -262,7 +262,7 @@ float(entity targ, entity checker, float chkvis, float chkrng, float istesla, fl
 //gives entity passed into number of frags passed
 //entity gets frag, entity gave frag, give this many frags, (0-1) log frags, 1=real_frag 2=frag, (0-1) checks real_frag, (0-1) check frag vamp (takes from targ)
 
-void(entity atk, entity targ, float numfrags, float fraggetlog, float howgive, float chkreal, float chkvamp) Give_Frags_Out =
+void(entity atk, entity targ, float numfrags, float fraggetlog, float howgive, float chkreal, entity inflictor, entity real_target) Give_Frags_Out =//float chkvamp) Give_Frags_Out =
 {
 /*
 local string st;
@@ -312,12 +312,15 @@ bprint(#PRINT_HIGH, "\n");
 			bprint(#PRINT_HIGH, "Error in Give_Frags_Out!\n");
 			
 		#ifdef QUAKE_WORLD
-			if (fraggetlog)
+			/*if (fraggetlog)
 			{
 				logfrag (targ, atk);
-			}
+			}*/
+			if (howgive != 2 && !fraggetlog) // January 2023
+			LogFragEx(inflictor, real_target, numfrags);
 		#endif
-		if (chkvamp)
+
+		/*if (chkvamp)
 		{
 			if (teamplay & #TEAMPLAY_VAMPIRE)
 			{
@@ -325,7 +328,7 @@ bprint(#PRINT_HIGH, "\n");
 				if (!(toggleflags & #TFLAG_TEAMFRAGS))
 					targ.frags = targ.real_frags;
 			}
-		}	
+		}*/	
 	
 		if (chkreal)
 		{

@@ -316,7 +316,7 @@ void() PsionicGrenadeExplode =
 				}
 				else // not psionized yet
 				{
-					if (!(te.job & #JOB_PSION)) { //Can't psionize a psion
+					if (!(HasJob(te, #JOB_PSION))) { //Can't psionize a psion
 
 						// create psionic timer
 						newmis = spawn();

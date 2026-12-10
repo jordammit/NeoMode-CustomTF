@@ -187,7 +187,7 @@ void() fish_death =
 		sprint(self.real_owner,#PRINT_HIGH,"Your piranha ");
 		sprint(self.real_owner,#PRINT_HIGH,self.netname);
 		sprint(self.real_owner,#PRINT_HIGH," is dead.\n");
-		self.real_owner.job_finished = time + 5; // delay between summons
+		SetWarlockJobFinished(self.real_owner, time + 5); // delay between summons
 		ResetSlotPointer(self.real_owner, self.increase_team1);
 	}	
 

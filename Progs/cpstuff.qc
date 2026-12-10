@@ -183,6 +183,18 @@ void (float startup) UpdateInfos =
 			skillset_neo = 0;
 		else
 			skillset_neo = 1;
+
+		// STAL - maxjobs: how many professions a custom player may own (1..3, default 3)
+		st = infokey(world, "maxjobs");
+		if (st == "")
+			maxjobs = 3;
+		else
+		{
+			maxjobs = stof(st);
+			maxjobs = floor(maxjobs);
+			if (maxjobs < 1) maxjobs = 1;
+			else if (maxjobs > 3) maxjobs = 3;
+		}
 	}
 
 	// Attackers Go Red mode -PZ
@@ -701,8 +713,7 @@ float(entity player) HasMonster =
 	local float res;
 	res = 0;
 
-	if ((player.job & #JOB_WARLOCK)
-	  ||(player.job & #JOB_ARMY))
+	if (HasJob(player, #JOB_WARLOCK | #JOB_ARMY))
 	{
 		if (player.demon_one)
 			res = 1;	 
@@ -1202,7 +1213,7 @@ void() PrintResults =
 
 void(entity attacker) MonsterKill =
 {
-	if (attacker.job & #JOB_WARLOCK)
+	if (HasJob(attacker, #JOB_WARLOCK))
 		if (deathmsg == #DMSG_AXE || deathmsg == #DMSG_BACKSTAB)
 			WarlockKnifeKill(attacker);
 };
@@ -1762,7 +1773,7 @@ float(entity attacker, entity targ) GetDamageOutFactor =
 	
 	//WK 8/4/7 Changed the code so that only the best damage multiplier works now.
 	if (attacker.super_damage_finished > time) {
-		if (attacker.job & #JOB_BERSERKER && attacker.job & #JOB_ACTIVE)
+		if (HasJobAndActive(attacker, #JOB_BERSERKER))
 		{
 			if (skillset_neo)
 				factor = #BERSERKER_DMGFACTOR_NEO;
@@ -1771,7 +1782,7 @@ float(entity attacker, entity targ) GetDamageOutFactor =
 		}
 		if (attacker.tfstate & #TFSTATE_INSPIRED)
 			if (factor < #CHAPLAN_DMGFACTOR) factor = #CHAPLAN_DMGFACTOR;
-		if (attacker.job & #JOB_TKD && attacker.martyr_enemy != targ)
+		if (HasJob(attacker, #JOB_TKD) && attacker.tkd_opponent != targ)
 			if (factor < 1.5) //WK 5-15-08 We do only a little more when quadded in TKD to people not our enemy
 			{
 				factor = 1.6; // newer TKD (WK original was 1.15)
@@ -1915,6 +1926,8 @@ void(entity player, string st, float action, float predefined) PlayerFinal =
 
 	player.effects = 0;
 	player.job = 0;
+	player.job2 = 0;
+	player.job3 = 0;
 	player.current_menu = 0;
 	player.items = 0;
 	player.weapon = 0;

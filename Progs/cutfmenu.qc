@@ -285,8 +285,8 @@ void(float cost, float type) BuyCuTF2;
   #define STR_PSION_EXTRA2	   "«Telekinesis II"
 #define STR_CANNIBAL_JOB	   "Cannibal ¨Gorge©" // skillset neo: Cannibal profession
 #define COST_CANNIBAL_JOB		1400
-#define STR_MEGASLAM		   "Divebomber¨Slam©" // skillset neo: Divebomber
-#define COST_MEGASLAM			1200
+#define STR_DIVEBOMBER		   "Divebomber¨Slam©" // skillset neo: Divebomber
+#define COST_DIVEBOMBER			1200
 #define STR_DEFLECTOR		   "Deflector¨Repel©" // skillset neo
 #define COST_DEFLECTOR			1400
 #define STR_FAVOR			   "Favor           " // skillset neo proficiency
@@ -951,7 +951,7 @@ void(float inp) Menu_Tools_Input =
 			if (self.cutf_items & #CUTF_KNIFE) //Already have it
 			{
 				//Clean up knife-less warlocks (sync this with Custom.qc)
-				if (self.job & #JOB_WARLOCK) { // OfN Fix getting extra money with demon lore
+				if (HasJob(self, #JOB_WARLOCK)) { // OfN Fix getting extra money with demon lore
 					sprint(self, #PRINT_HIGH, "You will need this knife being a warlock!\n");
 					CuTFMenuSound(#MENUSOUND_WRONG);
 					self.impulse=0;
@@ -2374,6 +2374,13 @@ void(float inp) Menu_Gren2_Input =
 // =====================================
 void() Menu_Profession =
 {
+	local string jobfoot; // STAL backport: name the skill keys in use
+	if (maxjobs == 3)
+		jobfoot = " dollars left\n\nUse ÓËÉÌÌ, ÓËÉÌÌ², ÓËÉÌÌ³ for jobs 1, 2, 3\n";
+	else if (maxjobs == 2)
+		jobfoot = " dollars left\n\nUse ÓËÉÌÌ, ÓËÉÌÌ² for jobs 1, 2\n";
+	else
+		jobfoot = " dollars left\n\nUse ÓËÉÌÌ to trigger ability\n";
 	local string temp;
 	temp = ftos(self.money);
 	if (self.tfstate & #TFSTATE_NOTENOUGHMONEY)
@@ -2388,7 +2395,7 @@ void() Menu_Profession =
 
 	l2 = ConstructMenuJobStr(3,#STR_WARLOCK,#JOB_WARLOCK,#COST_WARLOCK,#COST_WARLOCK_EXTRA1,#COST_WARLOCK_EXTRA2,#STR_WARLOCK_EXTRA1,#STR_WARLOCK_EXTRA2);
 	if (skillset_neo)
-		str = ConstructMenuJobStr(4,#STR_MEGASLAM,#JOB_MEGASLAM,#COST_MEGASLAM,0,0,"",""); // neo slot 4 (Chaplan is classic-only)
+		str = ConstructMenuJobStr(4,#STR_DIVEBOMBER,#JOB_DIVEBOMBER,#COST_DIVEBOMBER,0,0,"",""); // neo slot 4 (Chaplan is classic-only)
 	else
 		str = ConstructMenuJobStr(4,#STR_CHAPLAN,#JOB_CHAPLAN,#COST_CHAPLAN,0,0,"","");
 	l2 = strcat(l2,str);
@@ -2400,7 +2407,7 @@ void() Menu_Profession =
 	l4 = ConstructMenuJobStr(7,#STR_JUDOKA,#JOB_JUDOKA,#COST_JUDOKA,0,0,"","");
 	l4 = strcat(l4,".. Ðòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 	
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Skilled Profession œ‹\n\n", l1,l2,l3,l4, temp," dollars left\n\nUse ÓËÉÌÌ to trigger ability\n");
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Skilled Profession œ‹\n\n", l1,l2,l3,l4, temp,jobfoot);
 
 };
 void(float inp) Menu_Profession_Input =
@@ -2408,8 +2415,8 @@ void(float inp) Menu_Profession_Input =
 	if (inp == 1) {
 		if (extras_mode == 0)
 		{
-			if (self.job & #JOB_THIEF)
-				BuyExtra(#COST_THIEF_EXTRA1,#COST_THIEF_EXTRA2);
+			if (HasJob(self, #JOB_THIEF))
+				BuyExtra(#COST_THIEF_EXTRA1,#COST_THIEF_EXTRA2,#JOB_THIEF);
 			else {
 				BuyJob(#COST_THIEF,#JOB_THIEF);
 				HelpString("You become 'eyes-invisible' when walking, and fully invisible when standing still. With Shadowstep, you can walk briefly while fully invis. With Shadowsprint you move faster while hiding.");
@@ -2428,8 +2435,8 @@ void(float inp) Menu_Profession_Input =
 	if (inp == 3) { //Sync this with price in knife
 		if (extras_mode == 0)
 		{
-			if (self.job & #JOB_WARLOCK)
-				BuyExtra(#COST_WARLOCK_EXTRA1,#COST_WARLOCK_EXTRA2);
+			if (HasJob(self, #JOB_WARLOCK))
+				BuyExtra(#COST_WARLOCK_EXTRA1,#COST_WARLOCK_EXTRA2,#JOB_WARLOCK);
 			else {
 				BuyJob(#COST_WARLOCK,#JOB_WARLOCK); 		   
 				HelpString("Warlocks must kill people with their knife to collect hearts. Then they can use the hearts to summon creatures. Collecting gibs gives a summon more health; heads increase its damage.");
@@ -2446,8 +2453,8 @@ void(float inp) Menu_Profession_Input =
 		Menu_Profession();
 	}
 	if (inp == 4 && skillset_neo) {
-		BuyJob(#COST_MEGASLAM,#JOB_MEGASLAM);
-		HelpString("Hit skill to jump: you shoot up, hang at the top, and slam down for up to #MEGASLAM_DAMAGE damage around you; longer drops hit harder, short ones softer. An airfist blast throws back anyone just outside it. Cooldown: #MEGASLAM_COOLDOWN_SHORT seconds after a short slam, #MEGASLAM_COOLDOWN_MID midgrade, #MEGASLAM_COOLDOWN_BIG big.");
+		BuyJob(#COST_DIVEBOMBER,#JOB_DIVEBOMBER);
+		HelpString("Hit skill to jump: you shoot up, hang at the top, and slam down for up to #DIVEBOMBER_DAMAGE damage around you; longer drops hit harder, short ones softer. An airfist blast throws back anyone just outside it. Cooldown: #DIVEBOMBER_COOLDOWN_SHORT seconds after a short slam, #DIVEBOMBER_COOLDOWN_MID midgrade, #DIVEBOMBER_COOLDOWN_BIG big.");
 		Menu_Profession();
 	}
 	if (inp == 5) {
@@ -2461,8 +2468,8 @@ void(float inp) Menu_Profession_Input =
 	if (inp == 6) {
 		if (extras_mode == 0)
 		{
-			if (self.job & #JOB_GUERILLA)
-				BuyExtra(#COST_GUERILLA_EXTRA1,#COST_GUERILLA_EXTRA2);
+			if (HasJob(self, #JOB_GUERILLA))
+				BuyExtra(#COST_GUERILLA_EXTRA1,#COST_GUERILLA_EXTRA2,#JOB_GUERILLA);
 			else {
 				BuyJob(#COST_GUERILLA,#JOB_GUERILLA);
 				HelpString("Guerillas can lay explosive mines on the ground. Buying higher levels of the profession opens up more powerful mines. Hand grenades can be converted into mines.");
@@ -2500,6 +2507,13 @@ void(float inp) Menu_Profession_Input =
 // ==================================
 void() Menu_Profession2 =
 {
+	local string jobfoot; // STAL backport: name the skill keys in use
+	if (maxjobs == 3)
+		jobfoot = " dollars left\n\nUse ÓËÉÌÌ, ÓËÉÌÌ², ÓËÉÌÌ³ for jobs 1, 2, 3\n";
+	else if (maxjobs == 2)
+		jobfoot = " dollars left\n\nUse ÓËÉÌÌ, ÓËÉÌÌ² for jobs 1, 2\n";
+	else
+		jobfoot = " dollars left\n\nUse ÓËÉÌÌ to trigger ability\n";
 	local string temp;
 	temp = ftos(self.money);
 	if (self.tfstate & #TFSTATE_NOTENOUGHMONEY)
@@ -2532,7 +2546,7 @@ void() Menu_Profession2 =
 
 	l4 = "\n.. Ðòåö    \n.. Îåøô    \n.. Äïîå!   \n";
 
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ More Professions   œ‹\n\n", l1,l2,l3,l4, temp," dollars left\n\nUse ÓËÉÌÌ to trigger ability\n");
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ More Professions   œ‹\n\n", l1,l2,l3,l4, temp,jobfoot);
 };
 
 void(float inp) Menu_Profession2_Input =
@@ -2540,8 +2554,8 @@ void(float inp) Menu_Profession2_Input =
 	if (inp == 1) {
 		if (extras_mode == 0)
 		{
-			if (self.job & #JOB_ARMY)
-				BuyExtra(#COST_ARMY_EXTRA1,#COST_ARMY_EXTRA2);
+			if (HasJob(self, #JOB_ARMY))
+				BuyExtra(#COST_ARMY_EXTRA1,#COST_ARMY_EXTRA2,#JOB_ARMY);
 			else {
 				BuyJob(#COST_ARMY,#JOB_ARMY);
 				HelpString("With this skill, you can summon a bot to help out your team every few minutes. With higher ranks, you can have multiple bots out at once. Bots become more powerful over time.");
@@ -2587,8 +2601,8 @@ void(float inp) Menu_Profession2_Input =
 	if (inp == 6) {
 		if (extras_mode == 0)
 		{
-			if (self.job & #JOB_PSION)
-				BuyExtra(#COST_PSION_EXTRA1,#COST_PSION_EXTRA2);
+			if (HasJob(self, #JOB_PSION))
+				BuyExtra(#COST_PSION_EXTRA1,#COST_PSION_EXTRA2,#JOB_PSION);
 			else {
 				BuyJob(#COST_PSION,#JOB_PSION);
 				HelpString("The Psion has the ability to mind blast enemies and move things through the air. They automatically uncover enemy spies and thieves nearby. Spy/Psions are immune to this effect, and are also immune to hacked motion sensors.");
@@ -3146,23 +3160,38 @@ string(float itemnum, string itemdesc,float jobid,float cost, float extra1cost, 
 {
 	local string result;
 	local float numbought;
+	local float jslot, jv, notbought;
 
 	result = ftos(itemnum);
 	result = colstr(result,#COLSTR_NUMBER);
 	
-	if (!self.job & jobid)
+	// STAL backport: with maxjobs > 1 mark only the professions owned,
+	// with their own extras. maxjobs 1 keeps the original test.
+	if (maxjobs > 1)
+	{
+		jslot = GetJobSlot(self, jobid);
+		jv = GetJobValue(self, jslot);
+		notbought = !jslot;
+	}
+	else
+	{
+		jv = self.job;
+		notbought = !self.job & jobid; // original test, unchanged
+	}
+
+	if (notbought)
 	{
 		result = strcat("  ",result);
 		numbought = 0;
 	}
 	else
 	{
-		if (self.job & #JOB_EXTRA2)
+		if (jv & #JOB_EXTRA2)
 		{
 			result = strcat("3 ",result);	 
 			numbought = 3;
 		}
-		else if (self.job & #JOB_EXTRA1)
+		else if (jv & #JOB_EXTRA1)
 		{
 			result = strcat("2 ",result);	 
 			numbought = 2;
@@ -3204,8 +3233,16 @@ string(float itemnum, string itemdesc,float jobid,float cost, float extra1cost, 
 		result = strcat(result,".. ");
 
 		if (!numbought)
-		if (cost > self.money + SpentOnJob())
-			itemdesc = colstr(itemdesc,#COLSTR_RED);		
+		{
+			if (maxjobs > 1)
+			{
+				jslot = JobFreeSlot(self); // red if no free slot or not enough money
+				if (!jslot || cost > self.money)
+					itemdesc = colstr(itemdesc,#COLSTR_RED);
+			}
+			else if (cost > self.money + SpentOnJob())
+				itemdesc = colstr(itemdesc,#COLSTR_RED);		
+		}
 	}
 
 	result = strcat(result,itemdesc);
@@ -3294,8 +3331,8 @@ float() SpentOnJob =
 		return #COST_CRUSADER;
 	if (self.job & #JOB_CANNIBAL)
 		return #COST_CANNIBAL_JOB;
-	if (self.job & #JOB_MEGASLAM)
-		return #COST_MEGASLAM;
+	if (self.job & #JOB_DIVEBOMBER)
+		return #COST_DIVEBOMBER;
 	if (self.job & #JOB_DEFLECTOR)
 		return #COST_DEFLECTOR;
 	if (self.job & #JOB_TKD)

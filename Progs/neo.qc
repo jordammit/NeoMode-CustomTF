@@ -432,7 +432,7 @@ void(entity attacker) Neo_assignNeo =
 	}
 
 	// unthief [attacker] if he's thieving
-	if (attacker.job & #JOB_THIEF && (attacker.job & #JOB_ACTIVE || attacker.job & #JOB_FULL_HIDE))
+	if (HasJobAndBits(attacker, #JOB_THIEF, #JOB_ACTIVE | #JOB_FULL_HIDE))
 		RevealThief(attacker, #FALSE);
 
 	neoLives = attacker;
@@ -523,13 +523,14 @@ void(entity player, float teamNumber) Neo_possessionsChangeTeam =
 	}
 
 	// summons
-	if (player.job & #JOB_WARLOCK)
+	if (HasJob(player, #JOB_WARLOCK))
 	{
 		local float i; i = 0;
 		while (i < 3)
 		{
 			ent = GetSummon(player, i);
 			if (ent)
+			if (ent.classname != "monster_army") // soldiers (Army shares the slots) are done below
 			{
 				ent.team_no = teamNumber;
 				if (teamNumber == 1)
@@ -541,8 +542,8 @@ void(entity player, float teamNumber) Neo_possessionsChangeTeam =
 		}
 	}
 
-	// army grunts
-	else if (player.job & #JOB_ARMY)
+	// army grunts (not "else": multiple professions)
+	if (HasJob(player, #JOB_ARMY))
 	{
 		ent = find(world, classname, "monster_army");
 		while (ent)
@@ -560,7 +561,7 @@ void(entity player, float teamNumber) Neo_possessionsChangeTeam =
 	}
 
 	// mines
-	else if (player.job & #JOB_GUERILLA)
+	if (HasJob(player, #JOB_GUERILLA))
 	{
 		ent = find(world, netname, "land_mine");
 		while (ent)

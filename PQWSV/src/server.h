@@ -131,6 +131,7 @@ typedef struct
 } server_t;
 
 #define	NUM_SPAWN_PARMS 16
+#define NUM_EXTRA_SPAWN_PARMS 16 // OfN - May 2022
 
 // { sv_antilag related
 typedef struct
@@ -248,6 +249,7 @@ typedef struct client_s
 
 	// spawn parms are carried from level to level
 	float			spawn_parms[NUM_SPAWN_PARMS];
+	float extra_spawn_parms[NUM_EXTRA_SPAWN_PARMS];
 
 	// client known data for deltas
 	int				old_frags;
@@ -373,6 +375,12 @@ extern int clversion_offset;
 extern int runes_owned_offset;
 extern int team_no_offset;
 extern float minprozac;
+
+// May 2022
+extern float *extra_parms_globals[NUM_EXTRA_SPAWN_PARMS];
+int SV_FindExtraSpawnParmsGlobals(void);
+void SV_StoreClientExtraSpawnParms(client_t* client);
+void SV_RestoreClientExtraSpawnParms(client_t* client);
 // Structure holding startup time and date in its fields - September 2020
 typedef struct 
 {

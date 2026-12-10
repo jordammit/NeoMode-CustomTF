@@ -201,6 +201,11 @@ qbool sv_error = false;
 
 client_t *WatcherId = NULL; // QW262
 
+// October 2024
+qbool GB_Connected = false; // True if bot is connected
+netadr_t GB_IP; // IP for connected GibBot
+// End October 2024
+
 //============================================================================
 
 qbool GameStarted(void)
@@ -1415,6 +1420,8 @@ static void SVC_DirectConnect (void)
 
 	for (i=0 ; i<NUM_SPAWN_PARMS ; i++)
 		newcl->spawn_parms[i] = (&PR_GLOBAL(parm1))[i];
+
+	SV_StoreClientExtraSpawnParms(newcl);
 
 	// mvd/qtv related stuff
 	// Well, here is a chance what player connect after demo recording started,
@@ -4336,5 +4343,77 @@ void SV_DisplayPinmsgs(client_t* theclient)
 	{
 		SV_ClientPrintf(theclient, PRINT_HIGH, "\n\n\n");
 		SV_SavePins(true); // silent call
+	}
+}
+
+//==========================================================================================================
+// With Spoike's help, extended spawn parms support
+
+void* PR_FindGlobal(const char* requiredglobalname, etype_t requiredglobaltype)
+{
+	int i;
+	for (i = 0; i < progs->numglobaldefs; i++)
+		if (!strcmp(pr_strings + pr_globaldefs[i].s_name, requiredglobalname) && (pr_globaldefs[i].type & ~DEF_SAVEGLOBAL) == requiredglobaltype)
+			return &pr_globals[pr_globaldefs[i].ofs];
+	return NULL;
+}
+
+int SV_FindExtraSpawnParmsGlobals(void)
+{
+	int result = 0;
+
+	for (int i = 0; i < sizeof(extra_parms_globals) / sizeof(extra_parms_globals[0]); i++)
+	{
+		extra_parms_globals[i] = PR_FindGlobal(va("parm%d", 17 + i), ev_float);
+
+		if (extra_parms_globals[i] != NULL)
+			result++;
+	}
+
+	return result;
+}
+
+void SV_StoreClientExtraSpawnParms(client_t* client)
+{
+	for (int i = 0; i < sizeof(extra_parms_globals) / sizeof(extra_parms_globals[0]); i++)
+		client->extra_spawn_parms[i] = extra_parms_globals[i] ? *extra_parms_globals[i] : 0;
+}
+
+void SV_RestoreClientExtraSpawnParms(client_t* client)
+{
+	for (int i = 0; i < sizeof(extra_parms_globals) / sizeof(extra_parms_globals[0]); i++)
+		if (extra_parms_globals[i])
+			*extra_parms_globals[i] = client->extra_spawn_parms[i];
+}
+
+//======================================================================================================================
+// Converts strings to high quake chars and so (May 2023)
+
+void QuakeConvertStr(char* str, int mode)
+{
+	int i, len;
+
+	len = strlen(str);
+
+	if (len <= 0)
+		return;
+
+	if (mode == STRCONV_RED)
+	{
+		for (i = 0; i < len; i++)
+			if (str[i] > ' ') 
+				str[i] |= 128;
+	}
+	else if (mode == STRCONV_NUM)
+	{
+		for (i = 0; i < len; i++)
+			if (str[i] >= '0' && str[i] <= '9')
+				str[i] -= 30;
+	}
+	else if (mode == STRCONV_NUMV)
+	{
+		for (i = 0; i < len; i++)
+			if (str[i] >= '0' && str[i] <= '9')
+				str[i] += 98;
 	}
 }

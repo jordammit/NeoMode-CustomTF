@@ -535,7 +535,7 @@ float() Tesla_Fire =
 				return #FALSE;
 			if (self.enemy.is_undercover)
 				return #FALSE;
-			if (self.enemy.job & #JOB_THIEF && (self.enemy.job & #JOB_ACTIVE || self.enemy.job & #JOB_FULL_HIDE))
+			if (HasJobAndBits(self.enemy, #JOB_THIEF, #JOB_ACTIVE | #JOB_FULL_HIDE))
 				return #FALSE;
 		}
 	}
@@ -1025,7 +1025,7 @@ entity(entity OldTesla) TeslaClone =
 {
 	newmis = spawn();
 
-	//here the updates of any entity pointers (demon_two and building for players, plus goalentity and enemy for grunts)
+	//here the updates of any entity pointers (hack_target and building for players, plus goalentity and enemy for grunts)
 	OldTesla.solid=#SOLID_NOT;
 
 	local entity te;
@@ -1037,13 +1037,13 @@ entity(entity OldTesla) TeslaClone =
 	{
 		if (te.is_haxxxoring) // if we r currently hacking...
 		{
-			if (te.demon_two.martyr_enemy==OldTesla) // ...this tesla
-				te.demon_two.martyr_enemy=newmis; //UPDATE IT
+			if (te.hack_target.martyr_enemy==OldTesla) // ...this tesla
+				te.hack_target.martyr_enemy=newmis; //UPDATE IT
 
 		}
-		else if (te.demon_two == OldTesla) // if we r targetting this tesla for a hack
+		else if (te.hack_target == OldTesla) // if we r targetting this tesla for a hack
 		{
-			te.demon_two = newmis; // UPDATE POINTER
+			te.hack_target = newmis; // UPDATE POINTER
 		}
 
 

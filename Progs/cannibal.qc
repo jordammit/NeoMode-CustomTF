@@ -77,7 +77,7 @@ void() JobCannibal =
 	local entity corpse, te;
 	local string st, st2;
 
-	if (self.job & #JOB_ACTIVE)
+	if (HasJobAndBits(self, #JOB_CANNIBAL, #JOB_ACTIVE))
 		return;
 
 	corpse = CannibalFindCorpse();
@@ -85,14 +85,14 @@ void() JobCannibal =
 	if (!corpse)
 	{
 		sprint(self, #PRINT_HIGH, "There are no corpses around!\n");
-		self.job_finished = time + 1.5;
+		SetSpecificJobFinished(self, #JOB_CANNIBAL, time + 1.5);
 		return;
 	}
 
 	if (vlen(self.origin - corpse.origin) > #CANNIBAL_DIST)
 	{
 		sprint(self, #PRINT_HIGH, "Need to be closer to a corpse!\n");
-		self.job_finished = time + 1;
+		SetSpecificJobFinished(self, #JOB_CANNIBAL, time + 1);
 		return;
 	}
 
@@ -108,7 +108,7 @@ void() JobCannibal =
 	}
 
 	self.tfstate = self.tfstate | #TFSTATE_CANT_MOVE;
-	self.job = self.job | #JOB_ACTIVE;
+	SetBitflagOnJob(self, #JOB_CANNIBAL, #JOB_ACTIVE, #TRUE);
 	TeamFortress_SetSpeed(self);
 
 	st2 = "enemy ";
@@ -167,7 +167,7 @@ void() CannibalThink =
 		CannibalEnd();
 		return;
 	}
-	if (!(p.job & #JOB_CANNIBAL) || !(p.job & #JOB_ACTIVE))
+	if (!HasJobAndActive(p, #JOB_CANNIBAL))
 	{
 		CannibalEnd();
 		return;
@@ -277,10 +277,9 @@ void() CannibalEnd =
 	p = self.owner;
 
 	if (p)
-	if (p.job & #JOB_CANNIBAL)
-	if (p.job & #JOB_ACTIVE)
+	if (HasJobAndActive(p, #JOB_CANNIBAL))
 	{
-		p.job = p.job - #JOB_ACTIVE;
+		SetBitflagOnJob(p, #JOB_CANNIBAL, #JOB_ACTIVE, #FALSE);
 		p.tfstate = p.tfstate - (p.tfstate & #TFSTATE_CANT_MOVE);
 		if (p.health > 0)
 			TeamFortress_SetSpeed(p);

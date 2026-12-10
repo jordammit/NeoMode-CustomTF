@@ -75,7 +75,7 @@ void () TeamFortress_CheckForSpeed =
 	if (off) return;
 
 max = self.owner.maxspeed;
-if ((self.owner.job & #JOB_RUNNER) && (self.owner.job & #JOB_ACTIVE))
+if (HasJobAndActive(self.owner, #JOB_RUNNER))
 	max = max + 200;	
 //make sure ok to check
 if (self.owner.immune_to_chec > time)

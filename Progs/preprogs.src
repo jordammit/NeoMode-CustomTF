@@ -96,7 +96,7 @@ medic.qc
 crusader.qc
 cpstuff.qc
 cannibal.qc
-megaslam.qc
+divebomber.qc
 deflector.qc
 mtfents.qc
 rotate.qc
@@ -112,5 +112,6 @@ agr.qc
 neo.qc
 vwep.qc
 indicator.qc
+fraglog.qc
 
 #endlist

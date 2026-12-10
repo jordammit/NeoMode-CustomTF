@@ -110,6 +110,15 @@ void SV_Logfile (int sv_log, qbool newlog)
 
 	for (i = 0; i < 1000; i++)
 	{
+		// OfN - January 2023
+		if (sv_log == FRAG_LOG)
+		{
+			snprintf(name, sizeof(name), "%s/fraglogs", fs_gamedir);
+			Sys_mkdir(name);
+			snprintf(name, sizeof(name), "%s/fraglogs/%s%04d.log", fs_gamedir, logs[sv_log].file_name, i);
+		}
+		else
+		// End January 2023 - Original code follows
 		snprintf (name, sizeof(name), "%s/%s%d_%04d.log", sv_logdir.string, logs[sv_log].file_name, sv_port, i);
 
 		if (!COM_FileExists(name))
@@ -487,6 +496,17 @@ void SV_Map (qbool now)
 			Con_Printf("Found World Integration entity\n");
 		else
 			Con_Printf("World Integration entity not found\n");
+
+		// May 2022
+		{
+			int i = 0;
+			i = SV_FindExtraSpawnParmsGlobals();
+
+			if (i > 0)
+				Con_Printf("Found %d extra spawn parms\n", i);
+			else
+				Con_Printf("Extra parms not found\n");
+		}
 		// OfN - End
 
 #ifdef SERVERONLY

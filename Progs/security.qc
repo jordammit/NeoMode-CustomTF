@@ -211,7 +211,7 @@ void() Security_Camera_PrintTarget =
 			if (self.enemy.playerclass != #PC_CUSTOM)
 				st = TeamFortress_GetClassName(self.enemy.playerclass);
 			else 
-				st = TeamFortress_GetJobName(self.enemy.job);
+				st = TeamFortress_GetJobNames(self.enemy);
 	sprint(self.real_owner, #PRINT_HIGH, st);
 	sprint(self.real_owner, #PRINT_HIGH, " (");
 	sprint(self.real_owner, #PRINT_HIGH, self.enemy.netname);

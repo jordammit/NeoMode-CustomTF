@@ -83,10 +83,10 @@ void() JobDeflector =
 	local entity seg, timer;
 	local float i, yaw;
 
-	if (self.job & #JOB_ACTIVE)
+	if (HasJobAndBits(self, #JOB_DEFLECTOR, #JOB_ACTIVE))
 		return;
 
-	self.job = self.job | #JOB_ACTIVE;
+	SetBitflagOnJob(self, #JOB_DEFLECTOR, #JOB_ACTIVE, #TRUE);
 	self.tfstate = self.tfstate | #TFSTATE_CANT_MOVE;
 	TeamFortress_SetSpeed(self);
 
@@ -117,7 +117,7 @@ void() JobDeflector =
 	timer.think = DeflectorThink;
 	timer.nextthink = time + 0.1;
 
-	self.job_finished = time + #DEFLECT_TIME + 0.5;
+	SetSpecificJobFinished(self, #JOB_DEFLECTOR, time + #DEFLECT_TIME + 0.5);
 	sprint(self, #PRINT_HIGH, "Deflector up!\n");
 	sound(self, #CHAN_AUTO, "weapons/tink1.wav", 1, #ATTN_NORM);
 };
@@ -129,7 +129,7 @@ void() DeflectorThink =
 
 	p = self.owner;
 
-	if (!p.is_connected || p.health <= 0 || !(p.job & #JOB_ACTIVE) || time >= self.ltime)
+	if (!p.is_connected || p.health <= 0 || !(HasJobAndBits(p, #JOB_DEFLECTOR, #JOB_ACTIVE)) || time >= self.ltime)
 	{
 		DeflectorEnd();
 		return;
@@ -154,15 +154,14 @@ void() DeflectorEnd =
 		e = next;
 	}
 
-	if (p.job & #JOB_DEFLECTOR)
-	if (p.job & #JOB_ACTIVE)
+	if (HasJobAndActive(p, #JOB_DEFLECTOR))
 	{
-		p.job = p.job - #JOB_ACTIVE;
+		SetBitflagOnJob(p, #JOB_DEFLECTOR, #JOB_ACTIVE, #FALSE);
 		p.tfstate = p.tfstate - (p.tfstate & #TFSTATE_CANT_MOVE);
 		if (p.health > 0)
 		{
 			TeamFortress_SetSpeed(p);
-			p.job_finished = time + #DEFLECT_COOLDOWN;
+			SetSpecificJobFinished(p, #JOB_DEFLECTOR, time + #DEFLECT_COOLDOWN);
 			sprint(p, #PRINT_HIGH, "Deflector down.\n");
 		}
 	}
@@ -261,7 +260,7 @@ void() DeflectorSegTouch =
 
 	p = self.owner;
 
-	if (!(p.job & #JOB_ACTIVE))
+	if (!(HasJobAndBits(p, #JOB_DEFLECTOR, #JOB_ACTIVE)))
 		return;
 	if (other.classname == "player")
 		return;

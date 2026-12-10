@@ -24,7 +24,7 @@ void() KracGrenadeTouch;
 void() KracGrenadeExplode; 
 void(entity bastard,float threshold) createBastard;
 void(entity immuner,float timer) makeImmune;
-void() UseJobSkill; //Function for handling professions
+void(float jobslot) UseJobSkill; //Function for handling professions (slot 1..3)
 void() DetonateAllGuns;
 //Very useful debug functions
 void (string temp) DebugSprint;
@@ -93,6 +93,82 @@ void (float foo)  DebugSprintFloat =
 	temp = ftos(foo);
 	bprint(#PRINT_HIGH,temp);
 	bprint(#PRINT_HIGH,"\n");
+};
+
+//================================================
+// STAL - multiple professions: price of one profession slot value
+// (the profession + its bought extras), as ComputeLoadoutCost has always
+// billed .job. Used for every slot and for refunds.
+//================================================
+float(float jobval) JobValueCost =
+{
+	local float total;
+	total = 0;
+
+	// === Job (identity + extras) ===
+	if (jobval & #JOB_THIEF)
+		total = total + #COST_THIEF;
+	if (jobval & #JOB_RUNNER)
+		total = total + #COST_RUNNER;
+	if (jobval & #JOB_WARLOCK)
+		total = total + #COST_WARLOCK;
+	if (jobval & #JOB_CHAPLAN)
+		total = total + #COST_CHAPLAN;
+	if (jobval & #JOB_BERSERKER)
+		total = total + #COST_BERSERKER;
+	if (jobval & #JOB_GUERILLA)
+		total = total + #COST_GUERILLA;
+	if (jobval & #JOB_JUDOKA)
+		total = total + #COST_JUDOKA;
+	if (jobval & #JOB_ARMY)
+		total = total + #COST_ARMY;
+	if (jobval & #JOB_HACKER)
+		total = total + #COST_HACKER;
+	if (jobval & #JOB_MARTYR)
+		total = total + #COST_MARTYR;
+	if (jobval & #JOB_CRUSADER)
+		total = total + #COST_CRUSADER;
+	if (jobval & #JOB_TKD)
+		total = total + #COST_TKD;
+	if (jobval & #JOB_PSION)
+		total = total + #COST_PSION;
+	if (jobval & #JOB_CANNIBAL)
+		total = total + #COST_CANNIBAL_JOB;
+	if (jobval & #JOB_DIVEBOMBER)
+		total = total + #COST_DIVEBOMBER;
+	if (jobval & #JOB_DEFLECTOR)
+		total = total + #COST_DEFLECTOR;
+
+	// Job extras: not all jobs have extras, only those that do are billed.
+	// JOB_EXTRA1 / JOB_EXTRA2 cost depends on which job the player has.
+	if (jobval & #JOB_EXTRA1)
+	{
+		if (jobval & #JOB_THIEF)
+			total = total + #COST_THIEF_EXTRA1;
+		if (jobval & #JOB_WARLOCK)
+			total = total + #COST_WARLOCK_EXTRA1;
+		if (jobval & #JOB_GUERILLA)
+			total = total + #COST_GUERILLA_EXTRA1;
+		if (jobval & #JOB_ARMY)
+			total = total + #COST_ARMY_EXTRA1;
+		if (jobval & #JOB_PSION)
+			total = total + #COST_PSION_EXTRA1;
+	}
+	if (jobval & #JOB_EXTRA2)
+	{
+		if (jobval & #JOB_THIEF)
+			total = total + #COST_THIEF_EXTRA2;
+		if (jobval & #JOB_WARLOCK)
+			total = total + #COST_WARLOCK_EXTRA2;
+		if (jobval & #JOB_GUERILLA)
+			total = total + #COST_GUERILLA_EXTRA2;
+		if (jobval & #JOB_ARMY)
+			total = total + #COST_ARMY_EXTRA2;
+		if (jobval & #JOB_PSION)
+			total = total + #COST_PSION_EXTRA2;
+	}
+
+	return total;
 };
 
 //================================================
@@ -289,68 +365,10 @@ float() ComputeLoadoutCost =
 	if (self.cutf2_items & #CUTF2_BLACK_HOLE_GUN)
 		total = total + #COST_BLACK_HOLE_GUN;
 
-	// === Job (identity + extras) ===
-	if (self.job & #JOB_THIEF)
-		total = total + #COST_THIEF;
-	if (self.job & #JOB_RUNNER)
-		total = total + #COST_RUNNER;
-	if (self.job & #JOB_WARLOCK)
-		total = total + #COST_WARLOCK;
-	if (self.job & #JOB_CHAPLAN)
-		total = total + #COST_CHAPLAN;
-	if (self.job & #JOB_BERSERKER)
-		total = total + #COST_BERSERKER;
-	if (self.job & #JOB_GUERILLA)
-		total = total + #COST_GUERILLA;
-	if (self.job & #JOB_JUDOKA)
-		total = total + #COST_JUDOKA;
-	if (self.job & #JOB_ARMY)
-		total = total + #COST_ARMY;
-	if (self.job & #JOB_HACKER)
-		total = total + #COST_HACKER;
-	if (self.job & #JOB_MARTYR)
-		total = total + #COST_MARTYR;
-	if (self.job & #JOB_CRUSADER)
-		total = total + #COST_CRUSADER;
-	if (self.job & #JOB_TKD)
-		total = total + #COST_TKD;
-	if (self.job & #JOB_PSION)
-		total = total + #COST_PSION;
-	if (self.job & #JOB_CANNIBAL)
-		total = total + #COST_CANNIBAL_JOB;
-	if (self.job & #JOB_MEGASLAM)
-		total = total + #COST_MEGASLAM;
-	if (self.job & #JOB_DEFLECTOR)
-		total = total + #COST_DEFLECTOR;
-
-	// Job extras: not all jobs have extras, only those that do are billed.
-	// JOB_EXTRA1 / JOB_EXTRA2 cost depends on which job the player has.
-	if (self.job & #JOB_EXTRA1)
-	{
-		if (self.job & #JOB_THIEF)
-			total = total + #COST_THIEF_EXTRA1;
-		if (self.job & #JOB_WARLOCK)
-			total = total + #COST_WARLOCK_EXTRA1;
-		if (self.job & #JOB_GUERILLA)
-			total = total + #COST_GUERILLA_EXTRA1;
-		if (self.job & #JOB_ARMY)
-			total = total + #COST_ARMY_EXTRA1;
-		if (self.job & #JOB_PSION)
-			total = total + #COST_PSION_EXTRA1;
-	}
-	if (self.job & #JOB_EXTRA2)
-	{
-		if (self.job & #JOB_THIEF)
-			total = total + #COST_THIEF_EXTRA2;
-		if (self.job & #JOB_WARLOCK)
-			total = total + #COST_WARLOCK_EXTRA2;
-		if (self.job & #JOB_GUERILLA)
-			total = total + #COST_GUERILLA_EXTRA2;
-		if (self.job & #JOB_ARMY)
-			total = total + #COST_ARMY_EXTRA2;
-		if (self.job & #JOB_PSION)
-			total = total + #COST_PSION_EXTRA2;
-	}
+	// === Jobs (identity + extras), every profession slot ===
+	total = total + JobValueCost(self.job);
+	total = total + JobValueCost(self.job2);
+	total = total + JobValueCost(self.job3);
 
 	// === Speed tier (custom_speed) ===
 	// Tier 7 (Imperial Penguin = 250) is free.
@@ -580,6 +598,8 @@ void() DropToCustomClassGen =
 			self.cutf_items = 0;
 			self.cutf2_items = 0;
 			self.job = self.job - (self.job & (#JOB_ALL | #JOB_EXTRA1 | #JOB_EXTRA2));
+			self.job2 = 0; // multiple professions: the stock class has one
+			self.job3 = 0;
 
 			// Populate from the named class's stock constants.
 			if (self.modify_origin_class == #PC_SCOUT)
@@ -826,6 +846,11 @@ void() DropToCustomClassGen =
 		// any future change in CleanUpEverything).
 		tmpjob = self.job;
 		self.job = 0;
+		local float tmpjob2, tmpjob3; // multiple professions
+		tmpjob2 = self.job2;
+		tmpjob3 = self.job3;
+		self.job2 = 0;
+		self.job3 = 0;
 
 		CleanUpEverything(#FALSE);
 
@@ -834,6 +859,8 @@ void() DropToCustomClassGen =
 		//   JOB_BLOODY_KNIFE                       -- per-life Warlock state
 		// (Per design: bloody knife resets to regular knife on re-customize.)
 		self.job = tmpjob & (#JOB_ALL | #JOB_EXTRA1 | #JOB_EXTRA2);
+		self.job2 = tmpjob2 & (#JOB_ALL | #JOB_EXTRA1 | #JOB_EXTRA2);
+		self.job3 = tmpjob3 & (#JOB_ALL | #JOB_EXTRA1 | #JOB_EXTRA2);
 
 		// Live ammo / in-hand weapon: always reset (player is in menu, not playing).
 		self.ammo_rockets = 0;
@@ -880,6 +907,8 @@ void() DropToCustomClassGen =
 
 		//Remove everything he's carrying	
 		self.job = 0;
+		self.job2 = 0;
+		self.job3 = 0;
 		
 		// This is the appropiate place to: (after clearing job due to armytimer stuff weirdness)
 		CleanUpEverything(#FALSE);
@@ -905,7 +934,8 @@ void() DropToCustomClassGen =
 		self.ammo_c4det = 0;
 		
 		self.demon_one = world; //SB - this tells us who our demon is for easy reference
-		self.demon_two = world; //- OfN-  Used for hacker job, target building and for timer (% on sbar)	self.demon_three = world;
+		self.demon_two = world;
+		self.hack_target = world; //- OfN-  Used for hacker job, target building and for timer (% on sbar)	self.demon_three = world;
 
 		self.demon_blood = 0;
 
@@ -1029,7 +1059,7 @@ void() DropFromCustomClassGen =
 		self.weapons_carried = self.weapons_carried | #WEAP_AXE;
 
 	//CH if you bought Guerilla, you get 20 rockets :)
-	if (self.job & #JOB_GUERILLA)
+	if (HasJob(self, #JOB_GUERILLA))
 		self.maxammo_rockets = self.maxammo_rockets + 20;
 
 	//OfN if we got the holo we get extra cells ammo space
@@ -1197,7 +1227,7 @@ void() DropFromCustomClassGen =
 
 	// Stock him up
 	// Display the Player's Class
-	TeamFortress_PrintJobName(self,self.job);
+	TeamFortress_PrintJobNames(self,self);
 	// Set the weapons and ammo for the player based on class
 	TeamFortress_SetEquipment();
 	// Set the health for the player based on class
@@ -1498,11 +1528,88 @@ void(float cost, float item) BuyItem =
 	PrintMoney();
 };
 
+//================================================
+// STAL multiskill backport
+// Professions that can't share a player. Used during debugging
+// Kept for any future pair that can't mix.
+//================================================
+float(float kind) JobClashMask =
+{
+	return 0;
+};
+
+string(float pc) TeamFortress_GetJobName;
+
 void(float cost, float type) BuyJob =
 {
 	if (type == 0) //Make sure we don't buy a null grenade
 		return;
-	
+
+	if (maxjobs > 1)
+	{
+		local float jslot, jclash, jclashslot;
+		local string jname;
+
+		jslot = GetJobSlot(self, type);
+		if (jslot) //We are selling
+		{
+			PrintRefund(cost);
+			RemoveJob(self, jslot);
+			return;
+		}
+		if (cost > self.money)
+		{
+			PrintNotEnoughMoney(cost);
+			return;
+		}
+		jslot = JobFreeSlot(self);
+		if (!jslot)
+		{
+			if (maxjobs == 2)
+				sprint(self,#PRINT_HIGH,"You already have 2 jobs. Leave one first.\n");
+			else
+				sprint(self,#PRINT_HIGH,"You already have 3 jobs. Leave one first.\n");
+			CuTFMenuSound(#MENUSOUND_WRONG);
+			return;
+		}
+		//Special rules for buying jobs
+		if (type == #JOB_WARLOCK && !(self.cutf_items & #CUTF_KNIFE)) {
+			sprint(self,#PRINT_HIGH,"Every Warlock needs a good bloody knife. Buy one.\n");
+			CuTFMenuSound(#MENUSOUND_WRONG);
+			return;
+		}
+		jclash = JobClashMask(type);
+		if (jclash)
+		{
+			jclashslot = GetJobSlot(self, jclash);
+			if (jclashslot)
+			{
+				jname = TeamFortress_GetJobName(type);
+				sprint(self,#PRINT_HIGH,jname);
+				sprint(self,#PRINT_HIGH," can't be combined with ");
+				jclash = GetJobValue(self, jclashslot);
+				jname = TeamFortress_GetJobName(jclash);
+				sprint(self,#PRINT_HIGH,jname);
+				sprint(self,#PRINT_HIGH,".\n");
+				CuTFMenuSound(#MENUSOUND_WRONG);
+				return;
+			}
+		}
+
+		//Ok we buy it
+		JobForceValue(self, jslot, type);
+		SetJobFinished(self, jslot, 0);
+		self.money = self.money - cost;
+		if (type == #JOB_CANNIBAL)
+		{
+			self.cannibal_level = 0;
+			self.cannibal_eaten = 0;
+		}
+		PrintMoney();
+		return;
+	}
+
+	// maxjobs 1: the original single-profession rules
 	if (type == self.job) //We are selling
 	{
 		PrintRefund(cost);
@@ -1537,74 +1644,80 @@ void(float cost, float type) BuyJob =
 	PrintMoney();
 };
 
-void (float cost1, float cost2) BuyExtra =
+void (float cost1, float cost2, float kind) BuyExtra =
 {
-	local float allcost;
+	local float allcost, jslot, jv;
 	allcost = 0;
+
+	// STAL work on the slot holding this profession
+	jslot = GetJobSlot(self, kind);
+	if (!jslot)
+		return;
+	jv = GetJobValue(self, jslot);
 	
-	if (self.job & #JOB_EXTRA1) // we have extra1
+	if (jv & #JOB_EXTRA1) // we have extra1
 	{
 		if (self.money < cost2) // not enough money for extra2, sell back job and extra1 then..
 		{
-			if (self.job & #JOB_WARLOCK)
+			if (jv & #JOB_WARLOCK)
 			{
 				allcost = #COST_WARLOCK + cost1;
 			}
-			else if (self.job & #JOB_ARMY)
+			else if (jv & #JOB_ARMY)
 			{
 				allcost = #COST_ARMY + cost1;
 			}
-			else if (self.job & #JOB_GUERILLA)
+			else if (jv & #JOB_GUERILLA)
 			{
 				allcost = #COST_GUERILLA + cost1;
 			}
-			else if (self.job & #JOB_PSION)
+			else if (jv & #JOB_PSION)
 			{
 				allcost = #COST_PSION + cost1;
 			}
-			else if (self.job & #JOB_THIEF)
+			else if (jv & #JOB_THIEF)
 			{
 				allcost = #COST_THIEF + cost1;
 			}
 
-			self.job = 0;
+			RemoveJob(self, jslot);
 		PrintNotEnoughMoney(cost1);
 			PrintRefund(allcost);
 			return;
 		}
 		else // ok, buy second extra
 		{
-			self.job = self.job - (self.job & #JOB_EXTRA1);
-			self.job = self.job | #JOB_EXTRA2;
+			JobBitwiseSubstract(self, jslot, #JOB_EXTRA1);
+			JobBitwiseOR(self, jslot, #JOB_EXTRA2);
 			
 			// decrease our money
 			self.money = self.money - cost2;	
 		}
 	}
-	else if (self.job & #JOB_EXTRA2) // we have extra2, so sell back everything..
+	else if (jv & #JOB_EXTRA2) // we have extra2, so sell back everything..
 	{
-		if (self.job & #JOB_WARLOCK)
+		if (jv & #JOB_WARLOCK)
 		{
 			allcost = (cost1+cost2)+#COST_WARLOCK;
 		}
-		else if (self.job & #JOB_ARMY)
+		else if (jv & #JOB_ARMY)
 		{
 			allcost = (cost1+cost2)+#COST_ARMY;
 		}
-		else if (self.job & #JOB_GUERILLA)
+		else if (jv & #JOB_GUERILLA)
 		{
 			allcost = (cost1+cost2)+#COST_GUERILLA;
 		}
-		else if (self.job & #JOB_PSION)
+		else if (jv & #JOB_PSION)
 		{
 			allcost = (cost1+cost2)+#COST_PSION;
 		}
-		else if (self.job & #JOB_THIEF)
+		else if (jv & #JOB_THIEF)
 		{
 			allcost = (cost1+cost2)+#COST_THIEF;
 		}
 			
-		self.job = 0;
+		RemoveJob(self, jslot);
 		PrintRefund(allcost);
 		return;
 	}
@@ -1612,35 +1725,35 @@ void (float cost1, float cost2) BuyExtra =
 	{
 		if (self.money < cost1) // not enough money for 1st extra, so sell back job
 		{
-			if (self.job & #JOB_WARLOCK)
+			if (jv & #JOB_WARLOCK)
 			{
 				allcost = #COST_WARLOCK;
 			}
-			else if (self.job & #JOB_ARMY)
+			else if (jv & #JOB_ARMY)
 			{
 				allcost = #COST_ARMY;
 			}
-			else if (self.job & #JOB_GUERILLA)
+			else if (jv & #JOB_GUERILLA)
 			{
 				allcost = #COST_GUERILLA;
 			}
-			else if (self.job & #JOB_PSION)
+			else if (jv & #JOB_PSION)
 			{
 				allcost = #COST_PSION;
 			}
-			else if (self.job & #JOB_THIEF)
+			else if (jv & #JOB_THIEF)
 			{
 				allcost = #COST_THIEF;
 			}
 
-		self.job = 0;
+		RemoveJob(self, jslot);
 		PrintNotEnoughMoney(cost1);
 		PrintRefund(allcost);
 			return;
 		}
 		else // ok, buy 1st extra
 		{
-			self.job = self.job | #JOB_EXTRA1;
+			JobBitwiseOR(self, jslot, #JOB_EXTRA1);
 
 			// decrease our money
 			self.money = self.money - cost1;
@@ -2401,7 +2514,7 @@ void() Autoitem_think =
 	if (self.weapons_carried & #WEAP_MEDIKIT) {
 		//Do a heal, passing it #TRUE tells it not to "tink"
 		//Don't automedic whack while fully invisible
-		if (!(self.job & #JOB_THIEF && (self.job & #JOB_ACTIVE || self.job & #JOB_FULL_HIDE)))
+		if (!(HasJobAndBits(self, #JOB_THIEF, #JOB_ACTIVE | #JOB_FULL_HIDE)))
 			W_FireMedikit(#TRUE);
 	}
 	if (happy) { //Only do this every so often
@@ -2410,10 +2523,10 @@ void() Autoitem_think =
 		}
 	}
 	//WK 10/10/7 Reduce radius to spy revealer to almost touching
-	if (self.job & #JOB_PSION && !self.is_undercover && !self.is_feigning && self.health > 0) { //Uncover all enemy spies and thieves
+	if (HasJob(self, #JOB_PSION) && !self.is_undercover && !self.is_feigning && self.health > 0) { //Uncover all enemy spies and thieves
 		radius = 200; //Level 1 Psion has smallest range
-		if (self.job & #JOB_EXTRA1) radius = 400; //Level 2 Psion increases range
-		else if (self.job & #JOB_EXTRA2) radius = 600; //Level 3 Psion increases range
+		if (HasJobAndBits(self, #JOB_PSION, #JOB_EXTRA1)) radius = 400; //Level 2 Psion increases range
+		else if (HasJobAndBits(self, #JOB_PSION, #JOB_EXTRA2)) radius = 600; //Level 3 Psion increases range
 		
 		deathmsg = #DMSG_PSION;
 
@@ -2426,7 +2539,7 @@ void() Autoitem_think =
 				traceline (self.origin, head.origin, #TL_BSP_ONLY, self);
 				if (trace_fraction == 1.0) //Need full line of sight to target
 				{
-					if ((head.job & #JOB_THIEF && head.job & (#JOB_FULL_HIDE | #JOB_ACTIVE)) && !Teammate(self, head))
+					if (!Teammate(self, head) && HasJobAndBits(head, #JOB_THIEF, #JOB_ACTIVE | #JOB_FULL_HIDE)) // call order: cpqccx return-slot bug
 					{
 						//Zot the thief for 20 damage!!
 						TF_T_Damage (head, self, self, 20, #TF_TD_NOTTEAM, #TF_TD_ELECTRICITY); 
@@ -2445,7 +2558,7 @@ void() Autoitem_think =
 						sound (self, #CHAN_WEAPON, "weapons/lhit.wav", 1, #ATTN_NORM);
 					}
 					//Uncover all non-psion spies within a short radius
-					else if (head.is_undercover && !(head.job & #JOB_PSION) && !Teammate(self, head) && (dist < 80))
+					else if (head.is_undercover && !HasJob(head, #JOB_PSION) && !Teammate(self, head) && (dist < 80))
 					{
 						//Zot the spy for 20 damage!!
 						TF_T_Damage (head, self, self, 20, #TF_TD_NOTTEAM, #TF_TD_ELECTRICITY); 
@@ -2465,7 +2578,7 @@ void() Autoitem_think =
 
 						Spy_RemoveDisguise(head);
 					}
-					else if (head.is_feigning && !(head.job & #JOB_PSION) && !Teammate(self, head))
+					else if (head.is_feigning && !HasJob(head, #JOB_PSION) && !Teammate(self, head))
 					{
 						//Keep zotting the feigner for 20 damage!!
 						TF_T_Damage (head, self, self, 20, #TF_TD_NOTTEAM, #TF_TD_ELECTRICITY); 
@@ -2696,18 +2809,37 @@ void(entity p, float refund) SkillsetSanitize =
 
 	cost = 0;
 
+	// STAL multiskill: slots beyond maxjobs (lowered since the career
+	// was saved) go back for their full price, extras included
+	local float jslot, jv;
+	jslot = 3;
+	while (jslot > maxjobs)
+	{
+		jv = GetJobValue(p, jslot);
+		if (jv & #JOB_ALL)
+		{
+			jv = JobValueCost(jv);
+			cost = cost + jv;
+		}
+		JobForceValue(p, jslot, 0);
+		SetJobFinished(p, jslot, 0);
+		jslot = jslot - 1;
+	}
+
 	if (skillset_neo)
 	{
-		if (p.job & (#JOB_CHAPLAN | #JOB_MARTYR | #JOB_CRUSADER))
+		// every slot, last first, so RemoveJob's shifting doesn't skip one
+		jslot = 3;
+		while (jslot >= 1)
 		{
-			if (p.job & #JOB_CHAPLAN)
-				cost = #COST_CHAPLAN;
-			else if (p.job & #JOB_MARTYR)
-				cost = #COST_MARTYR;
-			else
-				cost = #COST_CRUSADER;
-
-			p.job = 0;
+			jv = GetJobValue(p, jslot);
+			if (jv & (#JOB_CHAPLAN | #JOB_MARTYR | #JOB_CRUSADER))
+			{
+				jv = JobValueCost(jv);
+				cost = cost + jv;
+				RemoveJob(p, jslot);
+			}
+			jslot = jslot - 1;
 		}
 
 		// Cannibal proficiency doesn't exist in neo (it's the Gorge profession)
@@ -2719,23 +2851,19 @@ void(entity p, float refund) SkillsetSanitize =
 	}
 	else
 	{
-		// Gorge profession doesn't exist in classic (Cannibal is a proficiency)
-		if (p.job & #JOB_CANNIBAL)
+		// Gorge profession doesn't exist in classic (Cannibal is a proficiency),
+		// nor do the neo-only Divebomber and Deflector. Every slot, last first.
+		jslot = 3;
+		while (jslot >= 1)
 		{
-			p.job = 0;
-			cost = cost + #COST_CANNIBAL_JOB;
-		}
-
-		// Neo-only skills
-		if (p.job & #JOB_MEGASLAM)
-		{
-			p.job = 0;
-			cost = cost + #COST_MEGASLAM;
-		}
-		if (p.job & #JOB_DEFLECTOR)
-		{
-			p.job = 0;
-			cost = cost + #COST_DEFLECTOR;
+			jv = GetJobValue(p, jslot);
+			if (jv & (#JOB_CANNIBAL | #JOB_DIVEBOMBER | #JOB_DEFLECTOR))
+			{
+				jv = JobValueCost(jv);
+				cost = cost + jv;
+				RemoveJob(p, jslot);
+			}
+			jslot = jslot - 1;
 		}
 		if (p.cutf2_items & #CUTF2_FAVOR)
 		{

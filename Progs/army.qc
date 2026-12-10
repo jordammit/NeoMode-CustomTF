@@ -112,17 +112,56 @@ void(entity soul, float currentsoul) Menu_Army1;
 void(entity soul, float currentsoul) Menu_Army2;
 void(entity soul, float currentsoul) Menu_Army3;
 
+//=========================================================================
+// STAL: Warlock monsters and Army soldiers share the three
+// summon slots. Army works in reserve numbers 0..extras;
+// ArmySummonSlot maps them to slots. Neo balance.
+
+// The selected reserve, clamped (the selector is shared with Warlock). Also
+// moves a ready reserve whose slot a Warlock monster has taken meanwhile.
+float(entity player) ArmyCurrentReserve =
+{
+	local float cs, extras;
+	cs = GetCurrentSoul(player);
+	extras = GetJobExtras(player, #JOB_ARMY);
+	if (cs > extras)
+		cs = 0;
+
+	if (player.delay_time > 0)
+	{
+		local float rslot;
+		local entity rmonster;
+		rslot = ArmySummonSlot(player, player.delay_time - 1);
+		rmonster = GetSummonOfKind(player, rslot, #FALSE);
+		if (rmonster != world)
+		{
+			player.delay_time = -1; // waiting for a free slot
+			UpdateReserves(player);
+		}
+	}
+
+	return cs;
+};
+
+// Our soldier on the given reserve, if any
+entity(entity player, float reserve) ArmyReserveSoldier =
+{
+	local float rslot;
+	rslot = ArmySummonSlot(player, reserve);
+	return GetSummonOfKind(player, rslot, #TRUE);
+};
+
 void() Menu_Army =
 {
 	local float currentsoul;
-	currentsoul = GetCurrentSoul(self);
+	currentsoul = ArmyCurrentReserve(self);
 
 	local entity soul;
-	soul = GetSummon(self,currentsoul);
+	soul = ArmyReserveSoldier(self, currentsoul);
 
 	if (soul)
 	{
-		if (soul.is_haxxxoring == 1) 
+		if (soul.is_haxxxoring == 1)
 			Menu_Army2(soul, currentsoul);		// tactical menu
 		else if ( soul.is_haxxxoring == 2 )
 			Menu_Army3( soul, currentsoul );	// allowed weapons menu
@@ -142,7 +181,7 @@ void(entity soul, float currentsoul) Menu_Army1 =
 
 	st2 = st3 = "";
 
-	extras = GetJobExtras(self);
+	extras = GetJobExtras(self, #JOB_ARMY);
 	   
 	if (soul)
 	{
@@ -179,11 +218,11 @@ void(entity soul, float currentsoul) Menu_Army1 =
 		}
 		else
 		{
-			if (soul.increase_team1 == 0)
+			if (currentsoul == 0)
 				st2="”ÔÏ‰ÈÂÚ £±:";
-			else if (soul.increase_team1 == 1)
+			else if (currentsoul == 1)
 				st2="”ÔÏ‰ÈÂÚ £≤:";
-			else if (soul.increase_team1 == 2)
+			else if (currentsoul == 2)
 				st2="”ÔÏ‰ÈÂÚ £≥:";
 
 			if (self.delay_time == -1)
@@ -373,7 +412,7 @@ void(entity soul, float currentsoul) Menu_Army2 =
 	local string st,st2,st3,st4,st5,st6,st7, tmp;
 	local float extras;
 
-	extras = GetJobExtras(self);
+	extras = GetJobExtras(self, #JOB_ARMY);
 
 	st = st2 = st3 = st4 = st6 = "";
 
@@ -518,14 +557,14 @@ void(float inp, entity soul, float currentsoul) Menu_Army_Input3;
 void(float inp) Menu_Army_Input =
 {
 	local float currentsoul;
-	currentsoul = GetCurrentSoul(self);
+	currentsoul = ArmyCurrentReserve(self);
 
 	local entity soul;
-	soul = GetSummon(self,currentsoul);
+	soul = ArmyReserveSoldier(self, currentsoul);
 
 	if (soul)
 	{
-		if (soul.is_haxxxoring == 1) 
+		if (soul.is_haxxxoring == 1)
 			Menu_Army_Input2(inp, soul, currentsoul);
 		else if ( soul.is_haxxxoring == 2 )
 			Menu_Army_Input3( inp, soul, currentsoul );
@@ -721,7 +760,7 @@ void(float inp, entity soul, float currentsoul) Menu_Army_Input2 =
 	if (inp == 7)
 	{
 		local float extras;
-		extras = GetJobExtras(self);
+		extras = GetJobExtras(self, #JOB_ARMY);
 
 		if (!extras)
 			return;
@@ -759,7 +798,7 @@ void(float inp, entity soul, float currentsoul) Menu_Army_Input2 =
 void(float inp, entity soul, float currentsoul) Menu_Army_Input1 =
 {
 	local float extras;
-	extras = GetJobExtras(self);
+	extras = GetJobExtras(self, #JOB_ARMY);
 
 	if (inp == 10) // NOTHING
 	{	
@@ -772,7 +811,7 @@ void(float inp, entity soul, float currentsoul) Menu_Army_Input1 =
 			sprint(self,#PRINT_HIGH,"Army HQç Still ");
 			PrintArmyTime(self);
 			sprint(self,#PRINT_HIGH," time left until next teleporting\n");
-			self.job_finished=time+0.5;
+			SetSpecificJobFinished(self, #JOB_ARMY, time+0.5);
 		}
 		
 		return;
@@ -783,8 +822,10 @@ void(float inp, entity soul, float currentsoul) Menu_Army_Input1 =
 		if (self.delay_time - 1 == currentsoul)//!HasMonster(self)) // <-- TOCHANGE
 		{
 		   ResetMenu();
-		   
-		   if (TeleSoldier(currentsoul))
+
+		   local float teleslot;
+		   teleslot = ArmySummonSlot(self, currentsoul);
+		   if (TeleSoldier(teleslot))
 		   {
 			   self.delay_time=#FALSE; // needed for setarmytimer
 			   SetArmyTimer(self,#FALSE); // prepare reserve soldier
@@ -1077,6 +1118,15 @@ void(float inp, entity soul, float currentsoul) Menu_Army_Input1 =
 
 float(float slot) TeleSoldier =
 {
+	// STAL multiskill: a Warlock monster may hold the slot
+	local entity slotent;
+	slotent = GetSummon(self, slot);
+	if (slotent != world)
+	{
+		sprint(self,#PRINT_HIGH,"That reserve slot is taken!\n");
+		return #FALSE;
+	}
+
 	makevectors (self.v_angle);
 	v_forward_z = 0;
 	v_forward = normalize(v_forward) * 64;
@@ -1132,7 +1182,7 @@ float(float slot) TeleSoldier =
 	teamsprint(self.team_no,self,newmis.netname);
 	teamsprint(self.team_no,self,"\n");
 
-	self.job_finished = time + 2;	//Don't let em kill demon for 15 secs.
+	SetSpecificJobFinished(self, #JOB_ARMY, time + 2);	//Don't let em kill demon for 15 secs.
 									// SB 15 is tight; 10
 									// 10 is tight; 5
 									// OfN 5 is tight; 3 ;)
@@ -1271,7 +1321,7 @@ void(entity player, float start) SetArmyTimer =
 
 void() ArmyTimerThink =
 {
-	if (!(self.owner.is_connected) || !(self.owner.job & #JOB_ARMY) || self.owner.classname != "player")
+	if (!(self.owner.is_connected) || !HasJob(self.owner, #JOB_ARMY) || self.owner.classname != "player")
 	{
 		dremove(self);
 		return;
@@ -1427,18 +1477,24 @@ string(entity sld) GetFriendlyMessage =
 
 float(entity player) GetFreeReserve =
 {
-	local float res;
+	local float res, rnum, rslot;
+	local entity rsummon;
 	res = -1;
-	
-	if (!player.demon_one)
-		res = 1;
-	else if (!player.demon_two)
-		res = 2;
-	else if (!player.demon_three)
-		res = 3;
+
+	// STAL first free reserve, in reserve numbers 
+    //(ArmySummonSlot: Warlock may share the slots)
+	rnum = 0;
+	while (rnum < 3 && res == -1)
+	{
+		rslot = ArmySummonSlot(player, rnum);
+		rsummon = GetSummon(player, rslot);
+		if (rsummon == world)
+			res = rnum + 1;
+		rnum = rnum + 1;
+	}
 
 	local float extras;
-	extras = GetJobExtras(player);
+	extras = GetJobExtras(player, #JOB_ARMY);
 
 	if (extras + 1 < res) // Check if this will be an "accumulation"
 		return -1; // Accumulated reserve (no regular free slot)
@@ -1563,7 +1619,7 @@ void(entity player) ArmyRatingLeave =
 	while (te)
 	{
 		if (te.is_connected)
-		if (te.job & #JOB_ARMY)
+		if (HasJob(te, #JOB_ARMY))
 		if (te != player)
 		if (te.team_no == player.team_no) // Got one?
 		{
@@ -1632,7 +1688,7 @@ void(entity player) ArmyRatingJoin =
 	while (te)
 	{
 		if (te.is_connected)
-		if (te.job & #JOB_ARMY)
+		if (HasJob(te, #JOB_ARMY))
 		if (te != player)
 		if (te.team_no == player.team_no) // Got one?
 		{			 

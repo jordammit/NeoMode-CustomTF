@@ -1824,7 +1824,7 @@ void() custom_grunt_die =
 		sprint(self.real_owner,#PRINT_HIGH,"Your soldier ");
 		sprint(self.real_owner,#PRINT_HIGH,self.netname);
 		sprint(self.real_owner,#PRINT_HIGH," is dead.\n");
-		self.real_owner.job_finished = time + 2; //Can't summon streams of demons SB can so
+		SetSpecificJobFinished(self.real_owner, #JOB_ARMY, time + 2); //Can't summon streams of demons SB can so
 		ResetSlotPointer(self.real_owner, self.increase_team1);
 		
 		if (self.martyr_enemy != world)
@@ -2031,7 +2031,7 @@ void() Waypoint_DoNothing = // A waypoint checks for redundancy
 
 	//- OfN - remove waypoint entity?
 	if (!self.owner.is_connected 
-		|| !(self.owner.job & #JOB_ARMY)
+		|| !HasJob(self.owner, #JOB_ARMY)
 		|| !(HasMonster(self.owner))
 		|| self.real_owner.classname != "monster_army"
 		|| self.owner.classname != "player")
@@ -2194,7 +2194,7 @@ void() Grunty_Check_Frags =
 		if (self.has_sensor == 17)
 		{
 			local float extras;
-			extras = GetJobExtras(self.real_owner);
+			extras = GetJobExtras(self.real_owner, #JOB_ARMY);
 
 			if (extras < 2)
 				sprint(self.real_owner, #PRINT_HIGH, "The generals are impressed by your tactical skills..\n");
@@ -2204,13 +2204,13 @@ void() Grunty_Check_Frags =
 			if (!extras)
 			{
 				sprint(self.real_owner, #PRINT_HIGH,"You are rewarded with an extra soldier reserve!\n");
-				SetJobExtras(self.real_owner,1);
+				SetJobExtras(self.real_owner,1, #JOB_ARMY);
 				UpdateReserves(self.real_owner);
 			}
 			else if (extras == 1)
 			{
 				sprint(self.real_owner, #PRINT_HIGH,"You now have access to 3 soldier reserves!\n");
-				SetJobExtras(self.real_owner,2);
+				SetJobExtras(self.real_owner,2, #JOB_ARMY);
 				UpdateReserves(self.real_owner);
 			}			 
 		}

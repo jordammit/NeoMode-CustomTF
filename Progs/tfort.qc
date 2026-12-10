@@ -684,7 +684,7 @@ if (!invis_only)
 }
 
 	// OfN - Display the health of any summons/army guys
-	if (self.job & #JOB_WARLOCK || self.job & #JOB_ARMY) 
+	if (HasJob(self, #JOB_WARLOCK | #JOB_ARMY)) 
 	{
 		if (self.demon_one)
 		{
@@ -1007,21 +1007,10 @@ if (!invis_only)
 		sprint (self, #PRINT_HIGH, "%  ");
 	}
 	//CH if you have a job.  tell when can work
-	if (self.job & #JOB_ALL)
-	{
-		if ((self.job_finished - time) <= 0)
-			sprint (self,#PRINT_HIGH, "Skill Time: ");
-		else
-		{
-			ac = ftos(ceil(self.job_finished - time));
-		sprint (self,#PRINT_HIGH, "Skill Time:");
-		sprint (self, #PRINT_HIGH, ac);
-		if (ceil(self.job_finished - time) == 1)
-			sprint (self, #PRINT_HIGH, " second");
-		else
-			sprint (self, #PRINT_HIGH, " seconds");
-		}
-	}
+	// multiple professions: one timer per profession owned
+	TeamFortress_PrintSkillTime(1);
+	TeamFortress_PrintSkillTime(2);
+	TeamFortress_PrintSkillTime(3);
 
 	if (self.aura) //- OfN - If we have an aura it should tell
 	{
@@ -1138,7 +1127,7 @@ void() TeamFortress_PrimeGrenade =
 	local string st, gs, ptime;
 	local entity tGrenade;
 
-	if (self.job & #JOB_THIEF && self.job & #JOB_FULL_HIDE) {
+	if (HasJobAndBits(self, #JOB_THIEF, #JOB_FULL_HIDE)) {
 		sprint(self,#PRINT_HIGH,"You can't throw grens while fully invisible\n");
 		return;
 	}
@@ -1617,7 +1606,7 @@ void() TeamFortress_ThrowGrenade =
 
 	//WK Tossing a gren reveals yourself (so people don't spam)
 	//if (self.job & #JOB_THIEF && (self.job & #JOB_ACTIVE || self.job & #JOB_FULL_HIDE))
-	if (self.job & #JOB_THIEF && self.job & #JOB_FULL_HIDE)
+	if (HasJobAndBits(self, #JOB_THIEF, #JOB_FULL_HIDE))
 		RevealThief(self,#FALSE);
 
 	self.tfstate = self.tfstate | #TFSTATE_GRENTHROWING;
@@ -1682,14 +1671,12 @@ void(entity p) TeamFortress_SetSpeed =
 		p.tfstate = p.tfstate | #TFSTATE_CANT_MOVE;
 	// - STAL
 	// Cannibal (Gorge) can't move while eating
-	if (p.job & #JOB_CANNIBAL)
-	if (p.job & #JOB_ACTIVE)
+	if (HasJobAndActive(p, #JOB_CANNIBAL))
 		p.tfstate = p.tfstate | #TFSTATE_CANT_MOVE;
-	// Deflector can't move while the shield is up; Mega Slam hangs at the top
-	if (p.job & #JOB_DEFLECTOR)
-	if (p.job & #JOB_ACTIVE)
+	// Deflector can't move while the shield is up; Divebomber hangs at the top
+	if (HasJobAndActive(p, #JOB_DEFLECTOR))
 		p.tfstate = p.tfstate | #TFSTATE_CANT_MOVE;
-	if (p.megaslam_state == 2 || p.megaslam_state == 4) // 4: getting back up after the slam
+	if (p.divebomber_state == 2 || p.divebomber_state == 4) // 4: getting back up after the slam
 		p.tfstate = p.tfstate | #TFSTATE_CANT_MOVE;
 	// STAL -
 	//-------------------------------------------------------------------------//
@@ -1805,24 +1792,24 @@ void(entity p) TeamFortress_SetSpeed =
 
 	// WK 6th, See if they're partially hidden
 	//WK 10/10/7 Shadowsprint allows full movement speed while hiding
-	if (p.job & #JOB_THIEF)
+	if (HasJob(p, #JOB_THIEF))
 	{
-		if (p.job & #JOB_ACTIVE || p.job & #JOB_FULL_HIDE)
-			if (!(p.job & #JOB_EXTRA2))
+		if (HasJobAndBits(p, #JOB_THIEF, #JOB_ACTIVE | #JOB_FULL_HIDE))
+			if (!HasJobAndBits(p, #JOB_THIEF, #JOB_EXTRA2))
 				p.maxspeed = (p.maxspeed * 3) / 4;
 	}
 
 	//WK 7th, Check to see if they are sprinting or recovering
 	//Note that tired is both ACTIVE and TIRED
-	if (p.job & #JOB_RUNNER) {
-		if (p.job & #JOB_TIRED)
+	if (HasJob(p, #JOB_RUNNER)) {
+		if (HasJobAndBits(p, #JOB_RUNNER, #JOB_TIRED))
 			p.maxspeed = 2 * p.maxspeed / 3;
-		else if (p.job & #JOB_ACTIVE)
+		else if (HasJobAndActive(p, #JOB_RUNNER))
 			p.maxspeed = p.maxspeed + 200;
 	}
 
 	//WK Check to see if we're psionically carrying something
-	if (p.job & #JOB_PSION && p.job & #JOB_ACTIVE)
+	if (HasJobAndActive(p, #JOB_PSION))
 		p.maxspeed = p.maxspeed / 2;
 
 	// OfN - Speed aura miltiplies our final speed
@@ -1919,9 +1906,9 @@ float(entity p) Return_Custom_Skins =
 		return #PC_ENGINEER;
 	else if (p.weapons_carried & #WEAP_NAILGUN)
 		return #PC_SCOUT;
-	else if (p.job & #JOB_GUERILLA)
+	else if (HasJob(p, #JOB_GUERILLA))
 		return #PC_DEMOMAN;
-	else if (p.custom_speed > 320 || p.job & #JOB_RUNNER)
+	else if (p.custom_speed > 320 || HasJob(p, #JOB_RUNNER))
 		return #PC_SCOUT;
 	else if (p.cutf_items & #CUTF_SPY_KIT)
 		return #PC_SPY;
@@ -2200,6 +2187,8 @@ void() TeamFortress_SetEquipment =
 
 		//Clear job without losing track of demons, etc.
 		self.job = self.job - (self.job & (#JOB_ALL|#JOB_EXTRA1|#JOB_EXTRA2));
+		self.job2 = self.job2 - (self.job2 & (#JOB_ALL|#JOB_EXTRA1|#JOB_EXTRA2));
+		self.job3 = self.job3 - (self.job3 & (#JOB_ALL|#JOB_EXTRA1|#JOB_EXTRA2));
 	}
  //WK ------^
 		
@@ -2277,8 +2266,15 @@ void() TeamFortress_SetEquipment =
 	self.job = self.job - (self.job & #JOB_TKD_KICKACTIVE); // newer TKD kick window
 	//self.job = self.job - (self.job & #JOB_MARTYR_ENEMY);
 	self.job_finished = time;
+	// multiple professions: same for slots 2 and 3
+	self.job2 = self.job2 - (self.job2 & (#JOB_ACTIVE | #JOB_FULL_HIDE | #JOB_TIRED | #JOB_TKD_KICKACTIVE));
+	self.job3 = self.job3 - (self.job3 & (#JOB_ACTIVE | #JOB_FULL_HIDE | #JOB_TIRED | #JOB_TKD_KICKACTIVE));
+	self.job_finished2 = time;
+	self.job_finished3 = time;
+	self.global_jobfinished = 0;
 	self.martyr_enemy = self; // reset martyr enemy
-	self.megaslam_state = 0; // no Mega Slam in progress after respawning
+	self.tkd_opponent = world; // no TKD duel after respawning
+	self.divebomber_state = 0; // no Divebomber in progress after respawning
 	self.stored_deathmsg = 0; // reset stored death message
 
 	if ( self.playerclass == #PC_CUSTOM ) //WK - Reset the custom class
@@ -2348,7 +2344,7 @@ void() TeamFortress_SetEquipment =
 
 		//Support for the "Auto" class itemry
 		//WK 6/1/7 Added Psion auto-uncover timer
-		if (self.tf_items & #NIT_AUTOSCANNER || self.weapons_carried & #WEAP_MEDIKIT || self.tf_items & #NIT_AUTOID || self.job & #JOB_PSION) {
+		if (self.tf_items & #NIT_AUTOSCANNER || self.weapons_carried & #WEAP_MEDIKIT || self.tf_items & #NIT_AUTOID || HasJob(self, #JOB_PSION)) {
 				automan = spawn ();
 				automan.classname = "timer";
 				automan.nextthink = time + 2;
@@ -2758,7 +2754,7 @@ void() TeamFortress_SetEquipment =
 	self.no_grenades_1 = GetMaxGrens(self,1);
 	self.no_grenades_2 = GetMaxGrens(self,2);	
 	
-	if (!(self.job & #JOB_ARMY) && !(self.job & #JOB_WARLOCK))
+	if (!HasJob(self, #JOB_ARMY | #JOB_WARLOCK))
 		kill_my_demons();
 	
 	// Initialize any job stuff if needed
@@ -2927,7 +2923,7 @@ string(float pc) TeamFortress_GetJobName =
 		return "Psychic Warrior";
 	else if ( pc & #JOB_CANNIBAL)
 		return "Cannibal";
-	else if ( pc & #JOB_MEGASLAM)
+	else if ( pc & #JOB_DIVEBOMBER)
 		return "Divebomber";
 	else if ( pc & #JOB_DEFLECTOR)
 		return "Deflector";
@@ -2956,6 +2952,79 @@ void(entity Viewer, float pc) TeamFortress_PrintJobName =
 	st = TeamFortress_GetJobName(pc);
 	sprint (Viewer, #PRINT_HIGH, st);
 	sprint (Viewer, #PRINT_HIGH, "\n");
+};
+
+//=========================================================================
+// Multiple professions: every profession p owns, in slot order, joined with
+// " / " (e.g. "Thief / Warlock"). One profession (or none) gives exactly what
+// TeamFortress_GetJobName gives.
+string(entity p) TeamFortress_GetJobNames =
+{
+	local string st, st2;
+	local float jv;
+
+	st = TeamFortress_GetJobName(p.job);
+
+	jv = p.job2 & #JOB_ALL;
+	if (jv)
+	{
+		st2 = TeamFortress_GetJobName(jv);
+		st = strcat(st, " / ");
+		st = strcat(st, st2);
+	}
+
+	jv = p.job3 & #JOB_ALL;
+	if (jv)
+	{
+		st2 = TeamFortress_GetJobName(jv);
+		st = strcat(st, " / ");
+		st = strcat(st, st2);
+	}
+
+	return st;
+};
+
+void(entity Viewer, entity p) TeamFortress_PrintJobNames =
+{
+	local string st;
+	st = TeamFortress_GetJobNames(p);
+	sprint (Viewer, #PRINT_HIGH, st);
+	sprint (Viewer, #PRINT_HIGH, "\n");
+};
+
+//=========================================================================
+// Inventory: the skill timer of the profession in slot jslot of self
+// ("Skill Time:", "Skill2 Time:", "Skill3 Time:", matching the skill keys).
+void(float jslot) TeamFortress_PrintSkillTime =
+{
+	local float jv, jleft;
+	local string ac;
+
+	jv = GetJobValue(self, jslot);
+	if (!(jv & #JOB_ALL))
+		return;
+
+	jleft = GetJobFinished(self, jslot);
+	jleft = ceil(jleft - time);
+
+	if (jslot == 2)
+		sprint (self, #PRINT_HIGH, "  Skill2 Time: ");
+	else if (jslot == 3)
+		sprint (self, #PRINT_HIGH, "  Skill3 Time: ");
+	else
+		sprint (self, #PRINT_HIGH, "Skill Time: ");
+
+	if (jleft <= 0)
+		sprint (self, #PRINT_HIGH, ""); // gold 0: ready (as before)
+	else
+	{
+		ac = ftos(jleft);
+		sprint (self, #PRINT_HIGH, ac);
+		if (jleft == 1)
+			sprint (self, #PRINT_HIGH, " second");
+		else
+			sprint (self, #PRINT_HIGH, " seconds");
+	}
 };
 
 //=========================================================================
@@ -3057,7 +3126,7 @@ void() TeamFortress_RemoveTimers =
 			if (te.owner == self) {
 				//Clear active flag, which will make the timer drop the item without blowing
 				//self.job = self.job - (self.job & #JOB_ACTIVE);
-				self.job = self.job | #JOB_TIRED; //Force the drop
+				SetBitflagOnJob(self, #JOB_PSION, #JOB_TIRED, #TRUE); //Force the drop
 				oself = self;
 				self = te;
 				if (self.think != SUB_Remove)
@@ -3276,7 +3345,7 @@ void() TeamFortress_CheckClassStats =
 	if (self.no_grenades_2 < 0)
 		self.no_grenades_2 = 0;
 	// Check health
-	if (!(self.job & #JOB_CANNIBAL)) // Gorge health may exceed max_health
+	if (!HasJob(self, #JOB_CANNIBAL)) // Gorge health may exceed max_health
 	if (self.health > self.max_health && !(self.items & #IT_SUPERHEALTH))
 		TF_T_Damage (self, world, world, (self.max_health - self.health), 0, #TF_TD_NOSOUND);
 	if (self.health < 0)
@@ -4199,7 +4268,7 @@ void() TeamFortress_RegenerateCyber =
 
 		if (self.owner.armorvalue > self.owner.maxarmor)
 			self.owner.armorvalue = self.owner.maxarmor;
-		if (!(self.owner.job & #JOB_CANNIBAL)) // keep Gorge health above max
+		if (!HasJob(self.owner, #JOB_CANNIBAL)) // keep Gorge health above max
 		if (self.owner.health > self.owner.max_health)
 			self.owner.health = self.owner.max_health;
 	}
@@ -4225,16 +4294,16 @@ void() TeamFortress_RegenerateCells =
 {
 	//WK Borrow this code from TF, since there's no reason to
 	// duplicate it.
-	if (!(self.owner.job & #JOB_THIEF))
+	if (!HasJob(self.owner, #JOB_THIEF))
 		dremove(self);
-	if (!(self.owner.job & #JOB_ACTIVE))
+	if (!(HasJobAndBits(self.owner, #JOB_THIEF, #JOB_ACTIVE)))
 		dremove(self);
 	if (self.owner.health <= 0)
 		dremove(self);
 	self.nextthink = time + #PC_SPY_CELL_REGEN_TIME;
-	if (self.owner.job & #JOB_ACTIVE)
+	if (HasJobAndBits(self.owner, #JOB_THIEF, #JOB_ACTIVE))
 	{
-		if (vlen(self.owner.velocity) > 0 && self.owner.job & #JOB_FULL_HIDE && !self.owner.shadowstep_active)
+		if (vlen(self.owner.velocity) > 0 && HasJobAndBits(self.owner, #JOB_THIEF, #JOB_FULL_HIDE) && !self.owner.shadowstep_active)
 		{		
 				//WK 10/10/7 reworked to incorporate shadowstep
 				self.owner.items = self.owner.items - (self.owner.items & #IT_INVISIBILITY); //Clear icon
@@ -4243,15 +4312,15 @@ void() TeamFortress_RegenerateCells =
 				self.owner.frame = 0;
 				self.owner.weaponframe = 0;
 				self.owner.modelindex = modelindex_eyes;
-				self.owner.job = self.owner.job - (self.owner.job & #JOB_FULL_HIDE);
+				SetBitflagOnJob(self.owner, #JOB_THIEF, #JOB_FULL_HIDE, #FALSE);
 				TeamFortress_SetSpeed(self.owner);			
 		}
-		else if (vlen(self.owner.velocity) == 0 && !(self.owner.job & #JOB_FULL_HIDE))
+		else if (vlen(self.owner.velocity) == 0 && !(HasJobAndBits(self.owner, #JOB_THIEF, #JOB_FULL_HIDE)))
 		{
 				self.owner.frame = 0;
 				self.owner.weaponframe = 0;
 				self.owner.modelindex = modelindex_null;
-				self.owner.job = self.owner.job | #JOB_FULL_HIDE;
+				SetBitflagOnJob(self.owner, #JOB_THIEF, #JOB_FULL_HIDE, #TRUE);
 		}
 	}
 

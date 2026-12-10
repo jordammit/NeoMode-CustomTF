@@ -27,12 +27,17 @@ void(entity targ, entity attacker) ClientObituary =
 		//WK No Obituary for the cursed!
 		if (targ.penance_time > time - 1)
 		{
-			Give_Frags_Out(targ, targ, -1, 0, 1, 1, 0);
+			Give_Frags_Out(targ, targ, -1, 1, 1, 1, targ, targ);
 			return;
 		}
 		
 		//WK 5-15-08 Re-enabled martyrs granting kills to last enemy who hit them
-		if (targ.job & (#JOB_MARTYR | #JOB_ACTIVE) && targ.martyr_enemy != targ && targ.martyr_enemy != world)
+		// (old test, kept as is: Martyr, or any profession active)
+		local float martyrcredit;
+		martyrcredit = HasJob(targ, #JOB_MARTYR);
+		if (!martyrcredit)
+			martyrcredit = BitPresentOnJobs(targ, #JOB_ACTIVE);
+		if (martyrcredit && targ.martyr_enemy != targ && targ.martyr_enemy != world)
 		{
 			deathmsg = targ.stored_deathmsg;
 			attacker = targ.martyr_enemy;
@@ -62,7 +67,7 @@ void(entity targ, entity attacker) ClientObituary =
 				bprint (#PRINT_MEDIUM, "\n");
 			}
 
-			Give_Frags_Out(targ, targ, -1, 0, 1, 1, 0);
+			Give_Frags_Out(targ, targ, -1, 0, 1, 1, targ, targ);
 				return;
 		}
 		
@@ -90,7 +95,7 @@ void(entity targ, entity attacker) ClientObituary =
 				bprint (#PRINT_MEDIUM, "\n");
 			}
 
-			Give_Frags_Out(targ, targ, -1, 0, 1, 1, 0);
+			Give_Frags_Out(targ, targ, -1, 0, 1, 1, targ, targ);
 
 			return;
 		}
@@ -119,7 +124,7 @@ void(entity targ, entity attacker) ClientObituary =
 				bprint (#PRINT_MEDIUM, "\n");
 			}
 
-			Give_Frags_Out(targ, targ, -1, 0, 1, 1, 0);
+			Give_Frags_Out(targ, targ, -1, 0, 1, 1, targ, targ);
 
 			return;
 		}
@@ -129,7 +134,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			//If our own demon killed us, kill demon and cost 2 frags
 			if (attacker.real_owner == targ) {
-				Give_Frags_Out(attacker.real_owner, attacker.real_owner, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker.real_owner, attacker.real_owner, -1, 0, 1, 1, attacker, targ);
 																		//-2
 				bprint (#PRINT_MEDIUM, "The piranha ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -172,7 +177,7 @@ void(entity targ, entity attacker) ClientObituary =
 					bprint (#PRINT_MEDIUM, "\n");					
 				}				 
 
-				Give_Frags_Out(attacker.real_owner, attacker.real_owner, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker.real_owner, attacker.real_owner, 1, 0, 1, 1, attacker, targ);
 
 				return;
 			}
@@ -210,7 +215,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			//If our own demon killed us, kill demon and cost 2 frags
 			if (attacker.real_owner == targ) {
-				Give_Frags_Out(attacker.real_owner, attacker.real_owner, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker.real_owner, attacker.real_owner, -1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, "The scrag ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
 				bprint (#PRINT_MEDIUM, " kills his owner, ");
@@ -252,7 +257,7 @@ void(entity targ, entity attacker) ClientObituary =
 					bprint (#PRINT_MEDIUM, "\n");					
 				}				 
 
-				Give_Frags_Out(attacker.real_owner, attacker.real_owner, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker.real_owner, attacker.real_owner, 1, 0, 1, 1, attacker, targ);
 
 				return;
 			}
@@ -291,7 +296,7 @@ void(entity targ, entity attacker) ClientObituary =
 			//WK 5-15-08 Looks like CH changed it to only -1 frag
 			//If our own demon killed us, kill demon and cost 2 frags
 			if (attacker.real_owner == targ) {
-				Give_Frags_Out(attacker.real_owner, attacker.real_owner, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker.real_owner, attacker.real_owner, -1, 0, 1, 1, attacker, targ);
 				if (deathmsg == #DMSG_DEMON_FIRE)
 				{
 					bprint (#PRINT_MEDIUM, attacker.netname);
@@ -385,7 +390,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 
 			if (!Teammate(targ, attacker.real_owner) || attacker.real_owner.team_no < 1)
-				Give_Frags_Out(attacker.real_owner, attacker.real_owner, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker.real_owner, attacker.real_owner, 1, 0, 1, 1, attacker, targ);
 			return;
 		}
 
@@ -394,7 +399,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (attacker.real_owner == targ)
 			{
-				Give_Frags_Out(attacker.real_owner, attacker.real_owner, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker.real_owner, attacker.real_owner, -1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.netname);
 				bprint (#PRINT_MEDIUM, " is killed by his own gremlin ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -480,8 +485,8 @@ void(entity targ, entity attacker) ClientObituary =
 			
 			if (!Teammate(targ, attacker.real_owner) || attacker.real_owner.team_no < 1)
 			{
-				Give_Frags_Out(attacker.real_owner, attacker.real_owner, 1, 0, 1, 1, 0);
-				Give_Frags_Out(attacker, attacker, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker.real_owner, attacker.real_owner, 1, 0, 1, 1, attacker, targ);
+				Give_Frags_Out(attacker, attacker, 1, 1, 1, 1, attacker, targ);
 			}
 			return;
 		}
@@ -493,7 +498,7 @@ void(entity targ, entity attacker) ClientObituary =
 			GetRank(attacker); // Sponsored by SB-1 Tech
 			if (attacker.real_owner == targ)
 			{
-				Give_Frags_Out(attacker.real_owner, attacker.real_owner, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker.real_owner, attacker.real_owner, -1, 0, 1, 1, attacker, targ);
 
 				bprint (#PRINT_MEDIUM, targ.netname);
 				bprint (#PRINT_MEDIUM, " is killed by his own mercenary ");
@@ -595,8 +600,8 @@ void(entity targ, entity attacker) ClientObituary =
 			
 			if (!Teammate(targ, attacker.real_owner) || attacker.real_owner.team_no < 1)
 			{
-				Give_Frags_Out(attacker.real_owner, attacker.real_owner, 1, 0, 1, 1, 0);
-				Give_Frags_Out(attacker, attacker, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker.real_owner, attacker.real_owner, 1, 0, 1, 1, attacker, targ);
+				Give_Frags_Out(attacker, attacker, 1, 1, 1, 1, attacker, targ);
 			}
 			return;
 		}
@@ -604,7 +609,7 @@ void(entity targ, entity attacker) ClientObituary =
 		if (attacker.classname == "monster_shambler")
 		{
 			if (attacker.real_owner == targ) {
-				Give_Frags_Out(attacker.real_owner, attacker.real_owner, -1, 0, 1, 1, 0);		  
+				Give_Frags_Out(attacker.real_owner, attacker.real_owner, -1, 0, 1, 1, attacker, targ);		  
 				if (deathmsg == #DMSG_LIGHTNING)
 				{
 					bprint (#PRINT_MEDIUM, attacker.netname);
@@ -758,7 +763,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 
 			if (!Teammate(targ, attacker.real_owner) || attacker.real_owner.team_no < 1)
-				Give_Frags_Out(attacker.real_owner, attacker.real_owner, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker.real_owner, attacker.real_owner, 1, 0, 1, 1, attacker, targ);
 			return;
 		}
 		
@@ -770,7 +775,7 @@ void(entity targ, entity attacker) ClientObituary =
 			bprint (#PRINT_MEDIUM, "\n");
 
 			if (!Teammate(targ, attacker.owner) || attacker.owner.team_no < 1)
-				Give_Frags_Out(attacker.owner, attacker.owner, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker.owner, attacker.owner, 1, 0, 1, 1, attacker, targ);
 			return;
 		}
 
@@ -780,7 +785,7 @@ void(entity targ, entity attacker) ClientObituary =
 			bprint (#PRINT_MEDIUM, targ.netname);
 			bprint (#PRINT_MEDIUM, "'s telefrag\n");
 
-			Give_Frags_Out(targ, targ, -1, 1, 1, 1, 0);
+			Give_Frags_Out(targ, targ, -1, 1, 1, 1, attacker, targ);
 			return;
 		}
 
@@ -793,7 +798,7 @@ void(entity targ, entity attacker) ClientObituary =
 			bprint (#PRINT_MEDIUM, attacker.owner.netname);
 			bprint (#PRINT_MEDIUM, "'s a confluence of invulnerability\n");
 
-			Give_Frags_Out (targ, targ, -1, 1, 1, 1, 0);
+			Give_Frags_Out (targ, targ, -1, 1, 1, 1, attacker, targ);
 			return;
 		}
 
@@ -931,13 +936,13 @@ void(entity targ, entity attacker) ClientObituary =
 				}
 				else if (deathmsg == #DMSG_LIGHTNING && targ.waterlevel > 1)
 				{
-					Give_Frags_Out(attacker, attacker, -1, 0, 1, 1, 1);
+					Give_Frags_Out(attacker, attacker, -1, 0, 1, 1, attacker, targ);
 					bprint (#PRINT_MEDIUM, " discharges into the water.\n");
 					return;
 				}
 				
 				// killed self
-				Give_Frags_Out(attacker, attacker, -1, 0, 1, 1, 1);
+				Give_Frags_Out(attacker, attacker, -1, 0, 1, 1, attacker, targ);
 
 				bprint(#PRINT_MEDIUM, deathstring);
 				return;
@@ -946,9 +951,9 @@ void(entity targ, entity attacker) ClientObituary =
 			{
 				// killed a team member
 				if (Teammate(targ, attacker) )
-					Give_Frags_Out(attacker, attacker, -1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, attacker, -1, 0, 1, 1, attacker, targ);
 				else
-					Give_Frags_Out(attacker, attacker, 1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, attacker, 1, 0, 1, 1, attacker, targ);
 
 				if (deathmsg == #DMSG_MEDIKIT)
 				{
@@ -1200,17 +1205,17 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 1, 1, 1, 1);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 
 				//WK 5-15-08 Handle TKD Quad Duels
-				if (attacker.job & #JOB_TKD && attacker.martyr_enemy == targ && attacker.items & #IT_QUAD) {
+				if (HasJob(attacker, #JOB_TKD) && attacker.tkd_opponent == targ && attacker.items & #IT_QUAD) {
 					bprint(#PRINT_MEDIUM,attacker.netname);
 					bprint(#PRINT_MEDIUM," won the duel against ");
 					bprint(#PRINT_MEDIUM, targ.netname);
 					bprint(#PRINT_MEDIUM,"!\n");
-					attacker.martyr_enemy = world;
-					targ.martyr_enemy = world;
-					Give_Frags_Out(attacker, targ, 1, 1, 1, 1, 1); //Give bonus frag for winning duel
+					attacker.tkd_opponent = world;
+					targ.tkd_opponent = world;
+					Give_Frags_Out(attacker, targ, 1, 1, 1, 1, attacker, targ); //Give bonus frag for winning duel
 				}
 
 				if (attacker.tfstate & #TFSTATE_INSPIRED) 
@@ -1455,7 +1460,7 @@ void(entity targ, entity attacker) ClientObituary =
 
 					if (attacker.cutf_items & #CUTF_KNIFE)
 					{
-						if (attacker.job & #JOB_WARLOCK)
+						if (HasJob(attacker, #JOB_WARLOCK))
 						{
 							if (rnum < 0.33)
 								deathstring = " is forced to donate his blood by ";
@@ -1567,7 +1572,7 @@ void(entity targ, entity attacker) ClientObituary =
 					deathstring = " was lobotomized by ";
 					deathstring2 = "'s psionic mind blast\n";
 				}
-				else if (deathmsg == #DMSG_MEGASLAM)
+				else if (deathmsg == #DMSG_DIVEBOMBER)
 				{
 					deathstring = " was flattened by ";
 					deathstring2 = "'s divebomb\n";
@@ -1740,7 +1745,7 @@ void(entity targ, entity attacker) ClientObituary =
 				}
 				else if (deathmsg == #DMSG_BACKSTAB)
 				{
-					if (attacker.job & #JOB_WARLOCK && random() < 0.33)
+					if (random() < 0.33 && HasJob(attacker, #JOB_WARLOCK))
 					{
 						bprint(#PRINT_MEDIUM,attacker.netname);
 						bprint(#PRINT_MEDIUM," extirpates ");
@@ -1794,7 +1799,7 @@ void(entity targ, entity attacker) ClientObituary =
 				{
 					bprint (#PRINT_MEDIUM, targ.netname);
 					bprint (#PRINT_MEDIUM, " dispenses with himself\n");
-					Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 				}
 				else
 				{
@@ -1803,9 +1808,9 @@ void(entity targ, entity attacker) ClientObituary =
 					bprint (#PRINT_MEDIUM, attacker.real_owner.netname);
 					bprint (#PRINT_MEDIUM, "'s dispenser\n");
 					if (Teammate(targ, attacker))
-						Give_Frags_Out(attacker, attacker, -1, 0, 1, 1, 0);
+						Give_Frags_Out(attacker, attacker, -1, 0, 1, 1, attacker, targ);
 					else
-						Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+						Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				}
 			}
 			else
@@ -1814,7 +1819,7 @@ void(entity targ, entity attacker) ClientObituary =
 				{
 					bprint (#PRINT_MEDIUM, targ.netname);
 					bprint (#PRINT_MEDIUM, " is blown apart by his trapped dispenser\n");
-					Give_Frags_Out(attacker.real_owner, attacker, -1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker.real_owner, attacker, -1, 0, 1, 1, attacker, targ);
 				}
 				else if (targ == attacker.martyr_enemy)
 				{
@@ -1822,7 +1827,7 @@ void(entity targ, entity attacker) ClientObituary =
 					bprint (#PRINT_MEDIUM, " should've stayed away from ");
 					bprint (#PRINT_MEDIUM, attacker.real_owner.netname);
 					bprint (#PRINT_MEDIUM, "'s dispenser\n");
-					Give_Frags_Out(attacker.martyr_enemy, attacker, -1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker.martyr_enemy, attacker, -1, 0, 1, 1, attacker, targ);
 				}
 				else
 				{
@@ -1832,7 +1837,7 @@ void(entity targ, entity attacker) ClientObituary =
 					bprint (#PRINT_MEDIUM, " is blown to pieces by ");
 					bprint (#PRINT_MEDIUM, attacker.real_owner.netname);
 					bprint (#PRINT_MEDIUM, "'s trapped dispenser\n");
-					Give_Frags_Out(attacker.martyr_enemy, targ, 1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker.martyr_enemy, targ, 1, 0, 1, 1, attacker, targ);
 				}
 			}
 			return;
@@ -1858,10 +1863,10 @@ void(entity targ, entity attacker) ClientObituary =
 				if (Teammate(targ, attacker)) {//remove frags if team member
 				//CH its not the sentry/tesla's fault so only take from owner
 				//	Give_Frags_Out(attacker, targ, -1, 0, 2, 0, 0); //gun
-					Give_Frags_Out(attacker.real_owner, targ, -1, 1, 1, 1, 0);
+					Give_Frags_Out(attacker.real_owner, targ, -1, 0, 1, 1, attacker, targ);
 				} else {
-					Give_Frags_Out(attacker, targ, 1, 0, 2, 0, 0); //gun
-					Give_Frags_Out(attacker.real_owner, targ, 1, 1, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, 1, 0, 2, 0, attacker, targ); //gun
+					Give_Frags_Out(attacker.real_owner, targ, 1, 0, 1, 1, attacker, targ);
 				} 
 
 				if (deathmsg == #DMSG_SENTRYGUN_ROCKET)
@@ -1922,7 +1927,7 @@ void(entity targ, entity attacker) ClientObituary =
 		}
 		else
 		{
-			Give_Frags_Out(targ, targ, -1, 1, 1, 1, 0);
+			Give_Frags_Out(targ, targ, -1, 0, 1, 1, attacker, targ);
 			rnum = targ.watertype;
 
 			bprint (#PRINT_HIGH, targ.netname);
@@ -2059,8 +2064,8 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (!Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 2, 0, 0); //Tesla
-				Give_Frags_Out(attacker.real_owner, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 2, 0, attacker, targ); //Tesla
+				Give_Frags_Out(attacker.real_owner, targ, 1, 0, 1, 1, attacker, targ);
 
 				deathstring = GetMonsterName(targ);
 
@@ -2077,8 +2082,8 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 2, 0, 0); //Tesla
-				Give_Frags_Out(attacker.real_owner, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 2, 0, attacker, targ); //Tesla
+				Give_Frags_Out(attacker.real_owner, targ, -1, 0, 1, 1, attacker, targ);
 
 				bprint (#PRINT_MEDIUM, targ.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -2098,8 +2103,8 @@ void(entity targ, entity attacker) ClientObituary =
 			{
 				if (!Teammate(targ.real_owner, attacker.real_owner))
 				{
-					Give_Frags_Out(attacker, targ, 1, 0, 2, 0, 0); //Tesla
-					Give_Frags_Out(attacker.real_owner, targ, 1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, 1, 0, 2, 0, attacker, targ); //Tesla
+					Give_Frags_Out(attacker.real_owner, targ, 1, 0, 1, 1, attacker, targ);
 
 					bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 					bprint (#PRINT_MEDIUM, "'s scrag, ");
@@ -2111,8 +2116,8 @@ void(entity targ, entity attacker) ClientObituary =
 				}
 				else
 				{
-					Give_Frags_Out(attacker, targ, -1, 0, 2, 0, 0); //Tesla
-					Give_Frags_Out(attacker.real_owner, targ, -1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, -1, 0, 2, 0, attacker, targ); //Tesla
+					Give_Frags_Out(attacker.real_owner, targ, -1, 0, 1, 1, attacker, targ);
 
 					bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 					bprint (#PRINT_MEDIUM, "'s friendly scrag, ");
@@ -2132,7 +2137,7 @@ void(entity targ, entity attacker) ClientObituary =
 				{
 					if (attacker == targ.real_owner)
 					{
-						Give_Frags_Out(attacker, targ, -2, 0, 1, 1, 0);
+						Give_Frags_Out(attacker, targ, -2, 0, 1, 1, attacker, targ);
 						bprint (#PRINT_MEDIUM, attacker.netname);
 
 						if (deathmsg == #DMSG_LASERCANNON)
@@ -2142,7 +2147,7 @@ void(entity targ, entity attacker) ClientObituary =
 					}
 					else
 					{
-						Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0); // killed a team demon
+						Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ); // killed a team demon
 
 						bprint (#PRINT_MEDIUM, attacker.netname);
 						
@@ -2159,7 +2164,7 @@ void(entity targ, entity attacker) ClientObituary =
 				}
 				else
 				{
-					Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 
 					if (deathmsg == #DMSG_LASERCANNON)
 					{
@@ -2188,7 +2193,7 @@ void(entity targ, entity attacker) ClientObituary =
 			GetRank(attacker);
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.undercover_name);
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -2202,7 +2207,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s scrag, ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -2219,7 +2224,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -2232,7 +2237,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s scrag, ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -2248,7 +2253,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, "The shambler ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -2262,7 +2267,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s scrag, ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -2278,7 +2283,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -2291,7 +2296,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, attacker.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s scrag, ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -2307,7 +2312,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, "The piranha ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -2321,7 +2326,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, attacker.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s piranha, ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -2337,7 +2342,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, "The gremlin ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -2351,7 +2356,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, attacker.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s gremlin, ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -2372,8 +2377,8 @@ void(entity targ, entity attacker) ClientObituary =
 			{
 				if (!Teammate(targ.real_owner, attacker.real_owner))
 				{
-					Give_Frags_Out(attacker, targ, 1, 0, 2, 0, 0); //Tesla
-					Give_Frags_Out(attacker.real_owner, targ, 1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, 1, 0, 2, 0, attacker, targ); //Tesla
+					Give_Frags_Out(attacker.real_owner, targ, 1, 0, 1, 1, attacker, targ);
 
 					bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 					bprint (#PRINT_MEDIUM, "'s gremlin, ");
@@ -2385,8 +2390,8 @@ void(entity targ, entity attacker) ClientObituary =
 				}
 				else
 				{
-					Give_Frags_Out(attacker, targ, -1, 0, 2, 0, 0); //Tesla
-					Give_Frags_Out(attacker.real_owner, targ, -1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, -1, 0, 2, 0, attacker, targ); //Tesla
+					Give_Frags_Out(attacker.real_owner, targ, -1, 0, 1, 1, attacker, targ);
 
 					bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 					bprint (#PRINT_MEDIUM, "'s gremlin, ");
@@ -2406,7 +2411,7 @@ void(entity targ, entity attacker) ClientObituary =
 				{
 					if (attacker == targ.real_owner)
 					{
-						Give_Frags_Out(attacker, targ, -2, 0, 1, 1, 0);
+						Give_Frags_Out(attacker, targ, -2, 0, 1, 1, attacker, targ);
 						bprint (#PRINT_MEDIUM, attacker.netname);
 
 						if (deathmsg == #DMSG_LASERCANNON)
@@ -2416,7 +2421,7 @@ void(entity targ, entity attacker) ClientObituary =
 					}
 					else
 					{
-						Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+						Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 
 						bprint (#PRINT_MEDIUM, attacker.netname);
 						
@@ -2433,7 +2438,7 @@ void(entity targ, entity attacker) ClientObituary =
 				}
 				else
 				{
-					Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 
 					if (deathmsg == #DMSG_LASERCANNON)
 					{
@@ -2462,7 +2467,7 @@ void(entity targ, entity attacker) ClientObituary =
 			GetRank(attacker);
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.undercover_name);
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -2476,7 +2481,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s gremlin, ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -2493,7 +2498,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -2506,7 +2511,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s gremlin, ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -2522,7 +2527,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, "The shambler ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -2536,7 +2541,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s gremlin, ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -2552,7 +2557,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -2565,7 +2570,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, attacker.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s scrag, ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -2581,7 +2586,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, "The piranha ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -2595,7 +2600,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, attacker.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s piranha, ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -2619,7 +2624,7 @@ void(entity targ, entity attacker) ClientObituary =
 			
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, "The gremlin ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -2633,7 +2638,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, attacker.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s gremlin, ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -2654,8 +2659,8 @@ void(entity targ, entity attacker) ClientObituary =
 			{
 				if (!Teammate(targ.real_owner, attacker.real_owner))
 				{
-					Give_Frags_Out(attacker, targ, 1, 0, 2, 0, 0); //Tesla
-					Give_Frags_Out(attacker.real_owner, targ, 1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, 1, 0, 2, 0, attacker, targ); //Tesla
+					Give_Frags_Out(attacker.real_owner, targ, 1, 0, 1, 1, attacker, targ);
 
 					bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 					bprint (#PRINT_MEDIUM, "'s demon, ");
@@ -2667,8 +2672,8 @@ void(entity targ, entity attacker) ClientObituary =
 				}
 				else
 				{
-					Give_Frags_Out(attacker, targ, -1, 0, 2, 0, 0); //Tesla
-					Give_Frags_Out(attacker.real_owner, targ, -1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, -1, 0, 2, 0, attacker, targ); //Tesla
+					Give_Frags_Out(attacker.real_owner, targ, -1, 0, 1, 1, attacker, targ);
 
 					bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 					bprint (#PRINT_MEDIUM, "'s friendly demon, ");
@@ -2688,13 +2693,13 @@ void(entity targ, entity attacker) ClientObituary =
 				{
 					if (attacker == targ.real_owner)
 					{
-						Give_Frags_Out(attacker, targ, -2, 0, 1, 1, 0);
+						Give_Frags_Out(attacker, targ, -2, 0, 1, 1, attacker, targ);
 						bprint (#PRINT_MEDIUM, attacker.netname);
 						bprint (#PRINT_MEDIUM, " kills his own fiend!\n");
 					}
 					else
 					{
-						Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+						Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 
 						bprint (#PRINT_MEDIUM, attacker.netname);
 						bprint (#PRINT_MEDIUM, " mows down the friendly demon ");
@@ -2706,7 +2711,7 @@ void(entity targ, entity attacker) ClientObituary =
 				}
 				else
 				{
-					Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 					bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 					bprint (#PRINT_MEDIUM, "'s demon, ");
 					bprint (#PRINT_MEDIUM, targ.netname);
@@ -2724,7 +2729,7 @@ void(entity targ, entity attacker) ClientObituary =
 			GetRank(attacker);
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.undercover_name);
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -2738,7 +2743,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s demon, ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -2763,7 +2768,7 @@ void(entity targ, entity attacker) ClientObituary =
 			
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -2776,7 +2781,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s demon, ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -2792,7 +2797,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -2805,7 +2810,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s demon, ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -2821,7 +2826,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -2834,7 +2839,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s demon, ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -2850,7 +2855,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -2863,7 +2868,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s demon, ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -2879,7 +2884,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -2892,7 +2897,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s demon, ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -2914,8 +2919,8 @@ void(entity targ, entity attacker) ClientObituary =
 			{
 				if (!Teammate(targ.real_owner, attacker.real_owner))
 				{
-					Give_Frags_Out(attacker, targ, 1, 0, 2, 0, 0); //Tesla
-					Give_Frags_Out(attacker.real_owner, targ, 1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, 1, 0, 2, 0, attacker, targ); //Tesla
+					Give_Frags_Out(attacker.real_owner, targ, 1, 0, 1, 1, attacker, targ);
 
 					bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 					bprint (#PRINT_MEDIUM, "'s mercenary soldier, ");
@@ -2928,8 +2933,8 @@ void(entity targ, entity attacker) ClientObituary =
 				}
 				else
 				{
-					Give_Frags_Out(attacker, targ, -1, 0, 2, 0, 0); //Tesla
-					Give_Frags_Out(attacker.real_owner, targ, -1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, -1, 0, 2, 0, attacker, targ); //Tesla
+					Give_Frags_Out(attacker.real_owner, targ, -1, 0, 1, 1, attacker, targ);
 
 					bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 					bprint (#PRINT_MEDIUM, "'s friendly soldier, ");
@@ -2950,13 +2955,13 @@ void(entity targ, entity attacker) ClientObituary =
 				{
 					if (attacker == targ.real_owner)
 					{
-						Give_Frags_Out(attacker, targ, -2, 0, 1, 1, 0);
+						Give_Frags_Out(attacker, targ, -2, 0, 1, 1, attacker, targ);
 						bprint (#PRINT_MEDIUM, attacker.netname);
 						bprint (#PRINT_MEDIUM, " kills his own soldier!\n");
 					}
 					else
 					{
-						Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+						Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 
 						bprint (#PRINT_MEDIUM, attacker.netname);
 						bprint (#PRINT_MEDIUM, " mows down the friendly soldier ");
@@ -2969,7 +2974,7 @@ void(entity targ, entity attacker) ClientObituary =
 				}
 				else
 				{
-					Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 					bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 					bprint (#PRINT_MEDIUM, "'s mercenary soldier, ");
 					bprint (#PRINT_MEDIUM, targ.undercover_name);
@@ -2985,7 +2990,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -2999,7 +3004,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s soldier, ");
 				bprint (#PRINT_MEDIUM, targ.undercover_name);
@@ -3016,7 +3021,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -3030,7 +3035,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s soldier, ");
 				bprint (#PRINT_MEDIUM, targ.undercover_name);
@@ -3058,7 +3063,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}	
 			if (Teammate(targ.real_owner,attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.undercover_name);
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -3073,7 +3078,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s soldier, ");
 				bprint (#PRINT_MEDIUM, targ.undercover_name);
@@ -3091,7 +3096,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				//bprint (#PRINT_MEDIUM, attacker.undercover_name);
 				bprint (#PRINT_MEDIUM, "The scrag ");
@@ -3107,7 +3112,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s soldier, ");
 				bprint (#PRINT_MEDIUM, targ.undercover_name);
@@ -3125,7 +3130,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				//bprint (#PRINT_MEDIUM, attacker.undercover_name);
 				bprint (#PRINT_MEDIUM, "The piranha ");
@@ -3141,7 +3146,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s soldier, ");
 				bprint (#PRINT_MEDIUM, targ.undercover_name);
@@ -3159,7 +3164,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				//bprint (#PRINT_MEDIUM, attacker.undercover_name);
 				bprint (#PRINT_MEDIUM, "The gremlin ");
@@ -3175,7 +3180,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s soldier, ");
@@ -3199,8 +3204,8 @@ void(entity targ, entity attacker) ClientObituary =
 			{
 				if (!Teammate(targ.real_owner, attacker.real_owner))
 				{
-					Give_Frags_Out(attacker, targ, 1, 0, 2, 0, 0); //Tesla
-					Give_Frags_Out(attacker.real_owner, targ, 1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, 1, 0, 2, 0, attacker, targ); //Tesla
+					Give_Frags_Out(attacker.real_owner, targ, 1, 0, 1, 1, attacker, targ);
 
 					bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 					bprint (#PRINT_MEDIUM, "'s shambler, ");
@@ -3212,8 +3217,8 @@ void(entity targ, entity attacker) ClientObituary =
 				}
 				else
 				{
-					Give_Frags_Out(attacker, targ, -1, 0, 2, 0, 0); //Tesla
-					Give_Frags_Out(attacker.real_owner, targ, -1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, -1, 0, 2, 0, attacker, targ); //Tesla
+					Give_Frags_Out(attacker.real_owner, targ, -1, 0, 1, 1, attacker, targ);
 
 					bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 					bprint (#PRINT_MEDIUM, "'s friendly shambler, ");
@@ -3233,13 +3238,13 @@ void(entity targ, entity attacker) ClientObituary =
 				{
 					if (attacker == targ.real_owner)
 					{
-						Give_Frags_Out(attacker, targ, -2, 0, 1, 1, 0);
+						Give_Frags_Out(attacker, targ, -2, 0, 1, 1, attacker, targ);
 						bprint (#PRINT_MEDIUM, attacker.netname);
 						bprint (#PRINT_MEDIUM, " kills his own shambler!\n");
 					}
 					else
 					{
-						Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+						Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 
 						bprint (#PRINT_MEDIUM, attacker.netname);
 						bprint (#PRINT_MEDIUM, " mows down the friendly shambler ");
@@ -3251,7 +3256,7 @@ void(entity targ, entity attacker) ClientObituary =
 				}
 				else
 				{
-					Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 					bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 					bprint (#PRINT_MEDIUM, "'s shambler, ");
 					bprint (#PRINT_MEDIUM, targ.netname);
@@ -3269,7 +3274,7 @@ void(entity targ, entity attacker) ClientObituary =
 			//custom_demon_name(attacker);
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -3282,7 +3287,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s shambler, ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -3298,7 +3303,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -3311,7 +3316,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s shambler, ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -3328,7 +3333,7 @@ void(entity targ, entity attacker) ClientObituary =
 			GetRank(attacker);
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, targ.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -3342,7 +3347,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, attacker.undercover_name);
 				bprint (#PRINT_MEDIUM, attacker.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -3360,7 +3365,7 @@ void(entity targ, entity attacker) ClientObituary =
 			// condition reversed forconvenience
 			if (!Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, "The scrag ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -3375,7 +3380,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 				//bprint (#PRINT_MEDIUM, attacker.undercover_name);
 				bprint (#PRINT_MEDIUM, "The scrag ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -3394,7 +3399,7 @@ void(entity targ, entity attacker) ClientObituary =
 			// condition reversed forconvenience
 			if (!Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, "The piranha ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -3409,7 +3414,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 				//bprint (#PRINT_MEDIUM, attacker.undercover_name);
 				bprint (#PRINT_MEDIUM, "The piranha ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -3428,7 +3433,7 @@ void(entity targ, entity attacker) ClientObituary =
 			// condition reversed forconvenience
 			if (!Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, "The gremlin ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -3443,7 +3448,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 				//bprint (#PRINT_MEDIUM, attacker.undercover_name);
 				bprint (#PRINT_MEDIUM, "The gremlin ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -3466,8 +3471,8 @@ void(entity targ, entity attacker) ClientObituary =
 			{
 				if (!Teammate(targ.real_owner, attacker.real_owner))
 				{
-					Give_Frags_Out(attacker, targ, 1, 0, 2, 0, 0); //Tesla
-					Give_Frags_Out(attacker.real_owner, targ, 1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, 1, 0, 2, 0, attacker, targ); //Tesla
+					Give_Frags_Out(attacker.real_owner, targ, 1, 0, 1, 1, attacker, targ);
 
 					bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 					bprint (#PRINT_MEDIUM, "'s piranha, ");
@@ -3479,8 +3484,8 @@ void(entity targ, entity attacker) ClientObituary =
 				}
 				else
 				{
-					Give_Frags_Out(attacker, targ, -1, 0, 2, 0, 0); //Tesla
-					Give_Frags_Out(attacker.real_owner, targ, -1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, -1, 0, 2, 0, attacker, targ); //Tesla
+					Give_Frags_Out(attacker.real_owner, targ, -1, 0, 1, 1, attacker, targ);
 
 					bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 					bprint (#PRINT_MEDIUM, "'s friendly piranha, ");
@@ -3500,13 +3505,13 @@ void(entity targ, entity attacker) ClientObituary =
 				{
 					if (attacker == targ.real_owner)
 					{
-						Give_Frags_Out(attacker, targ, -2, 0, 1, 1, 0);
+						Give_Frags_Out(attacker, targ, -2, 0, 1, 1, attacker, targ);
 						bprint (#PRINT_MEDIUM, attacker.netname);
 						bprint (#PRINT_MEDIUM, " kills his own piranha!\n");
 					}
 					else
 					{
-						Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+						Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 
 						bprint (#PRINT_MEDIUM, attacker.netname);
 						bprint (#PRINT_MEDIUM, " kills the friendly piranha ");
@@ -3518,7 +3523,7 @@ void(entity targ, entity attacker) ClientObituary =
 				}
 				else
 				{
-					Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 					
 					if (rnum < 0.5)
 					{
@@ -3548,7 +3553,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -3561,7 +3566,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s piranha, ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -3577,7 +3582,7 @@ void(entity targ, entity attacker) ClientObituary =
 		{
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, attacker.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -3590,7 +3595,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, targ.real_owner.netname);
 				bprint (#PRINT_MEDIUM, "'s piranha, ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -3607,7 +3612,7 @@ void(entity targ, entity attacker) ClientObituary =
 			GetRank(attacker);
 			if (Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, targ.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -3621,7 +3626,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				bprint (#PRINT_MEDIUM, attacker.undercover_name);
 				bprint (#PRINT_MEDIUM, attacker.netname);
 				bprint (#PRINT_MEDIUM, " (");
@@ -3639,7 +3644,7 @@ void(entity targ, entity attacker) ClientObituary =
 			// condition reversed forconvenience
 			if (!Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, "The piranha ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -3654,7 +3659,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 				//bprint (#PRINT_MEDIUM, attacker.undercover_name);
 				bprint (#PRINT_MEDIUM, "The piranha ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -3673,7 +3678,7 @@ void(entity targ, entity attacker) ClientObituary =
 			// condition reversed forconvenience
 			if (!Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, "The scrag ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -3688,7 +3693,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 				//bprint (#PRINT_MEDIUM, attacker.undercover_name);
 				bprint (#PRINT_MEDIUM, "The scrag ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -3707,7 +3712,7 @@ void(entity targ, entity attacker) ClientObituary =
 			// condition reversed forconvenience
 			if (!Teammate(targ.real_owner, attacker.real_owner))
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 					
 				bprint (#PRINT_MEDIUM, "The gremlin ");
 				bprint (#PRINT_MEDIUM, targ.netname);
@@ -3722,7 +3727,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else
 			{
-				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, -1, 0, 1, 1, attacker, targ);
 				//bprint (#PRINT_MEDIUM, attacker.undercover_name);
 				bprint (#PRINT_MEDIUM, "The gremlin ");
 				bprint (#PRINT_MEDIUM, attacker.netname);
@@ -3745,8 +3750,8 @@ void(entity targ, entity attacker) ClientObituary =
 			if (targ.classname == "building_sentrygun" ||
 				targ.classname == "building_tesla") 
 			{
-				Give_Frags_Out(attacker, targ, 1, 0, 2, 0, 0); //Tesla
-				Give_Frags_Out(attacker.real_owner, targ, 1, 0, 1, 1, 0);
+				Give_Frags_Out(attacker, targ, 1, 0, 2, 0, attacker, targ); //Tesla
+				Give_Frags_Out(attacker.real_owner, targ, 1, 0, 1, 1, attacker, targ);
 			}
 		}
 		bprint (#PRINT_MEDIUM, targ.real_owner.netname);
@@ -3924,7 +3929,7 @@ void(entity targ, entity attacker) ClientObituary =
 				if (targ.classname == "building_sentrygun" ||
 					targ.classname == "building_tesla")
 				{
-					Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				}
 			}
 
@@ -3967,7 +3972,7 @@ void(entity targ, entity attacker) ClientObituary =
 				if (targ.classname == "building_sentrygun" ||
 					targ.classname == "building_tesla")
 				{
-					Give_Frags_Out(attacker, targ, 1, 0, 1, 1, 0);
+					Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				}
 			}
 			return;

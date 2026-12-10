@@ -137,7 +137,7 @@ void() VWEP_Update =
 	{
 		if (self.cutf_items & #CUTF_KNIFE)
 		{
-			if (self.job & #JOB_BLOODY_KNIFE)
+			if (BitPresentOnJobs(self, #JOB_BLOODY_KNIFE))
 				vw = #VW_KNIFE2;
 			else
 				vw = #VW_KNIFE;

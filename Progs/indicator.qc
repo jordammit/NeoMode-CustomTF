@@ -210,7 +210,7 @@ float(entity p) Indicator_OwnerShown =
 	// Thieves hiding, either phase. Hiding swaps to eyes.mdl then the
 	// null model, which the model check below would also catch; the
 	// flags make it explicit.
-	if ((p.job & #JOB_THIEF) && (p.job & (#JOB_ACTIVE | #JOB_FULL_HIDE)))
+	if (HasJobAndBits(p, #JOB_THIEF, #JOB_ACTIVE | #JOB_FULL_HIDE))
 		return #FALSE;
 
 	// Invisible (ring, spy invisibility, thief) or not drawn at all.

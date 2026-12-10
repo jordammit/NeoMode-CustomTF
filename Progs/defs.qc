@@ -981,12 +981,21 @@ void(entity ent, float touchtriggers) linkedict = #147;
 // HyperSonic's CrossProduct:
 // PZ: This exists in PQWSV, but I'm not using it right now, and this definition conflicts with an existing non-built-in definition.
 //vector(vector vec1, vector vec2) crossproduct = #148;
+void(entity attacker, entity targ, float dmsg, float katt, float ktar, float teammates) logfrag2 = #149;
+float(float index, string subst) getmaplist = #150;
+float() isfraglogging = #151;
 
 // In MVDSV already
 float(float input) sin = #60;
 float(float input) cos = #61;
 
 void (vector v1, vector minsize, vector maxsize, vector v2, float nomonsters, entity ignore) tracebox = #90;
+
+// June 2023
+void(entity e, string cmd) stuffcmd2 = #152;
+// End June 2023
+
+void(float kind, string st1, string st2, float f1, float f2, float f3, float f4, float f5) GibBot_Event = #153; // September 2024
 
 #endif // End of PQWSV built-in's assignments
 
@@ -1026,6 +1035,14 @@ float(entity targ, entity inflictor) CanDamage;
 .float		tf_items;			// Another flag for player items
 .float		job;				// WK Yet another flag for player items //WK CAUTION: IF YOU EVER CHANGE THIS, CPQWSV THIEF CODE WILL BREAK
 .float		job_finished;		// WK Time for job ability to end/reload
+// STAL backport: slots 2 and 3, same layout as .job (one profession bit + that slot's own state bits). 
+// Only used when maxjobs > 1.
+.float		job2;
+.float		job3;
+.float		job_finished2;
+.float		job_finished3;
+.float		lastJobUsed;		// prozac (Sep 2026): slot of the last skill used
+.float		global_jobfinished;	// prozac (Sep 2026): no switching to another slot before this
 .float		tf_items_flags; 	// Flags for the player items
 .float		no_grenades_1;		// Number of grenades of type 1 being carried
 .float		no_grenades_2;		// Number of grenades of type 2 being carried
@@ -1271,19 +1288,27 @@ float custom_mode;
 
 // STAL
 float skillset_neo; // localinfo skillset: classic = 0, neo (default) = 1. Read at map start only.
+float maxjobs;      // localinfo maxjobs 1..3 (default 3): professions a custom player may own. Read at map start only.
+
+// Extra spawn parms 
+// An engine without them leaves them at 0. Keep them OUT of the system-globals block
+float parm17, parm18, parm19, parm20, parm21, parm22, parm23, parm24;
+float parm25, parm26, parm27, parm28, parm29, parm30, parm31, parm32;
+void() ClearExtraParms;
+void() GetSpecOptions;      // spectator's parms (status bar, admin), see spectate.qc
 void(entity p, float refund) SkillsetSanitize;
 .float cannibal_level;  // Gorge: level 0..CANNIBAL_LEVELS, raises the max-health cap
 .float cannibal_eaten;  // Gorge: corpses eaten since the profession was bought
 float cannibal_eating;   // TRUE while a Gorge bite calls DamageCorpse
 void() JobCannibal;
-.float megaslam_state;   // Mega Slam: 0 idle, 1 rising, 2 hanging at the top, 3 slamming down
-.float megaslam_oldgrav; // gravity to put back after the slam
-.float megaslam_risestop; // Mega Slam: frame where the reverse death animation (getting up) ends
-void(entity p) MegaSlamRiseEnd;
+.float divebomber_state;   // Divebomber: 0 idle, 1 rising, 2 hanging at the top, 3 slamming down
+.float divebomber_oldgrav; // gravity to put back after the slam
+.float divebomber_risestop; // Divebomber: frame where the reverse death animation (getting up) ends
+void(entity p) DivebomberRiseEnd;
 .vector deflect_dir;     // Deflector: direction the shield faces
 float deflector_busy;    // TRUE while a reflected shot is applied
-void() JobMegaSlam;
-void() MegaSlamLaunch;
+void() JobDivebomber;
+void() DivebomberLaunch;
 void() JobDeflector;
 float(entity targ, entity inflictor, entity attacker, float damage) DeflectorReflectShot;
 float(entity p) HasFavor;
@@ -1336,6 +1361,12 @@ float no_punish;
 float no_votemap;
 
 float no_bright;
+float no_flog; // January 2023 - localinfo no_flog 1 turns extended frag logging off
+float stats_off_formap; // April 2025 - admin "no_flog": no frag logging for the rest of the map
+.float real_kills; // January 2024 - kills of enemies this game (counted even with no_flog)
+void(entity attacker, entity targ, float toadd) LogFragEx;
+void() GetLastValidFLog;
+string(float numfraglog) GetFragLogFilename;
 
 float disabledstuff1;
 float disabledstuff2;
@@ -1579,6 +1610,8 @@ float		rj; 				// Rocket Jump Modifier
 // WK Sell off frags
 #define TF_SELL 		187
 #define TF_SKILL			200
+#define TF_SKILL2			208 // modern prozac numbers; 208/209 were only used by the commented-out admin impulses
+#define TF_SKILL3			209
 #define TF_LAY			201 //MegaTFer killer
 
 #define TF_DROPITEMS		202 //CH
@@ -1863,7 +1896,7 @@ float		rj; 				// Rocket Jump Modifier
 #define JOB_TKD 			262144 // WK 4/27/7 Tae Kwon Do -- Boot to the Head!
 #define JOB_PSION				524288 // WK 4/27/7 Psionizes people! In air, drop them. On ground, pulls close.
 #define JOB_CANNIBAL			1048576 // Cannibal as a profession (skillset neo only)
-#define JOB_MEGASLAM			2097152 // Mega Slam (skillset neo only)
+#define JOB_DIVEBOMBER			2097152 // Divebomber (skillset neo only)
 #define JOB_DEFLECTOR			4194304 // Deflector (skillset neo only)
 
 //This is the sum of all jobs above...
@@ -1879,6 +1912,11 @@ float		rj; 				// Rocket Jump Modifier
 #define JOB_EXTRA2		131072// 2nd extra 
 #define JOB_TKD_KICKACTIVE	32768 // newer TKD: set during a leap; kicks only land while it is set
 .float tkd_vertical; // TKD: in the air from a vertical leap, so a second press stays vertical (cleared on landing)
+.entity tkd_opponent; // TKD: duel partner (was .martyr_enemy, which Martyr uses); world when not dueling
+.float warlock_hearts;     // Warlock: hearts collected in total, for the upgrades (was .dont_do_triggerwork)
+.float guerilla_minekills; // Guerilla: kills by mines, for points and upgrades (was .dont_do_triggerwork)
+.float status_summon;      // status bar: which summon (slot 0..2) it shows next (was .increase_team4, Guerilla's mine flags)
+.entity hack_target;  // CyberNet: building targeted for a hack, then the hack timer while hacking (was .demon_two, which Warlock/Army summons use)
 
 /*==================================================*/
 /* New Weapon Related Defines						*/
@@ -2783,7 +2821,7 @@ float deathmsg; 	// Global, which is set before every T_Damage, to indicate
 #define DMSG_PSION		  75
 #define DMSG_SHINIGAMI		  76
 #define DMSG_EXPLOSIVE_SHOT   77
-#define DMSG_MEGASLAM		  78
+#define DMSG_DIVEBOMBER		  78
 
 //Defs for objects a spikeshooter can spawn  Misc.qc
 #define SPAWNFLAG_SUPERSPIKE	1 
@@ -2937,3 +2975,31 @@ float(entity e1, entity e2) DistanceBetween;
 float(float passes) PRandom;
 float(float passes) CPRandom;
 float(float val, float numbits) CountBits;
+
+// STAL backport multiskill. A "slot" is 1..3 (.job, .job2, .job3);
+// a "kind" is one JOB_ profession bit.
+#define INTER_JOB_DELAY 1.5 // prozac (Sep 2026): delay when switching to another profession slot
+float(entity player, float kindjob) GetJobSlot;
+float(entity player, float kindjob) HasJob;
+float(entity player) GetNoJobs;
+void(entity player, float jobslot, float bits) JobBitwiseOR;
+void(entity player, float jobslot, float bits) JobBitwiseSubstract;
+float(entity player, float jobslot, float bits) JobHasBits;
+float(entity player) JobFreeSlot;
+void(entity player, float jobslot, float fixedval) JobForceValue;
+float(entity player, float jobslot) GetJobValue;
+float(entity player, float jobslot) GetJobFinished;
+string(entity p) TeamFortress_GetJobNames;             // "Thief / Warlock": every profession owned (tfort.qc)
+void(entity Viewer, entity p) TeamFortress_PrintJobNames;
+void(float jslot) TeamFortress_PrintSkillTime;          // inventory: one profession's skill timer
+void(entity player, float jobslot, float value) SetJobFinished;
+float(entity player, float kindjob) GetJobLevel;
+float(entity player, float jobslot) RemoveJob;
+float(entity player, float jobkind) HasJobAndActive;
+float(entity player, float jobkind, float bits) HasJobAndBits;
+float(entity player, float jobslot) JobIsActive;
+void(entity player, float jobkind, float bitflags, float newstate) SetBitflagOnJob;
+float(entity player, float bit) BitPresentOnJobs;
+void(entity player, float value) SetWarlockJobFinished;
+void(entity player, float jobkind, float value) SetSpecificJobFinished;
+float(entity player, float jobkind) GetSpecificJobFinished;

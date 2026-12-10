@@ -479,7 +479,7 @@ void() custom_shambler_die =
 		sprint(self.real_owner,#PRINT_HIGH,"Your shambler ");
 		sprint(self.real_owner,#PRINT_HIGH,self.netname);
 		sprint(self.real_owner,#PRINT_HIGH," is dead.\n");
-		self.real_owner.job_finished = time + 5; //Can't summon streams of demons SB can so
+		SetWarlockJobFinished(self.real_owner, time + 5); //Can't summon streams of demons SB can so
 		ResetSlotPointer(self.real_owner, self.increase_team1);
 	}
 	
@@ -775,7 +775,7 @@ void() sham_xmas32 =[$magic8, sham_xmas33] {
 		#ifndef MAD_MONSTERS
 		if (!Teammate(self, te))
 		#endif
-		if (!(te.job & #JOB_THIEF && (te.job & #JOB_ACTIVE || te.job & #JOB_FULL_HIDE)))
+		if (!(HasJobAndBits(te, #JOB_THIEF, #JOB_ACTIVE | #JOB_FULL_HIDE)))
 		if (!(te.items & #IT_INVISIBILITY))
 		{
 			#ifndef XMAS_TEST

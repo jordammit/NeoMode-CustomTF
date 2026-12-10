@@ -1092,7 +1092,7 @@ void(entity Player) TeamFortress_TeamShowMemberClasses =
 				if (e.playerclass != #PC_CUSTOM)
 					TeamFortress_PrintClassName(Player,e.playerclass, (e.tfstate & #TFSTATE_RANDOMPC));
 				else
-					TeamFortress_PrintJobName(Player,e.job);
+					TeamFortress_PrintJobNames(Player,e);
 					
 			}
 		}

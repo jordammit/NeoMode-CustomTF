@@ -101,9 +101,9 @@ For player entity:
 				(byte3) UNUSED STILL
 			   
 
-.dont_do_triggerwork -
-	(WARNING: This field is used also for warlock points/army rating)
-				Kills achieved by mines
+.guerilla_minekills -
+				Kills achieved by mines (was .dont_do_triggerwork, shared
+				with warlock points/army rating)
 
 For mine entity:
 ----------------
@@ -170,7 +170,7 @@ void() Menu_Guerilla =
 	local string header, st1, st2, st3, st4, st5, foot, tmp;
 	local float extras, points, bitfield, minesup;
 	
-	extras = GetJobExtras(self);
+	extras = GetJobExtras(self, #JOB_GUERILLA);
 	points = GetMinePoints(self);
 	minesup = GetMinesUp(self);
 
@@ -374,7 +374,7 @@ void(float inp) Menu_Guerilla_Input =
 	}
 
 	// are we a specialist? if so.. we can convert grenades
-	if (self.job & #JOB_EXTRA2)
+	if (HasJobAndBits(self, #JOB_GUERILLA, #JOB_EXTRA2))
 	{
 		local float convID;
 		local float bitfield;
@@ -408,7 +408,7 @@ void(float inp) Menu_Guerilla_Input =
 		GuerillaSetMine(#MINE_LEVEL1,0);		
 	else if (inp == 2)
 		GuerillaSetMine(#MINE_LEVEL2,0);
-	else if (inp == 3 && self.job & #JOB_EXTRA2)
+	else if (inp == 3 && HasJobAndBits(self, #JOB_GUERILLA, #JOB_EXTRA2))
 		GuerillaSetMine(#MINE_LEVEL3,0);
 	else if (inp == 4)
 		GuerillaSetMine(#MINE_CONCUSSION,0);
@@ -433,7 +433,7 @@ void(float inp) Menu_Guerilla_Input =
 void() GuerillaExplode =
 {
 	// Only call minedown() if we r still guerilla, this avoids garbage on clean up
-	if (self.owner.job & #JOB_GUERILLA)
+	if (HasJob(self.owner, #JOB_GUERILLA))
 		MineDown(self.owner,self);
 
 	local string st,st2;
@@ -451,7 +451,7 @@ void() GuerillaExplode =
 		local float hitdamage, legdmg;
 		local float joblevel;
 
-		joblevel = GetJobExtras(self.owner);
+		joblevel = GetJobExtras(self.owner, #JOB_GUERILLA);
 
 		legdmg = 0;
 
@@ -739,7 +739,7 @@ void() GuerillaThink = //Every second see if we have enemy nearby
 	else
 		conv = "";
 
-	if (self.owner.job & #JOB_EXTRA1 || self.owner.job & #JOB_EXTRA2)
+	if (HasJobAndBits(self.owner, #JOB_GUERILLA, #JOB_EXTRA1 | #JOB_EXTRA2))
 		hasextras = #TRUE;
 	else
 		hasextras = #FALSE;
@@ -765,7 +765,7 @@ void() GuerillaThink = //Every second see if we have enemy nearby
 		   local string st;
 		   st = ftos (minesup - 1);
 		   
-		   if (self.owner.job & #JOB_EXTRA1 || self.owner.job & #JOB_EXTRA2)
+		   if (HasJobAndBits(self.owner, #JOB_GUERILLA, #JOB_EXTRA1 | #JOB_EXTRA2))
 		   {
 			   sprint(self.owner,#PRINT_HIGH,"you still have ");
 			   sprint(self.owner,#PRINT_HIGH,st);
@@ -872,7 +872,7 @@ void() GuerillaTouch =
 		if (self.has_holo)
 			conv = " converted";
 
-		if (self.owner.job & #JOB_EXTRA1 || self.owner.job & #JOB_EXTRA2)
+		if (HasJobAndBits(self.owner, #JOB_GUERILLA, #JOB_EXTRA1 | #JOB_EXTRA2))
 			sprint(self.owner,#PRINT_HIGH,other.netname," touches your ",desc,conv," mine!\n");
 		else
 			sprint(self.owner,#PRINT_HIGH,other.netname," touches your mine!\n");
@@ -912,7 +912,7 @@ void() GuerillaTossTouch =
 
 void() JobGuerilla =
 {
-	if (self.job & #JOB_EXTRA1 || self.job & #JOB_EXTRA2)
+	if (HasJobAndBits(self, #JOB_GUERILLA, #JOB_EXTRA1 | #JOB_EXTRA2))
 	{
 		if (self.current_menu == #MENU_GUERILLA)
 		{
@@ -946,9 +946,9 @@ void(float minetype, float converted) GuerillaSetMine =
 	//WK 9/15/7 Fix rocket ammo not updating on guerilla
 	if (self.items & #IT_ROCKETS) self.currentammo = self.ammo_rockets;
 
-	self.job_finished = time + #GUERILLA_JOB_DELAY;
+	SetSpecificJobFinished(self, #JOB_GUERILLA, time + #GUERILLA_JOB_DELAY);
 		
-	if (self.job & #JOB_EXTRA1 || self.job & #JOB_EXTRA2)
+	if (HasJobAndBits(self, #JOB_GUERILLA, #JOB_EXTRA1 | #JOB_EXTRA2))
 	{
 		local string st;
 		st = GetMineStr(minetype);
@@ -1025,7 +1025,7 @@ void(float minetype, float converted) GuerillaSetMine =
 
 void(entity player) MineKill =
 {
-	if (!(player.job & #JOB_GUERILLA))
+	if (!HasJob(player, #JOB_GUERILLA))
 	{
 		//RPrint("BUG: Non-guerilla was in MineKill()!\n");
 			// ^_^ not a bug, may happen on cleanup
@@ -1033,15 +1033,15 @@ void(entity player) MineKill =
 	}
 	
 	// increase our mine kills counter
-	player.dont_do_triggerwork = player.dont_do_triggerwork + 1;
+	player.guerilla_minekills = player.guerilla_minekills + 1;
 
 	// award extra guerilla points if appropiate
-	if (player.job & #JOB_EXTRA1 || player.job & #JOB_EXTRA2)
+	if (HasJobAndBits(player, #JOB_GUERILLA, #JOB_EXTRA1 | #JOB_EXTRA2))
 	{
 		local float tfloat, tint, maxpoints, spent;
 
-		tfloat = player.dont_do_triggerwork / #GUERILLA_FRAGSFORPOINT;
-		tint = floor(player.dont_do_triggerwork / #GUERILLA_FRAGSFORPOINT);
+		tfloat = player.guerilla_minekills / #GUERILLA_FRAGSFORPOINT;
+		tint = floor(player.guerilla_minekills / #GUERILLA_FRAGSFORPOINT);
 		
 		if (tfloat == tint)
 		{
@@ -1069,9 +1069,9 @@ void(entity player) MineKill =
 		return;
 
 	// reward with job extras
-	if (player.dont_do_triggerwork == #GUERILLA_BONUS1)
+	if (player.guerilla_minekills == #GUERILLA_BONUS1)
 		GuerillaUpgradeJob(player);
-	else if (player.dont_do_triggerwork == #GUERILLA_BONUS2)
+	else if (player.guerilla_minekills == #GUERILLA_BONUS2)
 		GuerillaUpgradeJob(player);    
 };
 
@@ -1439,7 +1439,7 @@ float(entity player, float minetype, float converted) AttemptToSetMine =
 	{
 		sprint(player,#PRINT_HIGH,"you can't set more than #GUERILLA_FIXED_MINEMAX mines!\n");
 		
-		player.job_finished = time + 1;
+		SetSpecificJobFinished(player, #JOB_GUERILLA, time + 1);
 		return #FALSE;
 	}
 
@@ -1448,7 +1448,7 @@ float(entity player, float minetype, float converted) AttemptToSetMine =
 	{
 		sprint(player,#PRINT_HIGH,"every mine needs #GUERILLA_MINE_COST rockets to work!\n");		
 		
-		player.job_finished = time + 1;
+		SetSpecificJobFinished(player, #JOB_GUERILLA, time + 1);
 		return #FALSE;
 	}	 
 
@@ -1466,7 +1466,7 @@ float(entity player, float minetype, float converted) AttemptToSetMine =
 	}
 	else // non-converted mines
 	{
-		if (player.job & #JOB_EXTRA1 || player.job & #JOB_EXTRA2)
+		if (HasJobAndBits(player, #JOB_GUERILLA, #JOB_EXTRA1 | #JOB_EXTRA2))
 		{
 			local float points, neededpoints;
 
@@ -1544,9 +1544,9 @@ void(entity player) GuerillaInit =
 	player.all_active = 0; // first reset everything
 	
 	// then add the corresponding points
-	if (player.job & #JOB_EXTRA1)
+	if (HasJobAndBits(player, #JOB_GUERILLA, #JOB_EXTRA1))
 		SetMinePoints(player, #GUERILLA_EXTRA1_POINTSMIN);
-	else if (player.job & #JOB_EXTRA2)
+	else if (HasJobAndBits(player, #JOB_GUERILLA, #JOB_EXTRA2))
 		SetMinePoints(player, #GUERILLA_EXTRA2_POINTSMIN);
 	else SetMinePoints(player, #GUERILLA_NOEXTRAS_MINEMAX);
 
@@ -1582,11 +1582,11 @@ void(entity player, float bitfield) SetMineConvBitfield =
 
 float(entity player) GuerillaGetMaxPointsForJob =
 {
-	if (player.job & #JOB_GUERILLA)
+	if (HasJob(player, #JOB_GUERILLA))
 	{
-		if (player.job & #JOB_EXTRA2)
+		if (HasJobAndBits(player, #JOB_GUERILLA, #JOB_EXTRA2))
 			return #GUERILLA_EXTRA2_POINTSMAX;
-		else if (player.job & #JOB_EXTRA1)
+		else if (HasJobAndBits(player, #JOB_GUERILLA, #JOB_EXTRA1))
 			return #GUERILLA_EXTRA1_POINTSMAX;
 		else 
 			return #GUERILLA_NOEXTRAS_MINEMAX;
@@ -1600,14 +1600,15 @@ float(entity player) GuerillaGetMaxPointsForJob =
 
 void(entity player) GuerillaUpgradeJob =
 {
-	if (player.job & #JOB_EXTRA2)
+	if (HasJobAndBits(player, #JOB_GUERILLA, #JOB_EXTRA2))
 		return; // cant upgrade anymore
 	 
-	if (player.job & #JOB_EXTRA1)
+	if (HasJobAndBits(player, #JOB_GUERILLA, #JOB_EXTRA1))
 	{
 		sprint(player,#PRINT_HIGH,"You are now a guerilla specialist!\n");
 
-		player.job = (player.job | #JOB_EXTRA2) - #JOB_EXTRA1;
+		SetBitflagOnJob(player, #JOB_GUERILLA, #JOB_EXTRA2, #TRUE);
+		SetBitflagOnJob(player, #JOB_GUERILLA, #JOB_EXTRA1, #FALSE);
 
 		// adjust points if needed and for sanity
 		local float currentpoints, spent;
@@ -1627,7 +1628,7 @@ void(entity player) GuerillaUpgradeJob =
 	{
 		sprint(player,#PRINT_HIGH,"You have become a guerilla technician!\n");
 
-		player.job = player.job | #JOB_EXTRA1;
+		SetBitflagOnJob(player, #JOB_GUERILLA, #JOB_EXTRA1, #TRUE);
 
 		// adjust points if needed and for sanity
 		local float currentpoints, spent;

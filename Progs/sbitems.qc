@@ -412,7 +412,7 @@ float() MotionSensorFindTarget =
 			gotone = #FALSE;
 		else if (!Pharse_Client(client, self, 1, trange, 0, 1))
 			gotone = #FALSE;
-		if (client.job & #JOB_PSION) //WK 6/1/7 Psions immune to this
+		if (HasJob(client, #JOB_PSION)) //WK 6/1/7 Psions immune to this
 			gotone = #FALSE;
 
 		loopc = loopc + 1;
@@ -456,7 +456,7 @@ float() MotionSensorFindTarget =
 	// THIEVES, ALWAYS DETECTED BUT SENSOR ONLY UNCOVERS THEM IF HACKED TO DO- changed
 	if (self.enemy.classname=="player")
 	{
-		if (self.enemy.job & #JOB_THIEF && (self.enemy.job & #JOB_ACTIVE || self.enemy.job & #JOB_FULL_HIDE))
+		if (HasJobAndBits(self.enemy, #JOB_THIEF, #JOB_ACTIVE | #JOB_FULL_HIDE))
 		{
 			if (self.all_active & #IMPROVED_SEVEN)
 			{

@@ -150,7 +150,7 @@ void() player_touch =
 	//Tae Kwon Do! Tae Kwon Do!
 	//This looks a bit odd since the stationary person being run INTO is Self, so the TKD person is Other.
 	// Newer TKD (prozac, April 2023): only kicks during a leap (skill key), not by simply bumping into people
-	if (other.job & #JOB_TKD && self.takedamage && self.health > 0 && other.health > 0 && (other.job & #JOB_TKD_KICKACTIVE)) {
+	if (self.takedamage && self.health > 0 && other.health > 0 && HasJobAndBits(other, #JOB_TKD, #JOB_TKD_KICKACTIVE)) {
 		local float playerspeed,player2speed;
 		
 		playerspeed = vlen(other.last_frame_velocity); //Kicker speed
@@ -158,7 +158,7 @@ void() player_touch =
 		deathmsg = #DMSG_TKD; //WK 8-15-08 Fix deathmsg bug with TKD
 		if (!Teammate(self, other) && !UndercoverTeammate(self,other)) {
 			//TODO Check to make sure the person is in front of us. Dotproduct origin and velocity vectors
-			if (self.job & #JOB_TKD) { //TWO TKD GUYS!
+			if (HasJob(self, #JOB_TKD)) { //TWO TKD GUYS!
 				//The faster guy punches the slower (with a faster cooldown)
 				if (playerspeed > player2speed && other.last_boot_to_the_head < time) { //Other is faster
 					TF_T_Damage (self, other, other, playerspeed / #TKD_DIVISOR, #TF_TD_NOTTEAM, #TF_TD_MELEE);
@@ -220,8 +220,10 @@ void() player_touch =
 					self.super_time = 1;
 					if (self.attack_finished < time)
 						self.attack_finished = time + 0.75;
-					if (self.job_finished < time)
-						self.job_finished = time + 1.5;
+					local float tkdfin;
+					tkdfin = GetSpecificJobFinished(self, #JOB_TKD);
+					if (tkdfin < time)
+						SetSpecificJobFinished(self, #JOB_TKD, time + 1.5);
 
 					//WK 8/4/7 Made both people equal //Faster recovery since we picked the fight!
 					other.items = other.items | #IT_QUAD;
@@ -229,12 +231,13 @@ void() player_touch =
 					other.super_time = 1;
 					if (other.attack_finished < time) // newer TKD: the original set self's delays twice
 						other.attack_finished = time + 0.75;
-					if (other.job_finished < time)
-						other.job_finished = time + 1.5;
+					tkdfin = GetSpecificJobFinished(other, #JOB_TKD);
+					if (tkdfin < time)
+						SetSpecificJobFinished(other, #JOB_TKD, time + 1.5);
 
 					//WK 5-15-8 Make them each other's enemies so that we restrict their quad damage just to each other.
-					self.martyr_enemy = other;
-					other.martyr_enemy = self;
+					self.tkd_opponent = other;
+					other.tkd_opponent = self;
 
 					// Newer TKD (September 2022): duels no longer cancel primed grenades
 				}			
@@ -1468,7 +1471,7 @@ void() gib_touch =
 	#ifndef WARLOCK_TEST
 		if (!Teammate(other, self)) // Only enemy gibs can be picked up
 	#endif
-	if (other.job & #JOB_WARLOCK)
+	if (HasJob(other, #JOB_WARLOCK))
 	if (other.playerclass != #PC_UNDEFINED) // Skip Observers
 	if (!(other.done_custom & #CUSTOM_BUILDING)) // ppl customizing
 	if (other.health > 0)
@@ -1587,7 +1590,7 @@ void() head_touch =
 		if (other.done_custom & #CUSTOM_BUILDING) // ppl customizing
 			return;
 
-		if (other.job & #JOB_WARLOCK) // Warlock collects this head
+		if (HasJob(other, #JOB_WARLOCK)) // Warlock collects this head
 		#ifndef WARLOCK_TEST
 		if (!Teammate(other, self)) // Only enemy heads can be picked up
 		#endif	  
@@ -2161,25 +2164,25 @@ void()	player_diee8	=	[	$deathe8,	player_diee9	] {};
 void()	player_diee9	=	[	$deathe9,	player_diee9	] {PlayerCorpse();};
 
 //==========================================================================
-// STAL: Mega Slam: after landing, the user gets back up by playing one
-// of the death animations in reverse. self = player. megaslam_state 4
+// STAL: Divebomber: after landing, the user gets back up by playing one
+// of the death animations in reverse. self = player. divebomber_state 4
 // freezes them meanwhile (TeamFortress_SetSpeed); if pain or death takes
-// over the animation, the slam timer in megaslam.qc unfreezes them anyway.
+// over the animation, the slam timer in divebomber.qc unfreezes them anyway.
 
 void() player_slamrise =
 {
 	if (self.health <= 0)
 		return; // dying: the real death animation has taken over
 
-	if (self.frame <= self.megaslam_risestop)
+	if (self.frame <= self.divebomber_risestop)
 	{
-		MegaSlamRiseEnd(self);
+		DivebomberRiseEnd(self);
 		return;
 	}
 
 	self.frame = self.frame - 1;
 	self.think = player_slamrise;
-	self.nextthink = time + #MEGASLAM_RISE_FRAMETIME;
+	self.nextthink = time + #DIVEBOMBER_RISE_FRAMETIME;
 };
 
 void() player_slamrise_begin =
@@ -2191,32 +2194,32 @@ void() player_slamrise_begin =
 	if (i == 1)
 	{
 		self.frame = $deatha11;
-		self.megaslam_risestop = $deatha1;
+		self.divebomber_risestop = $deatha1;
 	}
 	else if (i == 2)
 	{
 		self.frame = $deathb9;
-		self.megaslam_risestop = $deathb1;
+		self.divebomber_risestop = $deathb1;
 	}
 	else if (i == 3)
 	{
 		self.frame = $deathc15;
-		self.megaslam_risestop = $deathc1;
+		self.divebomber_risestop = $deathc1;
 	}
 	else if (i == 4)
 	{
 		self.frame = $deathd9;
-		self.megaslam_risestop = $deathd1;
+		self.divebomber_risestop = $deathd1;
 	}
 	else
 	{
 		self.frame = $deathe9;
-		self.megaslam_risestop = $deathe1;
+		self.divebomber_risestop = $deathe1;
 	}
 
 	self.weaponframe = 0;
 	self.think = player_slamrise;
-	self.nextthink = time + #MEGASLAM_RISE_FRAMETIME;
+	self.nextthink = time + #DIVEBOMBER_RISE_FRAMETIME;
 };
 
 void()	player_die_ax1	=	[	$axdeth1,	player_die_ax2	] {};

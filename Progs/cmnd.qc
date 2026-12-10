@@ -1129,6 +1129,58 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 				CmdBadArg("√Â·ÛÂ∆ÈÚÂ: Bad parameter ¢",arg3,"¢ passed in!\nType ¢cmd help ceasefire¢ to see possible parameters.\n");
 				return #TRUE;
 			}
+			// April 2025, Ivko's idea, admins disabling stats for the rest of the map...
+			else if (!strcasecmp(arg2,"no_flog"))
+			{
+				if (stats_off_formap)
+				{
+					sprint(self,#PRINT_HIGH,"Frag logging already disabled!\n");
+					return #TRUE;
+				}
+
+				bprint(#PRINT_HIGH, "The Admin ", self.netname," has disabled frag logging for the rest of the map...\n");
+				stats_off_formap = #TRUE;
+				return #TRUE;
+			}
+			// January 2023
+			else if (!strcasecmp(arg2,"checklogs"))
+			{
+				GetLastValidFLog();
+				return #TRUE;
+			}
+			else if (!strcasecmp(arg2,"getlog"))
+			{
+				if (num_args == 2)
+				{
+					sprint(self,#PRINT_HIGH,"You must specify a frag-log number to download!\n");
+					return #TRUE;
+				}
+
+				tmpf = floor(stof(arg3));
+				st = GetFragLogFilename(tmpf);
+
+				if (!validatefile(st))
+				{
+					sprint(self, #PRINT_HIGH, "Server doesn't have a ", st," file!\n");
+					return #TRUE;
+				}
+				else
+				{
+					sprint(self, #PRINT_HIGH, "Attempting to download ",st,"\n");
+					stuffcmd2(self,"download ");
+					stuffcmd2(self,st);
+					stuffcmd2(self,"\n");
+					return #TRUE;
+				}
+			}
+			else if (!strcasecmp(arg2, "islogging"))
+			{
+				if (isfraglogging())
+					sprint(self,#PRINT_HIGH,"Frag logging is enabled and writting!\n");
+				else
+					sprint(self,#PRINT_HIGH,"Frag logging is currently disabled.\n");
+				return #TRUE;
+			}
 			else if (!strcasecmp(arg2,"team")) // Team assignmnent
 			{
 				// No argument
@@ -2322,7 +2374,7 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 					{
 						sprint(self,#PRINT_HIGH,"Custom name 1 has been removed.\n");
 						
-						if (self.demon_one != world && (self.job & #JOB_WARLOCK || self.job & #JOB_ARMY))
+						if (self.demon_one != world && HasJob(self, #JOB_WARLOCK | #JOB_ARMY))
 						{
 							self.demon_one.increase_team2 = GetNameType(self,0,#TRUE); // default name type
 							MakeMonsterName(self.demon_one);
@@ -2361,7 +2413,7 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 					{
 						sprint(self,#PRINT_HIGH,"Custom name 1 has been changed.\n");
 						
-						if (self.demon_one != world && (self.job & #JOB_WARLOCK || self.job & #JOB_ARMY))
+						if (self.demon_one != world && HasJob(self, #JOB_WARLOCK | #JOB_ARMY))
 						{
 							if (MonsterNameAllowed())
 							if (!mutedtime(self))
@@ -2386,7 +2438,7 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 					{
 						sprint(self,#PRINT_HIGH,"Custom name 1 has been set.\n");
 
-						if (self.demon_one != world && (self.job & #JOB_WARLOCK || self.job & #JOB_ARMY))
+						if (self.demon_one != world && HasJob(self, #JOB_WARLOCK | #JOB_ARMY))
 						{
 							self.demon_one.increase_team2 = 0; // custom name type
 
@@ -2408,7 +2460,7 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 
 						self.#sname1 = makestr(arg4);
 						
-						if (self.demon_one != world && (self.job & #JOB_WARLOCK || self.job & #JOB_ARMY))
+						if (self.demon_one != world && HasJob(self, #JOB_WARLOCK | #JOB_ARMY))
 							self.demon_one.netname = self.#sname1;
 					}
 				}
@@ -2421,7 +2473,7 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 					{
 						sprint(self,#PRINT_HIGH,"Custom name 2 has been removed.\n");
 						
-						if (self.demon_two != world && (self.job & #JOB_WARLOCK || self.job & #JOB_ARMY))
+						if (self.demon_two != world && HasJob(self, #JOB_WARLOCK | #JOB_ARMY))
 						{
 							self.demon_two.increase_team2 = GetNameType(self,1,#TRUE); // default name type
 							MakeMonsterName(self.demon_two);
@@ -2460,7 +2512,7 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 					{
 						sprint(self,#PRINT_HIGH,"Custom name 2 has been changed.\n");
 						
-						if (self.demon_two != world && (self.job & #JOB_WARLOCK || self.job & #JOB_ARMY))
+						if (self.demon_two != world && HasJob(self, #JOB_WARLOCK | #JOB_ARMY))
 						{
 							if (MonsterNameAllowed())
 							if (!mutedtime(self))
@@ -2485,7 +2537,7 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 					{
 						sprint(self,#PRINT_HIGH,"Custom name 2 has been set.\n");
 
-						if (self.demon_two != world && (self.job & #JOB_WARLOCK || self.job & #JOB_ARMY))
+						if (self.demon_two != world && HasJob(self, #JOB_WARLOCK | #JOB_ARMY))
 						{
 							self.demon_two.increase_team2 = 0; // custom name type
 
@@ -2507,7 +2559,7 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 
 						self.#sname2 = makestr(arg4);
 						
-						if (self.demon_two != world && (self.job & #JOB_WARLOCK || self.job & #JOB_ARMY))
+						if (self.demon_two != world && HasJob(self, #JOB_WARLOCK | #JOB_ARMY))
 							self.demon_two.netname = self.#sname2;
 					}
 				}
@@ -2520,7 +2572,7 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 					{
 						sprint(self,#PRINT_HIGH,"Custom name 3 has been removed.\n");
 						
-						if (self.demon_three != world && (self.job & #JOB_WARLOCK || self.job & #JOB_ARMY))
+						if (self.demon_three != world && HasJob(self, #JOB_WARLOCK | #JOB_ARMY))
 						{
 							self.demon_one.increase_team2 = GetNameType(self,2,#TRUE); // default name type
 							MakeMonsterName(self.demon_three);
@@ -2559,7 +2611,7 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 					{
 						sprint(self,#PRINT_HIGH,"Custom name 3 has been changed.\n");
 						
-						if (self.demon_three != world && (self.job & #JOB_WARLOCK || self.job & #JOB_ARMY))
+						if (self.demon_three != world && HasJob(self, #JOB_WARLOCK | #JOB_ARMY))
 						{
 							if (MonsterNameAllowed())
 							if (!mutedtime(self))
@@ -2584,7 +2636,7 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 					{
 						sprint(self,#PRINT_HIGH,"Custom name 3 has been set.\n");
 
-						if (self.demon_three != world && (self.job & #JOB_WARLOCK || self.job & #JOB_ARMY))
+						if (self.demon_three != world && HasJob(self, #JOB_WARLOCK | #JOB_ARMY))
 						{
 							self.demon_three.increase_team2 = 0; // custom name type
 							
@@ -2606,7 +2658,7 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 
 						self.#sname3 = makestr(arg4);
 						
-						if (self.demon_three != world && (self.job & #JOB_WARLOCK || self.job & #JOB_ARMY))
+						if (self.demon_three != world && HasJob(self, #JOB_WARLOCK | #JOB_ARMY))
 							self.demon_three.netname = self.#sname3;
 					}
 				}

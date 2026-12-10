@@ -147,26 +147,26 @@
 #define CANNIBAL_EATPASS_DMG   30  // corpse damage per bite
 #define CANNIBAL_EATPASS_HEAL  25  // health per bite
 
-//----- Mega Slam profession --------//
-#define MEGASLAM_LAUNCH      1200  // upward boost, same as the dice roll "Up, up and away!"
-#define MEGASLAM_HOLD        0.25  // seconds hanging at the top
-#define MEGASLAM_GRAVITY     6     // gravity multiplier on the way down
-#define MEGASLAM_DROP        600   // downward speed when the hang ends
-#define MEGASLAM_DAMAGE      360   // 2 hand grenades (180 each) at the center, half at the edge
-#define MEGASLAM_RADIUS      120   // blast radius
-#define MEGASLAM_PUSH_RANGE  300   // airfist ring reaches this far past the blast radius
-#define MEGASLAM_PUSH        900   // airfist ring push at the edge of the blast
-#define MEGASLAM_COOLDOWN_SHORT 7  // seconds after landing a short slam (multiplier below TIER_MID)
-#define MEGASLAM_COOLDOWN_MID   9  // ...a midgrade slam
-#define MEGASLAM_COOLDOWN_BIG   12 // ...a big slam (multiplier TIER_BIG or more)
-#define MEGASLAM_TIER_MID    0.5   // multiplier where slams count as midgrade
-#define MEGASLAM_TIER_BIG    0.9   // multiplier where slams count as big (a full slam on open ground is about 1)
-#define MEGASLAM_TIMEOUT     8     // give up if the slam never lands
-#define MEGASLAM_MULT_MIN    0.25  // blast multiplier floor (very short drop, e.g. a low ceiling)
-#define MEGASLAM_MULT_MAX    1.5   // blast multiplier cap (a drop much longer than normal)
-#define MEGASLAM_CEILING_HOLD 1    // seconds stuck after the head hits a high ceiling (lower ceilings: less)
-#define MEGASLAM_RISE_FRAMETIME 0.07 // after landing: seconds per frame of the reverse death animation
-#define MEGASLAM_RISE_MAX    1.5   // safety: always unfrozen this long after landing
+//----- Divebomber profession --------//
+#define DIVEBOMBER_LAUNCH      1200  // upward boost, same as the dice roll "Up, up and away!"
+#define DIVEBOMBER_HOLD        0.25  // seconds hanging at the top
+#define DIVEBOMBER_GRAVITY     6     // gravity multiplier on the way down
+#define DIVEBOMBER_DROP        600   // downward speed when the hang ends
+#define DIVEBOMBER_DAMAGE      360   // 2 hand grenades (180 each) at the center, half at the edge
+#define DIVEBOMBER_RADIUS      120   // blast radius
+#define DIVEBOMBER_PUSH_RANGE  300   // airfist ring reaches this far past the blast radius
+#define DIVEBOMBER_PUSH        900   // airfist ring push at the edge of the blast
+#define DIVEBOMBER_COOLDOWN_SHORT 7  // seconds after landing a short slam (multiplier below TIER_MID)
+#define DIVEBOMBER_COOLDOWN_MID   9  // ...a midgrade slam
+#define DIVEBOMBER_COOLDOWN_BIG   12 // ...a big slam (multiplier TIER_BIG or more)
+#define DIVEBOMBER_TIER_MID    0.5   // multiplier where slams count as midgrade
+#define DIVEBOMBER_TIER_BIG    0.9   // multiplier where slams count as big (a full slam on open ground is about 1)
+#define DIVEBOMBER_TIMEOUT     8     // give up if the slam never lands
+#define DIVEBOMBER_MULT_MIN    0.25  // blast multiplier floor (very short drop, e.g. a low ceiling)
+#define DIVEBOMBER_MULT_MAX    1.5   // blast multiplier cap (a drop much longer than normal)
+#define DIVEBOMBER_CEILING_HOLD 1    // seconds stuck after the head hits a high ceiling (lower ceilings: less)
+#define DIVEBOMBER_RISE_FRAMETIME 0.07 // after landing: seconds per frame of the reverse death animation
+#define DIVEBOMBER_RISE_MAX    1.5   // safety: always unfrozen this long after landing
 
 //----- Deflector profession --------//
 #define DEFLECT_TIME         5     // seconds the shield stays up
