@@ -259,6 +259,31 @@ void() Admin_Curse =
 		sprint(self, #PRINT_HIGH, "No target client selected!\n");
 };
 
+void() RemoveMyBestowedAuras =
+{
+	local entity te;
+	local float aur;
+
+	te = find(world, classname, "player");
+
+	while (te)
+	{
+		if (te.crusader_inspirator == self && te.aura != 0)
+		{
+			aur = te.aura;
+			te.aura = 0;
+
+			if (aur == #AURA_SPEED)
+                TeamFortress_SetSpeed(te);
+
+			te.crusader_inspirator = world;
+		}
+		
+
+		te = find(te, classname, "player");
+	}
+};
+
 void(float targetteam) Admin_Assign =
 {
 	if (self.admin_kick != world) //Bad
@@ -341,6 +366,8 @@ void(float targetteam) Admin_Assign =
 			DetonateMines(self);
 			DetonateAllGunsForced();	
 			TeamFortress_DropItems();
+			// STAL: modern prozac gets this from CleanUpEverything(), which CuTF 09 Admin_Assign doesn't call
+			RemoveMyBestowedAuras(); // November 2026
 			self = oself;
 		}
 		// end Neo mod

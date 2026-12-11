@@ -2406,6 +2406,8 @@ void(float full_clean) CleanUpEverything =
 	SetHeadsUsage(self,4);
 	SetCurrentSoul(self,0);
 
+	RemoveMyBestowedAuras(); // November 2026
+
 	if (self.has_holo > 0 ) RemoveHolo(self);
 
 	kill_my_demons();
