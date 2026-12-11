@@ -293,15 +293,16 @@ void(entity pl) RefreshStatusBar1 =
 		
 		s2 = TeslaDetailsToString(sent,1);
 		s3 = ftos(floor((sent.health / sent.max_health) * 100));
-		s4 = "¥ health  ";
+		s4 = "¥ health ";
 		if (sent.oldenemy != world)
 		{
-			s5 = "\nÁפפבדכימח: ";
+			s4 = "¥ hp ";
+			s5 = " Ôבעחופ: ";
 			s6 = sent.enemy.netname;
 		}
 		else
 		{
-			s5 = "Idle";
+			s5 = " Idle";
 			s6 = " ";
 		}
 	}
@@ -325,28 +326,41 @@ void(entity pl) RefreshStatusBar1 =
 			s2 = SentryDetailsToString(sent,0);
 		
 		s3 = ftos(floor((sent.health / sent.max_health) * 100));
-		s4 = "¥ health  ";
+		s4 = "¥ health ";
 
 		if (sent.enemy != world)
 		{
-			s5 = "\nÁפפבדכימח: ";
+			s4 = "¥ hp ";
+			s5 = " Ôבעחופ: ";
 			s6 = sent.enemy.netname;
 		}
 		else
 		{
-			s5 = "Idle";
+			s5 = " Idle";
 			s6 = " ";
 		}
 	}
 		
+	local float dodouble;
+	dodouble = #FALSE;
+
 	if (self.is_building)
 	{
-		s7 = "\n  building...     \n";
+		//s7 = "\n  building...     \n";
+		s7 = "\n  building...     ";
 	}
 	else
 	{
-		s7 = ClipSizeToString100(pl);
+		//s7 = ClipSizeToString100(pl);
+		s7 = "";
+		dodouble = #TRUE;
 	}
+
+	#ifdef STATUS_BAR_APPENDIX
+	local string tbuffer;
+	tbuffer = GetStatusBarAppendix(dodouble);
+	s7 = strcat(s7,tbuffer);
+	#endif
 
 	centerprint(pl, s1, s2, s3, s4, s5, s6,s7);
 
@@ -400,16 +414,17 @@ void(entity pl) RefreshStatusBar4 =
 
 		s2 = SentryDetailsToString(sent,2);
 		s3 = ftos(floor((sent.health / sent.max_health) * 100));
-		s4 = "¥ health  ";
+		s4 = "¥ health ";
 
 		if (sent.enemy != world)
 		{
-			s5 = "\nÁפפבדכימח: ";
+			s4 = "¥ hp ";
+			s5 = " Ôבעחופ: ";
 			s6 = sent.enemy.netname;
 		}
 		else
 		{
-			s5 = "Idle";
+			s5 = " Idle";
 			s6 = " ";
 		}
 	}
@@ -435,27 +450,40 @@ void(entity pl) RefreshStatusBar4 =
 			s2 = TeslaDetailsToString(sent,0);
 		
 		s3 = ftos(floor((sent.health / sent.max_health) * 100));
-		s4 = "¥ health  ";
+		s4 = "¥ health ";
 		if (sent.oldenemy != world)
 		{
-			s5 = "\nÁפפבדכימח: ";
+			s4 = "¥ hp ";
+			s5 = " Ôבעחופ: ";
 			s6 = sent.enemy.netname;
 		}
 		else
 		{
-			s5 = "Idle";
+			s5 = " Idle";
 			s6 = " ";
 		}
 	}
 
+	local float dodouble;
+	dodouble = #FALSE;
+
 	if (self.is_building)
 	{
-		s7 = "\n  building...     \n";
+		//s7 = "\n  building...     \n";
+		s7 = "\n  building...     ";
 	}
 	else
 	{
-		s7 = ClipSizeToString100(pl);
+		//s7 = ClipSizeToString100(pl);
+		s7 = "";
+		dodouble = #TRUE;
 	}
+
+	#ifdef STATUS_BAR_APPENDIX
+	local string tbuffer;
+	tbuffer = GetStatusBarAppendix(dodouble);
+	s7 = strcat(s7,tbuffer);
+	#endif
 
 	centerprint(pl, s1, s2, s3, s4, s5, s6,s7);
 
@@ -500,6 +528,13 @@ void(entity pl) RefreshStatusBar5 =
 		else
 			s4 = TeamFortress_GetJobNames(self.scaned);
 		s5 = "\nRange: ";
+
+		#ifdef STATUS_BAR_APPENDIX
+		local string tbuffer;
+		tbuffer = GetStatusBarAppendix(#FALSE);
+		s7 = strcat(s7,tbuffer);
+		#endif
+
 		centerprint(pl, s1, s2, s3, s4, s5, s6,s7);
 	}
 	//else if ((self.scaned.classname == "building_sentrygun" || self.scaned.classname == "building_tesla" || self.scaned.classname == "building_teleporter" || self.scaned.classname == "monster_demon1") && self.scaned.health > 0)
@@ -535,6 +570,13 @@ void(entity pl) RefreshStatusBar5 =
 			s3 = "!!!ERROR!!!";
 		s4 = self.scaned.real_owner.netname;
 		s5 = ")\nRange: ";
+
+		#ifdef STATUS_BAR_APPENDIX
+		local string tbuffer;
+		tbuffer = GetStatusBarAppendix(#FALSE);
+		s7 = strcat(s7,tbuffer);
+		#endif
+
 		centerprint(pl, s1, s2, s3, s4, s5, s6, s7);
 	}
 	else if (self.scaned.classname == "item_tfgoal")
@@ -543,6 +585,13 @@ void(entity pl) RefreshStatusBar5 =
 		s3 = ": Item(";
 		s4 = self.scaned.netname;
 		s5 = ")\nRange: ";
+
+		#ifdef STATUS_BAR_APPENDIX
+		local string tbuffer;
+		tbuffer = GetStatusBarAppendix(#FALSE);
+		s7 = strcat(s7,tbuffer);
+		#endif
+
 		centerprint(pl, s1, s2, s3, s4, s5, s6, s7);
 	}
 	else
@@ -616,6 +665,13 @@ void(entity pl) RefreshStatusBar2 =
 			s4 = "         ";
 	}
 	s5 = ClipSizeToString100(pl);
+
+	#ifdef STATUS_BAR_APPENDIX
+	local string tbuffer;
+	tbuffer = GetStatusBarAppendix(#TRUE);
+	s5 = strcat(s5,tbuffer);
+	#endif
+
 	centerprint(pl, s1, s2, s3, s4, s5);
 
 //CH determines which screen to show next (its at the end of all RefreshStatusBars)
@@ -654,13 +710,13 @@ void(entity pl) RefreshStatusBar3 =
 	{
 		if (self.hack_target.has_camera == -2) // we r aborting hack...
 		{
-			s2 = "\nÈבדכ: Aborting...";
+			s2 = "Èבדכ: Aborting...";
 			s3 = "";
 			s4 = "";
 		}
 		else
 		{
-			s2 = "\nÈבדכ: ";
+			s2 = "Èבדכ: ";
 			s3 = ftos(100 - floor((self.hack_target.heat/self.hack_target.ltime) * 100));
 			s4 = "¥ completed";
 		}
@@ -713,17 +769,17 @@ void(entity pl) RefreshStatusBar3 =
 		}
 				
 		if (targ.classname == "monster_army")
-			s2 = "\nÓןלהיוע";
+			s2 = "Óןלהיוע"; // August 2020 - Removed the \n on start of these
 		else if (targ.classname == "monster_shambler")
-			s2 = "\nÓטבםגלוע";
+			s2 = "Óטבםגלוע";
 		else if (targ.classname == "monster_wizard")
-			s2 = "\nÓדעבח";
+			s2 = "Óדעבח";
 		else if (targ.classname == "monster_demon1")
-			s2 = "\nÆיומה";
+			s2 = "Æיומה";
 		else if (targ.classname == "monster_fish")
-			s2 = "\nÐיעבמטב";
+			s2 = "Ðיעבמטב";
 		else if (targ.classname == "monster_gremlin")
-			s2 = "\nÇעוםלימ";
+			s2 = "Çעוםלימ";
 
 		if (HasJob(self, #JOB_WARLOCK))
 		{
@@ -765,6 +821,16 @@ void(entity pl) RefreshStatusBar3 =
 		}
 			
 		s3 = ftos(floor((targ.health / targ.max_health) * 100));
+
+		// April 2021
+		local float slen;
+		slen = strlen(s3);
+		if (slen < 2)
+			s3 = strcat("  ",s3);
+		else if (slen < 3)
+			s3 = strcat(" ",s3);
+		// End April 2021
+
 		s4 = "¥ health";
 
 		self.status_summon = self.status_summon +1;
@@ -777,15 +843,25 @@ void(entity pl) RefreshStatusBar3 =
 		s3 = "";
 	}
 	
+	local float dodouble;
+	dodouble = #FALSE;
+
 	if (self.is_detpacking)
 	{
 		//s4 = "\n\n "; //- OfN \n\n
 		s5 = "\n Setting Detpack... ";
 	}
-	
-	//else
-		
+	else
+		dodouble = #TRUE;
+
 	s6 = ClipSizeToString100(pl);
+
+	#ifdef STATUS_BAR_APPENDIX
+	local string tbuffer;
+	tbuffer = GetStatusBarAppendix(dodouble);
+	s6 = strcat(s6,tbuffer);
+	#endif
+
 	centerprint(pl, s1, s2, s3, s4, s5, s6);
 
 //CH determines which screen to show next (its at the end of all RefreshStatusBars)
