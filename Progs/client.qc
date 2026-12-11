@@ -2693,6 +2693,10 @@ void() PutClientInServer =
 	//WK Again, since they could lose their sentrygun in SetEquip...
 	DetonateAllGuns();
 
+	// August 2020 - Reset inflicted dmg fields
+	self.inflicted_dmg = 0;
+	self.inf_displayed = time;
+	// End
 
 #ifdef QUAKE_WORLD
 	SetTeamName(self);
@@ -4212,6 +4216,11 @@ void() ClientConnect =
 
 	self.goal_activation = #FALSE; // Job initialized flag
 	self.#runes = 0; // Runes, 0 = none
+
+	// August 2020 =========//
+	self.inflicted_dmg = 0;
+	self.inf_displayed = 0;
+	//======================//
 
 	self.#cprint_fx = 0; // Centerprint effect counter
 	

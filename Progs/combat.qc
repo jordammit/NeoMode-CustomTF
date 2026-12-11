@@ -754,6 +754,16 @@ float(entity targ, entity inflictor, entity attacker, float damage, float T_flag
 	#endif
 	//--------------------------------------//
 
+	// Moved here from above on January 2024
+	#ifdef STATUS_BAR_APPENDIX
+	if (attacker.classname == "player")
+	{
+		// STAL: modern prozac adds its reassigned "damage" here, which is dmgdone in this TF_T_Damage (see above)
+		attacker.inflicted_dmg = attacker.inflicted_dmg + dmgdone;// Should this be -> take?
+		attacker.inf_displayed = time + #STATUS_BAR_INFLICTED_RATE; // Added September 2020
+	}
+	#endif
+
 	if (targ.armorvalue < 1) 
 	{
 		// WK 5-15-08 Changed armor so that nobody gets stripped of special armors, but they just don't work at 0 armor.

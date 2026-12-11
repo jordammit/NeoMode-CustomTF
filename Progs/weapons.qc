@@ -6542,6 +6542,10 @@ void() DeadImpulses =
 		self.StatusBarSize = self.StatusBarSize + 1;
 		if (self.StatusBarSize > 2)
 			self.StatusBarSize = 1;
+
+		// August 2020 - Reset inflicted damage stuff
+		self.inflicted_dmg = 0; // Reset dmg amount
+		self.inf_displayed = time + #STATUS_BAR_INFLICTED_RATE; // Set refresh rate trigger
 	}
 	else if (self.impulse == #TF_STATUSBAR_OFF)
 	{

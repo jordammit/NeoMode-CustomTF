@@ -37,6 +37,8 @@ float(entity player) HasMonster;
 entity(entity warlock, float numsummon) GetSummon;
 float(entity player, float type) GetNumTypeMonster;
 
+string(float double_newline) GetStatusBarAppendix;
+
 /////////////////////////////////////////////////////////////////
 // CenterPrint replacement.  Takes into account the status bar //
 /////////////////////////////////////////////////////////////////
@@ -105,6 +107,9 @@ void(entity pl) RefreshStatusBar =
 	pl.StatusRefreshTime = time + 1.0;
 	if (pl.playerclass == #PC_UNDEFINED)
 		return;
+
+	local float dodouble;
+	dodouble = #TRUE;
 
 	s1 = GetStatusSize(pl);
 	num = ceil(team1score);
@@ -181,6 +186,7 @@ void(entity pl) RefreshStatusBar =
 			s6 = strcat(" ",s6);
 	
 		s6 = strcat("\nYellow: ",s6);
+		dodouble = #FALSE;
 	}
 
 	if (number_of_teams == 4)
@@ -214,9 +220,16 @@ void(entity pl) RefreshStatusBar =
 		s7 = padstr(s7,12);
 		
 		s7 = strcat("  Teal: ",s7);
+		dodouble = #FALSE;
 	}
 		
 	//s7 = ClipSizeToString100(pl);
+
+	#ifdef STATUS_BAR_APPENDIX
+	local string tbuffer;
+	tbuffer = GetStatusBarAppendix(dodouble);
+	s7 = strcat(s7,tbuffer);
+	#endif
 
 	#ifdef STATUSBAR_TEAMSCORE_FLASH
 	if (pl.scoreflash_time < time)
@@ -1257,6 +1270,90 @@ string(entity te, float devicenum) TeslaDetailsToString =
 	else
 		return "A"; //CH just in case
 };*/
+
+//=======================================================================
+// This has to be considered in beta stage - August 2020 - Build 276
+
+// OfN - August 2020
+
+//=======================================================================
+// Contructs the appendix, ala megatf info, dmg inflicted, grens left 
+
+string(float double_newline) GetStatusBarAppendix =
+{
+	#ifdef STATUS_BAR_APPENDIX
+
+	local string str, str2;
+
+	if (double_newline)
+		str = "\n\n";
+	else
+		str = "\n";
+
+	if (self.tp_grenades_1 != 0) // Primary grens
+	{
+		if (self.tp_grenades_2 == 0) // No secondary grens
+		{
+			str2 = ftos(self.no_grenades_1);
+			str2 = colstr(str2,#COLSTR_NUMBER);
+			str = strcat(str, "ַעומבהוף: ");
+			str = strcat(str, str2);
+			str = strcat(str," ");
+		}
+		else // Both primary and secondary grens
+		{
+			str2 = ftos(self.no_grenades_1);
+			str2 = colstr(str2,#COLSTR_NUMBER);
+			str = strcat(str, "ַ±: ");
+			str = strcat(str, str2);
+		}
+	}
+	else // Not having even primary grens
+	{
+		str = strcat(str,"            ");
+	}
+
+	if (self.tp_grenades_2 != 0) // Secondary grens
+	{
+		str2 = ftos(self.no_grenades_2);
+		str2 = colstr(str2,#COLSTR_NUMBER);
+		str = strcat(str,"  ַ²: ");
+		str = strcat(str, str2);
+	}
+
+	#ifdef FLASH_SBAR_INFLICTED
+	str2 = "  Inflicted: ";
+			  
+	if (self.inflicted_dmg)
+		str2 = "  ֹמזלידפוה: ";
+	
+	str = strcat(str,str2);
+	#else
+	str = strcat(str,"  ֹמזלידפוה: ");
+	#endif
+
+	if (self.inflicted_dmg < 10)
+		str = strcat(str,"   ");
+	else if (self.inflicted_dmg < 100)
+		str = strcat(str,"  ");
+	else if (self.inflicted_dmg < 1000)
+		str = strcat(str," ");
+	
+	str2 = ftos(floor(self.inflicted_dmg));
+	str2 = colstr(str2,#COLSTR_NUMBERV);
+	str = strcat(str,str2);
+
+	// Check if we should reset inflicted damage display
+	if (self.inf_displayed < time)
+	{
+		self.inflicted_dmg = 0; // Reset dmg amount
+		self.inf_displayed = time + #STATUS_BAR_INFLICTED_RATE; // Set refresh rate trigger
+	}
+	
+	return str;
+
+	#endif
+};
 
 //==========================================================================================
 // A team just scored, flag our state to flash status bar teams display

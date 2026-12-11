@@ -97,6 +97,8 @@
 #define CLIENT_TEXTCOLORS        // <-- Disable this if you don't want the mod to use client coloured text features at all
 #define MULTIFRAG_ENABLED        // <-- Enables the multifrag scoring sounds and messages, if defined
 #define STATUSBAR_TEAMSCORE_FLASH  // <-- Makes the status bar team scores flash when increased
+#define STATUS_BAR_APPENDIX        // <-- Enables the status bar appendix, which shows extra information on sbar
+#define FLASH_SBAR_INFLICTED       // <-- If sbar appendix is enabled, flash with colored text the inflicted text item when reporting damage
 //------------------------------------------//
 #endif // _FANCY_STUFF_                     //
 //------------------------------------------//
@@ -106,6 +108,8 @@
 //==================================//
 
 #define MOTD_REFRESHRATE        1
+
+#define STATUS_BAR_INFLICTED_RATE  2.1 // September 2020 or 1?
 
 #define GRUNTY_HP             600 // initial HP for soldier
 #define GRUNT_MAX_HP         1200 // OfN - Max health for the damn soldier, no 5000 hp grunts anymore! =)

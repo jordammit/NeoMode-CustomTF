@@ -1906,6 +1906,12 @@ float		rj; 				// Rocket Jump Modifier
 #define CUTF2_EXPLOSIVE_SHOT_FIRE_CHANCE 0.1 //10% chance per hit to get lit
 #define CUTF2_HEAT_SEEKING_RANGE 1000 //Radius to hunt for new targets
 
+// August 2020
+
+// For Inflicted damage on status bar
+.float inflicted_dmg;
+.float inf_displayed;
+
 #ifdef STATUSBAR
 .float scoreflash_flags;
 .float scoreflash_time;
