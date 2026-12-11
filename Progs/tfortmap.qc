@@ -970,6 +970,11 @@ void(entity Goal, entity Player, entity AP, float addb) Apply_Results =
 				TeamFortress_TeamIncreaseScore(Player.team_no, Goal.count);
 				// Display short team scores
 				TeamFortress_TeamShowScores(2,Player.team_no,Goal.count);
+
+				// April 2022 - Add cap stats for the player
+				Player.num_caps = Player.num_caps + 1;
+				// End April 2022
+
 				// Attackers Go Red mode -PZ
 				if (agr) if (Player.team_no == 2) if (Goal.count >= 10)
 				{
@@ -2357,6 +2362,10 @@ void(entity Goal, entity AP, float addb) DoResults =
 			TeamFortress_TeamShowScores(2,4,Goal.increase_team4);
 		else
 			TeamFortress_TeamShowScores(2,0,0);
+				
+		// April 2022
+		if (AP) AP.num_caps = AP.num_caps + 1;
+		// End April 2022
 	}
 
 	// CTF Map support

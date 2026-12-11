@@ -91,6 +91,8 @@
 #define IDABLE_TFITEMS           // <-- Allows tf items to be ID'ed
 #define IDABLE_RUNES             // <-- Allows runes to be ID'ed
 #define CPRINT_FIXES             // <-- Definitive measures to erase Centerprint blinks once and for all
+#define TEAM_FINALCROWD_REACTION // <-- If defined players get a sample played depending if their team won or lost at matches ending
+#define AGENT_SCORE_STUFF        // <-- Adds a damage dealt to enemy sorted list at the end of match, thanks to Agent for the idea! 
 #define CLIENT_TEXTCOLORS        // <-- Disable this if you don't want the mod to use client coloured text features at all
 //------------------------------------------//
 #endif // _FANCY_STUFF_                     //
@@ -405,6 +407,10 @@
 #define corpseflag      message
 
 #define corpse_HP      if_group_is_removed
+
+// APRIL 2022
+#define dmg_dealt      volume
+#define dmg_taken      distance
 
 #define disabledstuff1 display_item_status1
 #define disabledstuff2 display_item_status2

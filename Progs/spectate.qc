@@ -27,6 +27,19 @@ void() Player_VoteMap;
 // Resets to MENU_NONE
 void() SpecResetMenu;
 
+float(entity player) GetPersonalScore =
+{
+	#ifdef NEVER_DEFINED // Def'ed out in January 2024
+	local float final_score;
+	final_score = rint(player.real_frags - player.team_added_score);
+
+	return final_score;
+	#else
+	
+	return player.real_kills;
+	#endif
+};
+
 // Local sounds function Extended
 void(entity player, string thesound, float vol) PlayClientSoundEx =
 {

@@ -734,6 +734,23 @@ float(entity targ, entity inflictor, entity attacker, float damage, float T_flag
 	if (dmgdone < 0)
 		dmgdone = 0;
 
+	// For the stats at the end of match ---//
+	#ifdef AGENT_SCORE_STUFF
+	// STAL: modern prozac recomputes "damage" here as armor + health lost (no overkill, never negative); that is
+	// dmgdone above, so it is used as is and "damage" is left alone (no damage rule changes)
+	if (targ.flags & #FL_CLIENT)
+		targ.#dmg_taken = targ.#dmg_taken + dmgdone;
+	
+	if (!Teammate(attacker, targ)) // Teammate() takes entities
+	{
+		if (attacker.flags & #FL_CLIENT)
+			attacker.#dmg_dealt = attacker.#dmg_dealt + dmgdone;
+		else if (attacker.real_owner.flags & #FL_CLIENT)
+			attacker.real_owner.#dmg_dealt = attacker.real_owner.#dmg_dealt + dmgdone;
+	}
+	#endif
+	//--------------------------------------//
+
 	if (targ.armorvalue < 1) 
 	{
 		// WK 5-15-08 Changed armor so that nobody gets stripped of special armors, but they just don't work at 0 armor.

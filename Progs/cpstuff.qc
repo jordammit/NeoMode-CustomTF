@@ -16,6 +16,7 @@ float(entity ent, float type, float itemid, float value) SetItemInside;
 float(entity player) RestoreOriginalItems;
 string(float ver) ver_ftos;
 void() InitMegaTF;
+void(float teamwon) PlayFinalCrowdReactions;
 
 //====================================================================//
 // Initialize stuff, localinfos etc...								  //
@@ -1076,136 +1077,538 @@ float(float checkIP, float noIdlers) GetNoPlayers =
 //==================================================================
 // prints the overall resutls, best player etc.. on intermission
 
-entity() GetBestPlayer =
+entity() GetMostUsefulPlayer =
 {
-	local float bestscore;//, tempscore;
-	local entity theplayer, search;
+    local float bestscore;
+    local entity theplayer, search;
 
-	theplayer = world;
-	search = world;
-	bestscore = 0;
+    theplayer = world;
+    search = world;
+    bestscore = 0;
 
-	search = find (world, classname, "player");
+    search = find (world, classname, "player");
 	while (search != world)
 	{
-		if (search.frags > bestscore)
-		{
-			bestscore = search.frags;
-			theplayer = search;
-		}
+        if (search.num_caps > bestscore)
+        {
+            bestscore = search.num_caps;
+            theplayer = search;
+        }
 
-		search = find (search, classname, "player");
+    	search = find (search, classname, "player");
 	}
 
-	return theplayer;
+    return theplayer;
+};
+
+entity() GetBestPlayer =
+{
+    local float bestscore;
+    local entity theplayer, search;
+
+    theplayer = world;
+    search = world;
+    bestscore = 0;
+
+    search = find (world, classname, "player");
+	while (search != world)
+	{
+        if (search.frags > bestscore)
+        {
+            bestscore = search.frags;
+            theplayer = search;
+        }
+
+    	search = find (search, classname, "player");
+	}
+
+    return theplayer;
 };
 
 entity() GetBestKiller =
 {
-	local float bestscore;//, tempscore;
-	local entity theplayer, search;
+    local float bestscore;
+    local entity theplayer, search;
 
-	theplayer = world;
-	search = world;
-	bestscore = 0;
+    theplayer = world;
+    search = world;
+    bestscore = 0;
 
+	#ifdef NEVER_DEFINED // Def'ed out in Janutary 2024
+    search = find (world, classname, "player");
+	while (search != world)
+	{
+        if (search.frags - TeamFortress_TeamGetScore(search.team_no) > bestscore && search.team_no > 0)
+        {
+            bestscore = search.frags - TeamFortress_TeamGetScore(search.team_no);
+            theplayer = search;
+        }
+
+    	search = find (search, classname, "player");
+	}
+	#else
+	// New code for best killer/killing machine - January 2024
 	search = find (world, classname, "player");
 	while (search != world)
 	{
-		if (search.frags - TeamFortress_TeamGetScore(search.team_no) > bestscore && search.team_no > 0)
-		{
-			bestscore = search.frags - TeamFortress_TeamGetScore(search.team_no);
-			theplayer = search;
-		}
+        if (search.real_kills > bestscore && search.team_no > 0)
+        {
+            bestscore = search.real_kills;
+            theplayer = search;
+        }
 
-		search = find (search, classname, "player");
+    	search = find (search, classname, "player");
 	}
+	#endif
 
-	return theplayer;
+    return theplayer;
 };
 
 void() bprintline =
 {
-	bprint(#PRINT_HIGH,"\n\n\n");
+    bprint(#PRINT_HIGH,"\n\n\n");
+};
+
+void(float position, float totalitems) PrintStatsPos =
+{
+	local string posstr;
+
+	posstr = ftos(position);
+
+	if (position == 1 || position == 21 || position == 31)
+		posstr = strcat(posstr,"st");
+	else if (position == 2 || position == 22 || position == 32)
+		posstr = strcat(posstr,"nd");
+	else if (position == 3 || position == 23)//|| position == 33)
+		posstr = strcat(posstr,"rd");
+	else
+		posstr = strcat(posstr,"th");
+	
+	if (position < 10)
+		posstr = strcat(" ", posstr);
+
+	StartPurpleColorText(world, #PRINT_HIGH, (position - 1)/(totalitems - 1));
+	bprint(#PRINT_HIGH,posstr);
+	EndColoredText(world, #PRINT_HIGH);
+};
+
+void(float val, float minv, float maxv, float reversev, float spacemax) PrintStatsItem =
+{
+	local string result, padded;
+
+	result = ftos(floor(val));
+
+	if (!reversev)
+	{
+		if (maxv == val)
+			result = colstr(result, #COLSTR_NUMBER);
+		else if (val == minv)
+			result = colstr(result, #COLSTR_RED);
+		else
+			result = colstr(result, #COLSTR_NUMBERV);
+	}
+	else
+	{
+		if (maxv == val)
+			result = colstr(result, #COLSTR_RED);
+		else if (val == minv)
+			result = colstr(result, #COLSTR_NUMBER);
+		else
+			result = colstr(result, #COLSTR_NUMBERV);
+	}
+
+	local float slen;
+	slen = strlen(result);
+
+	padded = "";
+
+	if (slen < spacemax)
+		padded = padstr(padded,spacemax-slen);
+	
+	result = strcat(padded, result);
+
+	bprint(#PRINT_HIGH, result);
+};
+
+void() PrintPlayerStats =
+{
+	local entity	e, sort, walk;
+
+	local float min_dealt, min_taken, min_score, min_spree, min_kills, min_caps, min_time;
+	local float max_dealt, max_taken, max_score, max_spree, max_kills, max_caps, max_time;
+
+	max_dealt = 0; min_dealt = 16777215;
+	max_taken = 0; min_taken = 16777215;
+	max_score = -9999; min_score = 9999;
+	max_spree = 0; min_spree = 9999;
+	max_kills = -9999; min_kills = 9999;
+	max_caps = 0; min_caps = 9999;
+
+	max_time = 0; min_time = 9999;
+
+	if (world.chain)
+		error ("PrintPlayerStats: world.chain is set");
+
+	local float tmpf, anyone;
+	local string tmps;
+
+	anyone = #FALSE;
+
+// build a sorted list
+	e = find(world, classname, "player");
+	sort = world;
+	while (e)
+	{
+		// Update minimum/maximums
+		if (e.team_no)
+		{
+			anyone = anyone + 1;
+
+			min_dealt = minvalue(min_dealt,e.#dmg_dealt);
+			max_dealt = maxvalue(max_dealt,e.#dmg_dealt);
+
+			min_taken = minvalue(min_taken,e.#dmg_taken);
+			max_taken = maxvalue(max_taken,e.#dmg_taken);
+
+			min_score = minvalue(min_score,e.real_frags);
+			max_score = maxvalue(max_score,e.real_frags);
+
+			min_spree = minvalue(min_spree,e.pmax_spree);
+			max_spree = maxvalue(max_spree,e.pmax_spree);
+
+			tmpf = GetPersonalScore(e);
+			min_kills = minvalue(min_kills, tmpf);
+			max_kills = maxvalue(max_kills, tmpf);
+
+			min_caps = minvalue(min_caps,e.num_caps);
+			max_caps = maxvalue(max_caps,e.num_caps);
+
+			// January 2024
+			tmpf = rint((time - e.playertime)/60);
+			min_time = minvalue(min_time, tmpf);
+			max_time = maxvalue(max_time, tmpf);
+		}
+
+		// Cycle and sort players based on damage dealt		
+		if (!sort)
+		{
+			sort = e;
+			e.chain = world;
+		}
+		else
+		{
+			if (e.#dmg_dealt > sort.#dmg_dealt)
+			{
+				e.chain = sort;
+				sort = e;
+			}
+			else
+			{
+				walk = sort;
+				do
+				{
+					if (!walk.chain)
+					{
+						e.chain = world;
+						walk.chain = e;
+					}
+					else if (walk.chain.#dmg_dealt < e.#dmg_dealt)
+					{
+						e.chain = walk.chain;
+						walk.chain = e;
+					}
+					else
+						walk = walk.chain;
+				} while (walk.chain != e);
+			}
+		}
+		
+		e = find(e, classname, "player");
+	}
+
+	if (!anyone || anyone == 1) return;
+
+	bprint(#PRINT_HIGH,"\n Πμαωες Στατσ \n\n");
+
+	bprint(#PRINT_HIGH,"Δαναηε Δοξε / Ταλεξ /Σγοςε/Σπςεε/Λιμμσ/Γαπσ/Τινε: Πμαωες name\n");
+
+	local float curpos;
+	curpos = 1;
+
+	while (sort)
+	{
+		if (sort.team_no)
+		{
+			#ifdef CLIENT_TEXTCOLORS
+			PrintStatsPos(curpos, anyone);
+			curpos = curpos + 1;
+			
+			PrintStatsItem(sort.#dmg_dealt, min_dealt, max_dealt, #FALSE, 8);
+			bprint(#PRINT_HIGH,"―");
+
+			#else
+
+			PrintStatsItem(sort.#dmg_dealt, min_dealt, max_dealt, #FALSE, 12);
+			bprint(#PRINT_HIGH,"―");
+
+			#endif
+			
+			PrintStatsItem(sort.#dmg_taken, min_taken, max_taken, #TRUE, 7);
+			bprint(#PRINT_HIGH,"―");		
+			
+			PrintStatsItem(sort.real_frags, min_score, max_score, #FALSE, 5);
+			bprint(#PRINT_HIGH,"―");
+
+			PrintStatsItem(sort.pmax_spree, min_spree, max_spree, #FALSE, 5);
+			bprint(#PRINT_HIGH,"―");
+
+			tmpf = GetPersonalScore(sort);
+			PrintStatsItem(tmpf, min_kills, max_kills, #FALSE, 5);
+			bprint(#PRINT_HIGH,"―");
+
+			PrintStatsItem(sort.num_caps, min_caps, max_caps, #FALSE, 4);		
+			bprint(#PRINT_HIGH,"―");
+
+			// January 2024
+			tmpf = rint((time - sort.playertime)/60);
+			PrintStatsItem(tmpf, min_time, max_time, #FALSE, 4);
+			// End January 2024
+
+			
+			bprint(#PRINT_HIGH,"Ί ", sort.netname);
+
+			tmps = GetTrueTeamName(sort.team_no);
+
+			#ifdef CLIENT_TEXTCOLORS
+			
+			tmps = colstr(tmps, #COLSTR_WHITE);
+			bprint(#PRINT_HIGH," ¨");
+			StartTeamColorText(world, #PRINT_HIGH, sort.team_no);
+			bprint(#PRINT_HIGH, tmps);
+			EndColoredText(world, #PRINT_HIGH);
+			bprint(#PRINT_HIGH, "©\n");
+
+			#else
+
+			bprint(#PRINT_HIGH," (",tmps,")\n");
+			
+			#endif
+		}
+
+		sort = sort.chain;
+	}
+};
+
+float() GetHighestTeamScore =
+{
+	local float i, high_team;
+	i = 1;
+
+	high_team = 0;
+
+	while (i <= number_of_teams)
+	{	
+		if (TeamFortress_TeamGetScore(i) > high_team)
+			high_team = TeamFortress_TeamGetScore(i);
+
+		i = i + 1;
+	}
+
+	return high_team;
 };
 
 void() PrintResults =
 {
-	local string winteam;
-	local entity theplayer;    
+    local string winteam;
+    local entity bp, km, mu;    
 
-	local string tmps;
-	local float tmpf,tmpf2;
+    local string tmps;
+    local float tmpf;//,tmpf2;
 	
-	//bprintline();
-
-	bprint(#PRINT_HIGH,"\n Εξδ Οζ Ηανε! \n\n");
-	
-	if (time >= timelimit)
+    bprint(#PRINT_HIGH,"\n Εξδ Οζ Ηανε! \n\n");
+    
+	if (fraglimit_hit_by)
 	{
-		bprint(#PRINT_HIGH,"Time limit reached!\n");
-	}	 
+		tmps = ftos(fraglimit);
+		tmps = colstr(tmps, #COLSTR_NUMBER);
+		bprint(#PRINT_HIGH,"Frag limit hit by ", fraglimit_hit_by.netname, " with ", tmps, " frags΅\n");
+	}
+    else if (time >= timelimit && timelimit != 0)
+    {
+        bprint(#PRINT_HIGH,"Time limit reached΅\n");
+    }    
 
-	tmpf = time/60;
-	tmpf2 = floor(tmpf);
-	tmps = ftos(tmpf2);
-
-	bprint(#PRINT_HIGH,"Map ");
-	bprint(#PRINT_HIGH,mapname);
-	bprint(#PRINT_HIGH," was played for ");
+    tmpf = floor(time/60);
+    
+    bprint(#PRINT_HIGH,"Map ");
+	tmps = colstr(mapname, #COLSTR_RED);
+    bprint(#PRINT_HIGH,tmps);
+    bprint(#PRINT_HIGH," was played for ");
+    tmps = ftos(tmpf);
+	tmps = colstr(tmps, #COLSTR_NUMBERV);
 	bprint(#PRINT_HIGH,tmps);
-	bprint(#PRINT_HIGH," minutes\n");
+    bprint(#PRINT_HIGH," minutes\n");
 
-	bprint(#PRINT_HIGH,"\n Òεσυμτσ: \n\n");
-		
-	winteam = GetTrueTeamName(TeamFortress_TeamGetWinner());
+	// January 2024 - Add server local time
+	tmps = getlocaltime();
+	tmps = colstr(tmps, #COLSTR_NUMBER);
+	tmps = colstr(tmps, #COLSTR_RED);
 
-	if (winteam != "ERROR")
-	{
-		bprint(#PRINT_HIGH,winteam);
-		bprint(#PRINT_HIGH," team ΧΙΞΣ the game!!\n\n");
-	}
+	bprint(#PRINT_HIGH,"Server local time is ", tmps, " now\n");
+	// End January 2024
 
-	TeamFortress_TeamShowScores(3,0,0);
-	
-	bprint(#PRINT_HIGH,"\nΒεστ Πμαωες: ");
-	theplayer = GetBestPlayer();
-	
-	if (theplayer != world)
-	{
-		tmpf = floor(theplayer.frags);
-		tmps = ftos(tmpf);
-		
-		bprint(#PRINT_HIGH,theplayer.netname);
-		bprint(#PRINT_HIGH," (");
-		bprint(#PRINT_HIGH,GetTrueTeamName(theplayer.team_no));
-		bprint(#PRINT_HIGH,") with ");
-		bprint(#PRINT_HIGH,tmps);
-		bprint(#PRINT_HIGH," frags");
-	}
+	#ifdef AGENT_SCORE_STUFF
+	if (num_players >= 2)
+		PrintPlayerStats();
+	#endif
+
+    bprint(#PRINT_HIGH,"\n Òεσυμτσ: \n\n");
+        
+    winteam = GetTrueTeamName(TeamFortress_TeamGetWinner());
+
+    if (winteam != "ERROR")
+    {
+        bprint(#PRINT_HIGH,winteam);
+        bprint(#PRINT_HIGH," team ΧΙΞΣ the game΅΅\n\n");
+    }
 	else
-		bprint(#PRINT_HIGH,"None");
-	
-	bprint(#PRINT_HIGH,"\nΛιμμιξη Ναγθιξε: ");
-	theplayer = GetBestKiller();
-	
-	if (theplayer != world)
 	{
-		tmpf = floor(theplayer.frags - TeamFortress_TeamGetScore(theplayer.team_no));
+		tmpf = GetHighestTeamScore();
 		tmps = ftos(tmpf);
-
-		bprint(#PRINT_HIGH,theplayer.netname);
-		bprint(#PRINT_HIGH," (");
-		bprint(#PRINT_HIGH,GetTrueTeamName(theplayer.team_no));
-		bprint(#PRINT_HIGH,") with ");
-		bprint(#PRINT_HIGH,tmps);
-		bprint(#PRINT_HIGH," kills");
+		tmps = colstr(tmps, #COLSTR_NUMBER);
+		bprint(#PRINT_HIGH,"Match ended in a ", tmps, " ποιξτσ tie΅\n\n");
 	}
-	else
-		bprint(#PRINT_HIGH,"None");
 
-	bprint(#PRINT_HIGH,"\n");
-	bprintline();
+    TeamFortress_TeamShowScores(3,0,0);
+    
+    bprint(#PRINT_HIGH,"\nΒεστ Πμαωες: ");
+    bp = GetBestPlayer();
+    
+    if (bp != world)
+    {
+        tmpf = floor(bp.frags);
+        tmps = ftos(tmpf);
+		tmps = colstr(tmps, #COLSTR_NUMBERV);
+        
+        bprint(#PRINT_HIGH,bp.netname);
+        bprint(#PRINT_HIGH," (");
+        bprint(#PRINT_HIGH,GetTrueTeamName(bp.team_no));
+        bprint(#PRINT_HIGH,") with ");
+        bprint(#PRINT_HIGH,tmps);
+        bprint(#PRINT_HIGH," frags");
+    }
+    else
+        bprint(#PRINT_HIGH,"None");
+    
+    bprint(#PRINT_HIGH,"\nΛιμμιξη Ναγθιξε: ");
+    km = GetBestKiller();
+    
+    if (km != world)
+    {
+        #ifdef NEVER_DEFINED
+		tmpf = floor(km.frags - TeamFortress_TeamGetScore(km.team_no));
+		#else // New code on January 2024
+		tmpf = km.real_kills;
+		#endif
+        tmps = ftos(tmpf);
+		tmps = colstr(tmps, #COLSTR_NUMBERV);
+
+        bprint(#PRINT_HIGH,km.netname);
+        bprint(#PRINT_HIGH," (");
+        bprint(#PRINT_HIGH,GetTrueTeamName(km.team_no));
+        bprint(#PRINT_HIGH,") with ");
+        bprint(#PRINT_HIGH,tmps);
+        bprint(#PRINT_HIGH," kills");
+    }
+    else
+        bprint(#PRINT_HIGH,"None");
+
+	// April 2022
+	bprint(#PRINT_HIGH,"\nΝοστ Τεαν-Υσεζυμ: ");
+    mu = GetMostUsefulPlayer();
+    
+    if (mu != world)
+    {
+        tmpf = floor(mu.num_caps);
+        tmps = ftos(tmpf);
+		tmps = colstr(tmps, #COLSTR_NUMBERV);
+
+        bprint(#PRINT_HIGH,mu.netname);
+        bprint(#PRINT_HIGH," (");
+        bprint(#PRINT_HIGH,GetTrueTeamName(mu.team_no));
+        bprint(#PRINT_HIGH,") with ");
+        bprint(#PRINT_HIGH,tmps);
+        bprint(#PRINT_HIGH," caps");
+    }
+    else
+        bprint(#PRINT_HIGH,"None");
+	// End April 2022
+
+    bprint(#PRINT_HIGH,"\n");
+    bprintline();
+
+	// Report to discord (GibBot)
+	//GB_E_EndGame(number_of_teams, bp, km, team1score, team2score, team3score, team4score); // GibBot not ported
+
+	// Play individual ovation/boo's sound samples to every player
+	PlayFinalCrowdReactions(TeamFortress_TeamGetWinner());
+};
+
+//=============================================================================================
+// Plays an ovation sound for winning team players and boo for losers at match end
+
+void(float teamwon) PlayFinalCrowdReactions =
+{
+	#ifndef TEAM_FINALCROWD_REACTION
+	return;
+	#endif
+
+	local entity bp,bk,mu;
+	bp = GetBestPlayer();
+	bk = GetBestKiller();
+	mu = GetMostUsefulPlayer();
+
+	// For best player always play a loud ovation
+	if (bp)
+		PlayClientSoundEx(bp,"crowd/ovation.wav",3);
+	
+	// and for best killer too, if not the same guy
+	if ((bk != world) && (bp != bk))
+		PlayClientSoundEx(bk,"crowd/ovation.wav",3);
+	
+	// and for most useful too, if not the same guy
+	if ((mu != world) && (mu != bp && mu != bk))
+		PlayClientSoundEx(mu,"crowd/ovation.wav",3);
+
+	// If this isn't a standard blue vs red teams match, just abort
+	if (number_of_teams != 2)
+		return;
+
+	// If a tied game abort too
+	if (team1score == team2score || !teamwon)
+		return;
+
+	local entity player;
+
+	player = world;
+
+	player = find(world,classname,"player");
+
+	while (player)
+	{
+		// If best player or best killer (or most useful) already played sample above...
+		if (player == bp || player == bk || player == mu || player.team_no == 0)
+			SUB_Null(); // so do nothing
+		else
+		{ // so.. this player isn't best player or best killer
+			if (player.team_no != teamwon) // did his/her team lose?
+				PlayClientSoundEx(player,"crowd/boo.wav",2); 
+			else // won then..
+				PlayClientSoundEx(player,"crowd/ovation.wav",2);
+		}
+
+		player = find(player,classname,"player");
+	}
 };
 
 //======================================================================================

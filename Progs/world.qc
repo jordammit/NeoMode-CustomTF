@@ -548,6 +548,9 @@ void() worldspawn =
 
 	// PZ - AGR sounds
 	if (agr) AGR_precacheSounds();
+
+	// April 2022
+	fraglimit_hit_by = world;
 	
 //
 // Setup light animation tables. 'a' is total darkness, 'z' is maxbright.

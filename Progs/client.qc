@@ -3063,7 +3063,10 @@ void() CheckRules =
 	if (timelimit && time >= timelimit)
 		NextLevel ();
 	else if (fraglimit && self.frags >= fraglimit)
+	{
+		fraglimit_hit_by = self;
 		NextLevel ();
+	}
 };
 
 //============================================================================
@@ -4200,6 +4203,9 @@ void() ClientConnect =
 
 	self.real_kills = 0; // January 2024
 
+	// OfN - Client time in game flag
+	self.playertime = time;
+
 	self.ex_skill_min = 0; // OfN - Used as password attempt count
 	self.ex_skill_max = time; // OfN - Used on cmnd.qc
 	self.option2 = time; // OfN - Used on cmnd.qc
@@ -4282,6 +4288,8 @@ called when a player disconnects from a server
 
 void() GibPlayerOut;
 void() set_suicide_frame_disc;
+
+float(entity player) GetPersonalScore;
 
 void() ClientDisconnect =
 {

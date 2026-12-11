@@ -1009,6 +1009,11 @@ void(entity client, string st1, string st2, string st3, string st4, string st5, 
 
 float textcolors; // April 2022 (STAL: declared here, CLIENT_TEXTCOLORS isn't defined yet at this point)
 
+.float pmax_spree; // April 2022 (STAL set by multfrag.qc, not ported yet: the spree column shows 0 until it is)
+.float num_caps; // April 2022
+
+entity fraglimit_hit_by;
+
 // Colored text functions - Late April 2022
 void(entity client, float priority, float red, float green, float blue) StartColoredTextHex;
 void(entity client, float priority, float red, float green, float blue) StartColoredTextFloat;
@@ -1385,6 +1390,7 @@ float no_bright;
 float no_flog; // January 2023 - localinfo no_flog 1 turns extended frag logging off
 float stats_off_formap; // April 2025 - admin "no_flog": no frag logging for the rest of the map
 .float real_kills; // January 2024 - kills of enemies this game (counted even with no_flog)
+.float playertime; // time the player connected (end-game stats time column)
 void(entity attacker, entity targ, float toadd) LogFragEx;
 void() GetLastValidFLog;
 string(float numfraglog) GetFragLogFilename;
