@@ -1906,6 +1906,16 @@ float		rj; 				// Rocket Jump Modifier
 #define CUTF2_EXPLOSIVE_SHOT_FIRE_CHANCE 0.1 //10% chance per hit to get lit
 #define CUTF2_HEAT_SEEKING_RANGE 1000 //Radius to hunt for new targets
 
+#ifdef STATUSBAR
+.float scoreflash_flags;
+.float scoreflash_time;
+#define FLAG_TEAM1_SCORED   1
+#define FLAG_TEAM2_SCORED   2
+#define FLAG_TEAM3_SCORED   4
+#define FLAG_TEAM4_SCORED   8
+#define SCOREFLASH_TIME 4
+#endif
+
 //Time to be invincible from the respawn guard
 #define RESPAWN_GUARD_TIME		5
 

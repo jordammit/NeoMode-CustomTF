@@ -133,6 +133,11 @@ void(entity pl) RefreshStatusBar =
 
 	s3 = (ftos(ceil(team1score)));
 
+	#ifdef STATUSBAR_TEAMSCORE_FLASH
+	if (pl.scoreflash_flags & 1)
+		s3 = colstr(s3,#COLSTR_NUMBERV);
+	#endif
+
 	if (ceil(team1score) < 10)
 		s3 = strcat("  ",s3);
 	else if (ceil(team1score < 100))
@@ -144,6 +149,11 @@ void(entity pl) RefreshStatusBar =
 	//s5 = (ftos(ceil(team2score)));
 
 	s4 = (ftos(ceil(team2score)));
+
+	#ifdef STATUSBAR_TEAMSCORE_FLASH
+	if (pl.scoreflash_flags & 2)
+		s4 = colstr(s4,#COLSTR_NUMBERV);
+	#endif
 
 	if (ceil(team2score) < 10)
 		s4 = strcat("  ",s4);
@@ -160,6 +170,11 @@ void(entity pl) RefreshStatusBar =
 	{
 		s6 = (ftos(ceil(team3score)));
 
+		#ifdef STATUSBAR_TEAMSCORE_FLASH
+		if (pl.scoreflash_flags & 4)
+			s6 = colstr(s6,#COLSTR_NUMBERV);
+		#endif
+
 		if (ceil(team3score) < 10)
 			s6 = strcat("  ",s6);
 		else if (ceil(team3score < 100))
@@ -172,6 +187,11 @@ void(entity pl) RefreshStatusBar =
 	{
 		s6 = (ftos(ceil(team3score)));
 
+		#ifdef STATUSBAR_TEAMSCORE_FLASH
+		if (pl.scoreflash_flags & 4)
+			s6 = colstr(s6,#COLSTR_NUMBERV);
+		#endif
+
 		if (ceil(team3score) < 10)
 			s6 = strcat("  ",s6);
 		else if (ceil(team3score < 100))
@@ -180,6 +200,11 @@ void(entity pl) RefreshStatusBar =
 		s6 = strcat("\nYell: ",s6);
 
 		s7 = (ftos(ceil(team4score)));
+
+		#ifdef STATUSBAR_TEAMSCORE_FLASH
+		if (pl.scoreflash_flags & 8)
+			s7 = colstr(s7,#COLSTR_NUMBERV);
+		#endif
 
 		if (ceil(team4score) < 10)
 			s7 = strcat("  ",s7);
@@ -192,6 +217,12 @@ void(entity pl) RefreshStatusBar =
 	}
 		
 	//s7 = ClipSizeToString100(pl);
+
+	#ifdef STATUSBAR_TEAMSCORE_FLASH
+	if (pl.scoreflash_time < time)
+		pl.scoreflash_flags = 0;
+	#endif
+		
 	centerprint(pl, s1, s2, s3, s4, s5, s6,s7);
 
 //CH determines which screen to show next (its at the end of all RefreshStatusBars)
@@ -1227,4 +1258,38 @@ string(entity te, float devicenum) TeslaDetailsToString =
 		return "A"; //CH just in case
 };*/
 
-#endif
+//==========================================================================================
+// A team just scored, flag our state to flash status bar teams display
+
+void(float tno) SBar_TeamScored =
+{
+	#ifdef STATUSBAR_TEAMSCORE_FLASH
+	
+	local entity player;
+	player = world;
+
+	player = find(world,classname,"player");
+
+	while (player)
+	{
+		if (player.is_connected)
+		{
+			if (tno == 1)
+				player.scoreflash_flags = player.scoreflash_flags | #FLAG_TEAM1_SCORED;
+			else if (tno == 2)
+				player.scoreflash_flags = player.scoreflash_flags | #FLAG_TEAM2_SCORED;
+			else if (tno == 3)
+				player.scoreflash_flags = player.scoreflash_flags | #FLAG_TEAM3_SCORED;
+			else if (tno == 4)
+				player.scoreflash_flags = player.scoreflash_flags | #FLAG_TEAM4_SCORED;
+
+			player.scoreflash_time = time + #SCOREFLASH_TIME;
+		}
+
+		player = find(player,classname,"player");
+	}
+
+	#endif
+};
+
+#endif // STATUSBAR

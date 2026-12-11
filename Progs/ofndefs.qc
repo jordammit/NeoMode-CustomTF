@@ -96,6 +96,7 @@
 #define AGENT_SCORE_STUFF        // <-- Adds a damage dealt to enemy sorted list at the end of match, thanks to Agent for the idea! 
 #define CLIENT_TEXTCOLORS        // <-- Disable this if you don't want the mod to use client coloured text features at all
 #define MULTIFRAG_ENABLED        // <-- Enables the multifrag scoring sounds and messages, if defined
+#define STATUSBAR_TEAMSCORE_FLASH  // <-- Makes the status bar team scores flash when increased
 //------------------------------------------//
 #endif // _FANCY_STUFF_                     //
 //------------------------------------------//

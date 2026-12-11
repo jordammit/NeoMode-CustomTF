@@ -736,6 +736,10 @@ void() TeamFortress_CheckTeamCheats =
 
 //=========================================================================
 // Increase the score of a team
+#ifdef STATUSBAR
+void(float tno) SBar_TeamScored;
+#endif
+
 void(float tno, float scoretoadd) TeamFortress_TeamIncreaseScore =
 {
 	local entity e;
@@ -763,6 +767,11 @@ void(float tno, float scoretoadd) TeamFortress_TeamIncreaseScore =
 			e = find(e, classname, "player");
 		}
 	}
+
+	// April 2021 - Flash team name on status bar, flag the state
+	#ifdef STATUSBAR
+	SBar_TeamScored(tno);
+	#endif
 };
 
 //=========================================================================
