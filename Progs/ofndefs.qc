@@ -46,6 +46,7 @@
 //#define XMAS_TEST
 //#define CRASH_TEST
 //#define STORM_TEST // Enables special admin cmnd "thunder"
+//#define MULTIFRAG_TEST // Use airstrike impulse to test multifrag
 
 //#define TESTRANGE_EXTRA
 //#define SNIPERSIGHT_SHOWPOS
@@ -94,6 +95,7 @@
 #define TEAM_FINALCROWD_REACTION // <-- If defined players get a sample played depending if their team won or lost at matches ending
 #define AGENT_SCORE_STUFF        // <-- Adds a damage dealt to enemy sorted list at the end of match, thanks to Agent for the idea! 
 #define CLIENT_TEXTCOLORS        // <-- Disable this if you don't want the mod to use client coloured text features at all
+#define MULTIFRAG_ENABLED        // <-- Enables the multifrag scoring sounds and messages, if defined
 //------------------------------------------//
 #endif // _FANCY_STUFF_                     //
 //------------------------------------------//

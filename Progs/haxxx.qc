@@ -500,6 +500,7 @@ void() SBFireInterface =
 						targ.real_owner.has_sentry = targ.real_owner.has_sentry - (targ.real_owner.has_sentry & targ.dont_do_triggerwork);
 						targ.dont_do_triggerwork = 0;
 						//self.has_sentry = #TRUE;
+						targ.material = 0; // Reset sentry multifrag
 					}
 					else if (targ.classname == "building_tesla")
 					{
@@ -508,6 +509,7 @@ void() SBFireInterface =
 
 						//targ.real_owner.has_tesla = #FALSE;
 						//self.has_tesla = #TRUE;
+						targ.material = 0; // Reset tesla multifrag
 					}
 					else if (targ.classname == "building_camera")
 					{

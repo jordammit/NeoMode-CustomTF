@@ -1008,8 +1008,9 @@ void(entity client, string st1, string st2, string st3, string st4, string st5, 
 void(entity client, string st1, string st2, string st3, string st4, string st5, string st6, string st7) MidPriorityCenterPrint;
 
 float textcolors; // April 2022 (STAL: declared here, CLIENT_TEXTCOLORS isn't defined yet at this point)
+float multifrag; // September 2020
 
-.float pmax_spree; // April 2022 (STAL set by multfrag.qc, not ported yet: the spree column shows 0 until it is)
+.float pmax_spree; // April 2022 (STAL set by multfrag.qc, shown in the end-game stats spree column)
 .float num_caps; // April 2022
 
 entity fraglimit_hit_by;
@@ -2778,6 +2779,10 @@ float deathmsg; 	// Global, which is set before every T_Damage, to indicate
 
 float lasttimeleft_min; // August 2020
 float current_timelimit; // August 2020
+
+.entity multif_ent; // September 2020
+.float material; // STAL multfrag.qc's kill counter (players, sentries, teslas); modern prozac declares it with its hl_*.qc fields
+
 float launching_newmap;
 void(entity player, string thesound, float vol) PlayClientSoundEx;
 void(string thesound, float vol) BroadcastSoundEx;

@@ -1971,6 +1971,10 @@ void() PlayerDie =
 	//WK Stop glows!
 	self.flags = self.flags - (self.flags & (#EF_BRIGHTLIGHT | #EF_DIMLIGHT));
 	  self.effects = 0;
+
+	// September 2020
+	self.material = 0; // Reset our stack of kills
+
 	// make dead guy release hook (wedge)
 	if (self.hook_out)
 	{

@@ -13,6 +13,7 @@ void(string gibname, float dm, float makecool, float gibskin, float gibkgs, floa
 void() T_MissileTouch;
 void() info_player_start;
 void(entity targ, entity attacker) ClientObituary;
+void(entity targ, entity attacker) MultiFrag_event; // September 2020
 
 // TeamFortress Prototypes
 void(entity Goal, entity AP, float addb) DoResults;
@@ -260,6 +261,8 @@ void(entity targ, entity attacker) Killed =
 	
 	self.takedamage = #DAMAGE_NO;
 	self.touch = SUB_Null;
+
+	MultiFrag_event(self, attacker); // September 2020
 
 	monster_death_use();
 	self.th_die ();

@@ -1178,6 +1178,8 @@ void() TeamFortress_FinishedBuilding =
 
 		newmis.has_fieldgen = time; // resets invulnerability of attacking holos 'sindrome'
 
+		newmis.material = 0; // September 2020
+
 	}
 	else if (oldself.weapon == #BUILD_TESLA)
 	{
@@ -1280,6 +1282,8 @@ void() TeamFortress_FinishedBuilding =
 		oldself.is_malfunctioning = 0;
 		oldself.has_fieldgen = time;
 		oldself.is_haxxxoring=0; // isnt flying
+
+		oldself.material = 0; // September 2020
 	}
 	else if (oldself.weapon == #BUILD_TELEPORTER)
 	{

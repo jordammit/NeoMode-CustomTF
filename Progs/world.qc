@@ -14,6 +14,7 @@ void() ReteamTimer;
 void() RTD_Init;  // STAL: RTD entity mode init; see rtd.qc
 void() VWEP_Precache; // STAL: visible weapons; see vwep.qc
 void() Indicator_Precache; // STAL: friend/enemy indicators; see indicator.qc
+void() MultiFragPrecache;
 //==============//
 
 void() InitBodyQue;
@@ -474,6 +475,8 @@ void() worldspawn =
 	MenuPrecache();
 
 	PrecacheRuneModels();
+
+	MultiFragPrecache();
 
 	//- OfN -
 	precache_model2("progs/flarefly.mdl");

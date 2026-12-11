@@ -222,6 +222,12 @@ void (float startup) UpdateInfos =
 	else
 		spec_menu = 1;
 
+	st = infokey(world, "multifrag"); // September 2020
+	if (st == "0" || st =="off")
+		multifrag = 0;
+	else
+	    multifrag = 1;
+
 	// Gets amount of money 
 	st = infokey(world, "m");
 	if (st == string_null)

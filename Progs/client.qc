@@ -4408,6 +4408,15 @@ void() PlayerJoined =
 	
 	self.owned_by = 0; // VOTED_JUSTJOINED
 
+	if (self.multif_ent) // September 2020
+	{
+		dremove(self.multif_ent);
+		self.multif_ent = world;
+	}
+
+	// September 2020
+	self.material = 0; // Reset our stack of kills
+
 	// Check if this player is hiding from a mute voting
 	if (votesleeping)
 	{
@@ -4449,6 +4458,12 @@ void() PlayerQuit =
 	else if (self.team_no == 4) playersOnTeam4 = playersOnTeam4 - 1;
 
 	UpdateMapSettings();
+
+	if (self.multif_ent) // September 2020
+	{
+		dremove(self.multif_ent);
+		self.multif_ent = world;
+	}
 
 	// Trying to escape from banning? not today..
 	if (self.flags & #FL_FINALIZED)
