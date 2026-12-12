@@ -68,6 +68,13 @@ void () Menu_Friend_Hax =
 			st3="\n.. Enhance armour   €25 sec›"; // DONE
 			st4="\n.. Enhance circuits €30 sec›"; //\n.. Add TractorBeam €20 sec›");
 		}
+		else if (self.hack_target.classname == "building_miniturret") // STAL backport: CuTF 09 hack menu style
+		{
+			st7="Target∫ Friendly Mini-Turret\n\n";
+			st=".. Improve capacity €10 sec›";
+			st3="\n.. Enhance armour   €25 sec›";
+			st4="\n.. Enhance circuits €30 sec›";
+		}
 		else if (self.hack_target.classname == "building_camera")
 		{
 			st7="Target∫ Friendly Camera\n\n";
@@ -267,6 +274,14 @@ void () Menu_Enemy_Hax =
 			st3="\n.. Overload          €7 sec›";
 			st4="\n.. Hostile takeover €15 sec›";
 		}
+		else if (self.hack_target.classname == "building_miniturret") // STAL backport: CuTF 09 hack menu style
+		{
+			st7="‘·ÚÁÂÙ: ≈ÓÂÌ˘ Mini-Turret\n\n";
+			st=".. Incapacitate gun €10 sec›";
+			st2="\n.. Efficiency flaw   €8 sec›";
+			st3="\n.. Overload cannon   €9 sec›";
+			st4="\n.. Hostile takeover €12 sec›";
+		}
 		else if (self.hack_target.classname == "building_camera")
 		{
 			st7="‘·ÚÁÂÙ: ≈ÓÂÌ˘ Camera\n\n";
@@ -418,6 +433,8 @@ void() SBFireInterface =
 					sprint(self, #PRINT_HIGH, "The sentrygun is now incapacitated.\n");
 				else if (targ.classname == "building_tesla")
 					sprint(self, #PRINT_HIGH, "The tesla won't shoot any more.\n");
+				else if (targ.classname == "building_miniturret")
+					sprint(self, #PRINT_HIGH, "The mini-turret targeting system is broken now.\n");
 				else if (targ.classname == "building_sensor")
 					sprint(self, #PRINT_HIGH, "Better when it doesn't make so much noise.\n");
 				else if (targ.classname == "building_dispenser")
@@ -436,6 +453,8 @@ void() SBFireInterface =
 					sprint(self, #PRINT_HIGH, "The sentrygun's accuracy is now reduced.\n");
 				else if (targ.classname == "building_tesla")
 					sprint(self, #PRINT_HIGH, "This tesla won't put out enough amperage to hurt a fly.\n");
+				else if (targ.classname == "building_miniturret")
+					sprint(self, #PRINT_HIGH, "The cannon of the mini-turret is flawed now.\n");
 				else if (targ.classname == "building_camera")
 					sprint(self, #PRINT_HIGH, "The camera is silenced.\n");
 				else if (targ.classname == "building_sensor")
@@ -463,6 +482,8 @@ void() SBFireInterface =
 					sprint(self, #PRINT_HIGH, "The sentrygun rocket launcher will now malfunction...\n");
 				else if (targ.classname == "building_tesla")
 					sprint(self, #PRINT_HIGH, "The tesla may experience some technical difficulties the next time it fires...\n");
+				else if (targ.classname == "building_miniturret")
+					sprint(self, #PRINT_HIGH, "The mini-turret will self-destruct on firing now.\n");
 				else if (targ.classname == "building_camera")
 					sprint(self, #PRINT_HIGH, "This camera will be reading ghosts now...\n");
 				else if (targ.classname == "building_dispenser")
@@ -510,6 +531,13 @@ void() SBFireInterface =
 						//targ.real_owner.has_tesla = #FALSE;
 						//self.has_tesla = #TRUE;
 						targ.material = 0; // Reset tesla multifrag
+					}
+					else if (targ.classname == "building_miniturret")
+					{
+						targ.real_owner.has_mini = targ.real_owner.has_mini - (targ.real_owner.has_mini & targ.has_sentry);
+						targ.has_sentry = 0;
+
+						targ.material = 0; // Reset miniturret multifrag
 					}
 					else if (targ.classname == "building_camera")
 					{
@@ -643,6 +671,17 @@ void() SBFireInterface =
 					}
 
 
+				}
+				else if (targ.classname=="building_miniturret") 
+				{
+					targ.maxammo_shells=targ.maxammo_shells*2;
+					sprint(self, #PRINT_HIGH, "The mini-turret has extra shells capacity now.\n");
+					
+					if (self != targ.real_owner)
+					{
+						sprint(targ.real_owner, #PRINT_HIGH, self.netname);
+						sprint(targ.real_owner, #PRINT_HIGH," hacked your tesla, it has extra capacity for shells now.\n");
+					}
 				}
 				else if (targ.classname=="building_sentrygun")
 				{				 
@@ -832,6 +871,16 @@ void() SBFireInterface =
 						sprint(targ.real_owner, #PRINT_HIGH, " enhances your tesla main circuits.\n");
 					}
 				}
+				else if (targ.classname=="building_miniturret")
+				{
+					sprint(self, #PRINT_HIGH, "The mini-turret has a better chip-set now.\n");
+					
+					if (self!=targ.real_owner)
+					{
+						sprint(targ.real_owner, #PRINT_HIGH, self.netname);
+						sprint(targ.real_owner, #PRINT_HIGH, " enhances your mini-turret main circuits.\n");
+					}
+				}
 				else if (targ.classname=="building_sentrygun")
 				{
 					sprint(self, #PRINT_HIGH, "The sentry gun has a better chip-set now.\n");
@@ -1008,6 +1057,17 @@ float(entity hacked, float r) ReturnHackDelay =
 		else
 			return 15;
 	}
+	else if (hacked.classname == "building_miniturret") // STAL backport: EHAX_MINIT times
+	{
+		if (r == 1)
+			return 10;
+		else if (r == 2)
+			return 8;
+		else if (r == 3)
+			return 9;
+		else
+			return 12;
+	}
 	else if (hacked.classname == "building_sensor")
 		return 5;
 	else if (hacked.classname == "building_camera")
@@ -1082,6 +1142,17 @@ float(entity hacked, float r) ReturnFHackDelay =
 			return 30;
 	}
 	else if (hacked.classname == "building_tesla")
+	{
+		if (r == 1)
+			return 10;
+//		else if (r == 2)
+//			return 30;
+		else if (r == 3)
+			return 25;
+		else
+			return 30;
+	}
+	else if (hacked.classname == "building_miniturret") // STAL backport: FHAX_MINIT times
 	{
 		if (r == 1)
 			return 10;

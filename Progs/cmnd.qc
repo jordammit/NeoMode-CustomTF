@@ -255,8 +255,8 @@ void(string cmdstr, string helpstr, string cmdlist, string finalstr) CmdHelpPars
 #define CMDS "Help Game Vote Admin Special Cheater"
 #define CMDS_ADMIN_ADMIN "LogOut OnLine Get Team Skin Kick Ban Mute Cuff CeaseFire"
 #define CMDS_ADMIN_USER "OnLine Tell LogIn LogOut"
-#define CMDS_BUILD "Sentry Tesla Camera Sensor Teleporter Dispenser FieldGen"
-#define CMDS_GAME "Drop SName Build" // summon
+#define CMDS_BUILD "Sentry Tesla MiniTurret Camera Sensor Teleporter Dispenser FieldGen"
+#define CMDS_GAME "Drop SName Build DelMini" // summon
 #define CMDS_VOTE "Map NextMap Kick Ban Mute Curse Cuff"
 #define CMDS_SPECIAL "GetLit GetSky GetHRT"
 
@@ -2242,6 +2242,43 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 				}
 			}
 		}		 
+		else if (!strcasecmp(arg2,"delmini")) // April 2021
+		{
+			if (num_args == 2) // No arguments, destroy any turret of our own
+			{
+				if (!DelMiniTurret(-1))
+				{
+					sprint(self,#PRINT_HIGH,"You have no mini-turrets up!\n");
+					return #TRUE;
+				}
+				else
+				{
+					sprint(self,#PRINT_HIGH,"You detonate your mini-turret\n");
+					return #TRUE;				
+				}
+			}
+			
+			tmpf = floor(stof(arg3));
+
+			if (tmpf < 0 || tmpf > 2)
+			{	
+				sprint(self,#PRINT_HIGH,"Invalid mini-turret ID argument! Valid values are 0, 1 or 2\n");
+				return #TRUE;
+			}
+
+			if (DelMiniTurret(tmpf))
+			{
+				sprint(self,#PRINT_HIGH,"You detonate your mini-turret\n");
+				return #TRUE;				
+			}
+			else
+			{
+				sprint(self,#PRINT_HIGH,"You don't have any mini-turret of that kind up!\n");
+				return #TRUE;				
+			}
+
+			return #TRUE;
+		}
 		else if (!strcasecmp(arg2,"build")) // BUILD
 		{
 			if (num_args == 2) // We didnt specify something to build
@@ -2285,6 +2322,11 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 			else if (!strcasecmp(arg3,"dispenser"))
 			{
 				TeamFortress_Build(#BUILD_DISPENSER,1);
+				return #TRUE;
+			}
+			else if (!strcasecmp(arg3,"miniturret"))
+			{
+				BuildMiniImpulse();
 				return #TRUE;
 			}
 			

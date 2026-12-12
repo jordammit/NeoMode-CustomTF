@@ -1940,6 +1940,11 @@ void(float inp) Menu_Engineering_Input =
 			}
 			BuyCuTF(#COST_SENTRYGUN,#CUTF_SENTRYGUN);
 			HelpString("Build sentryguns using the 'Âץילה' command. Upgrade them using the Spanner. Type 'Óופימזן Ðףי Ïמ' to let friendly psions move your buildings.");
+
+			// December 2021 XMas
+			if (self.cutf_items & #CUTF_SENTRYGUN)
+				sprint(self,#PRINT_HIGH,"Use the \"buildmini\" and \"delmini\" commands to build and detonate your mini-turret/s.\n");
+			// End XMas
 		}
 		Menu_Engineering();
 	}
