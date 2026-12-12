@@ -1905,6 +1905,7 @@ float		rj; 				// Rocket Jump Modifier
 #define CUTF2_MASSIVE_ATTACK		8192 //WK 1-19-09 Double knockback on weapons
 #define CUTF2_VOID_BODY     		16384 //WK 1-19-09 Negative knockback on self
 #define CUTF2_FAVOR			32768 // Favor proficiency (skillset neo): chance rolls go your way
+#define CUTF2_DROPS            65536 // December 2023
 
 //CUTF2 constants
 #define CUTF2_LONG_BARREL_SPREAD_FACTOR 0.8 //80% normal spread
@@ -2890,6 +2891,9 @@ string() GetTimeLeftFormatted;
 #define DMSG_EXPLOSIVE_SHOT   77
 #define DMSG_DIVEBOMBER		  78
 #define DMSG_MINITURRET_SHELL   79 // April 2021
+#define DMSG_SPIKETRAP          80 // December 2023
+#define DMSG_TOASTER            81
+#define DMSG_STICKY             82 // December 2024
 
 //Defs for objects a spikeshooter can spawn  Misc.qc
 #define SPAWNFLAG_SUPERSPIKE	1 
@@ -3079,4 +3083,10 @@ float(entity player, float jobkind) GetSpecificJobFinished;
 
 float(float deviceid) DelMiniTurret; // April 2021
 float(entity thing, float army) IsMonsterSpecial;
+.float lastwalk;
+.float laststepside;
 .float painframes_running;
+
+// December 2023
+.float mtf_drops; // First byte, spike trap bitwise flags, second byte amount of toasters left
+void(entity player) RemoveDrops;

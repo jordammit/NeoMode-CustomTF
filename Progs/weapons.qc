@@ -185,6 +185,8 @@ string(float pc) TeamFortress_GetClassName;
 void(entity player) ActivateHolo;
 void(entity who) MakeMeDebug;
 void(vector org, vector dir) grunty_spike;
+void(entity ent, float shellkind) PopShell;
+void(entity player, float channel, float samplekind, float svolume, float attenuation) PlayMegaSample;
 //void (float startup) UpdateInfos;
 void() launch_horn;
 void() player_laser1;
@@ -1706,6 +1708,8 @@ void() W_FireShotgun =
 		dir = normalize (dir - self.origin);
 	}
 
+	PopShell(self,#SHELLKIND_SHOTGUN);
+
 	deathmsg = #DMSG_SHOTGUN;
 	FireBullets (6*OTR, dir, '0.04 0.04 0',1536);
 };
@@ -1748,6 +1752,10 @@ void() W_FireSuperShotgun =
 		dir = self.enemy.origin - self.enemy.velocity * (0.08 / self.has_sensor);
 		dir = normalize (dir - self.origin);
 	}
+
+	PopShell(self,#SHELLKIND_SSHOTGUN);
+	PopShell(self,#SHELLKIND_SSHOTGUN);
+
 	deathmsg = #DMSG_SSHOTGUN;
 	FireBullets (12*OTR, dir, '0.19 0.10 0',1024); //WK 14, 0.14, 0.08
 };
@@ -1785,6 +1793,8 @@ void(vector direction, float damage) FireSniperBullet =
 		TraceAttack (damage, direction);
 
 	ApplyMultiDamage ();
+
+	PopShell(self,#SHELLKIND_AUTORIFLE);
 
 	// OfN
 	if (trace_fraction != 1.0)
@@ -2252,6 +2262,8 @@ void() W_FireSniperRifle =
 				//WK Kevlar ignored for snipers again.
 				TF_T_Damage (trace_ent, self, self, damg * dam_mult, 0, 0);
 
+				PopShell(self,#SHELLKIND_SNIPER);
+
 				if (trace_ent.health > 0 && legdmgdone)
 				{
 					if (legdmgdone >= 3)
@@ -2284,6 +2296,8 @@ void() W_FireSniperRifle =
 				trace_ent.head_shot_vector = trace_ent.origin - self.origin;
 				deathmsg = #DMSG_SNIPERHEADSHOT;
 				TF_T_Damage (trace_ent, self, self, damg * dam_mult, 0, #TF_TD_SHOT);
+
+				PopShell(self,#SHELLKIND_SNIPER);
 
 				if (trace_ent.health > 0)
 				{
@@ -2328,6 +2342,8 @@ void() W_FireSniperRifle =
 		SpawnDmgFX(trace_ent,trace_endpos,0.5,1,1);
 
 	ApplyMultiDamage ();
+
+	PopShell(self,#SHELLKIND_SNIPER);
 };
 
 /*
@@ -2804,6 +2820,8 @@ void() W_FireAssaultCannon =
 		//WK We have two cones of fire, one broad, one narrow...
 		FireBullets (7*OTR, dir, '0.15 0.1 0',2048);
 		FireBullets (3*OTR, dir, '0.3 0.1 0',2048);
+
+		PopShell(self, #SHELLKIND_ASSAULT);
 	}
 
 /* WK 6/1/7 Stop spin down 'bug' caused by being juggled or walking downhill

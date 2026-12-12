@@ -486,7 +486,35 @@
 #define MEGATF_MAPENTS  1
 #define MEGATF_STEPS    2
 #define MEGATF_SIGHTS   4
-//#define MEGATF_DROPS    8
+#define MEGATF_SHELLS   8
+#define MEGATF_SOUNDS  16
+#define MEGATF_CARRY   32
+#define MEGATF_PYRO    64
+#define MEGATF_DROPS  128 // December 2023
+
+#define MEGATF_WALK_RATE    0.275
+#define ATTACK_RELOAD_RATE  0.275
+
+// MegaTF style shell kinds
+#define SHELLKIND_SHOTGUN    1
+#define SHELLKIND_SSHOTGUN   2
+#define SHELLKIND_ASSAULT    3
+#define SHELLKIND_SNIPER     4
+#define SHELLKIND_AUTORIFLE  5
+#define SHELLKIND_SENTRY     6 // November 2021
+#define SHELLKIND_MINITURRET 7 // November 2021
+#define SHELLKIND_MTF_TURRET 8 // March 2022
+
+#define MEGATF_SAMPLE_PRIMEGREN     1
+#define MEGATF_SAMPLE_THROWGREN     2
+#define MEGATF_SAMPLE_RELOAD        3
+#define MEGATF_SAMPLE_ATTACKRELOAD  4
+#define MEGATF_SAMPLE_GRENBOUNCE    5
+#define MEGATF_SAMPLE_BLUELEADS     6
+#define MEGATF_SAMPLE_REDLEADS      7
+#define MEGATF_SAMPLE_TIED          8
+#define MEGATF_SAMPLE_HUMILIATION   9
+#define MEGATF_SAMPLE_STARTRELOAD  10
 
 // Server state flags
 /*#define SVSTATE_RAIN     1

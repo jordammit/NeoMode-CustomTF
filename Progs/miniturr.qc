@@ -539,7 +539,7 @@ void() MiniTurretFire =
 
 		sound(self, #CHAN_WEAPON, "weapons/sntr666.wav", 1, #ATTN_NORM);
 
-		//PopShell(self, #SHELLKIND_MINITURRET); // STAL backport: no PopShell yet
+		PopShell(self, #SHELLKIND_MINITURRET);
 
 		if (self.is_malfunctioning & #SCREWUP_THREE)
 		{

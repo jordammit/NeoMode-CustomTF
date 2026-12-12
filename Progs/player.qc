@@ -30,6 +30,7 @@ void() T_Dispenser;
 // OfN
 void(entity deadone, float corpse_tolerance) MakeCorpse;
 void(vector where, float bloodtype, float bloodammount) SpawnBloodEx;
+void (entity player, float side) MegaPlayStep;
 
 /*
 ==============================================================================
@@ -465,6 +466,7 @@ void()	player_stand1 =[	$axstnd1,	player_stand1	]
 	{
 		self.walkframe=0;
 		player_run();
+		self.lastwalk = time + #MEGATF_WALK_RATE; // October 2020
 		return;
 	}
 
@@ -506,6 +508,14 @@ void()	player_run =[	$rockrun1,	player_run	]
 		self.frame = self.frame + self.walkframe;
 	}
 	self.walkframe = self.walkframe + 1;
+
+	// October 2020
+	if (time >= self.lastwalk && self.flags & #FL_ONGROUND)
+	{
+		MegaPlayStep(self, self.laststepside);
+		self.lastwalk = time + #MEGATF_WALK_RATE;
+		self.laststepside = !self.laststepside;
+	}
 };
 
 

@@ -795,6 +795,8 @@ float() Sentry_Fire =
 		#ifndef MAD_SENTRY
 		TF_T_Damage (trace_ent, self, self, thedmg, #TF_TD_NOTTEAM, #TF_TD_SHOT);
 		#endif
+
+		PopShell(self, #SHELLKIND_SENTRY);
 	}
 	else if (trace_fraction != 1.0 && trace_ent.classname == "force_field")
 	{
