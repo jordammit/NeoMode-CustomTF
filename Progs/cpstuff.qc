@@ -1924,7 +1924,7 @@ float(entity player) IsOutWorld =
 //===================================================================================================
 // Removes timers set on anything, used for psionic clean-up on sentries and teslas
 
-/*void(entity thing) RemoveMyTimers =
+void(entity thing) RemoveMyTimers = // STAL backport: restored for mini-turrets
 {
 	local entity te;
 	
@@ -1940,7 +1940,7 @@ float(entity player) IsOutWorld =
 
 		te = find(te,classname,"timer");
 	}
-};*/
+};
 
 //=============================================================
 // returns FALSE if tesla/sentry is in invalid location
@@ -2579,6 +2579,11 @@ float(entity player, float buildtype) EnoughToBuild =
 	else if (buildtype == #BUILD_TELEPORTER)
 	{
 		if (player.ammo_cells >= #BUILD_COST_TELEPORTER)
+			return #TRUE;
+	}
+	else if (buildtype == #BUILD_MINITURRET) // Added May 2023
+	{
+		if (player.ammo_cells >= #BUILD_COST_MINITURRET)
 			return #TRUE;
 	}
 	
@@ -4405,7 +4410,8 @@ float(entity player) IsInDistanceCheck =
 		return #TRUE;
 	if (player.current_menu == #MENU_ENGINEER_FIX_FIELDGEN)
 		return #TRUE;
-	// STAL: no MENU_ENGINEER_FIX_MINITURRET (no mini-turrets yet)
+	if (player.current_menu == #MENU_ENGINEER_FIX_MINITURRET)
+		return #TRUE;
 
 	if (player.current_menu == #MENU_DISPENSER)
 		return #TRUE;
@@ -4418,7 +4424,7 @@ float(entity player) IsInDistanceCheck =
 
 void(entity client, string st1, string st2, string st3, string st4, string st5, string st6, string st7) LowPriorityCenterPrint =
 {
-	if (client.current_menu > #MENU_DEFAULT) // STAL: no is_cameraviewing field (modern prozac also skips while viewing a camera)
+	if (client.current_menu > #MENU_DEFAULT) // STAL: no is_cameraviewing field (prozac also skips while viewing a camera)
 		return;
 
 	CenterPrint7(client, st1, st2, st3, st4, st5, st6, st7);
@@ -5055,4 +5061,71 @@ void(string itemdesc) PrintClassItem =
 	itemdesc = colstr(itemdesc, #COLSTR_NUMBERV);
 	itemdesc = colstr(itemdesc, #COLSTR_RED);
 	sprint(self, #PRINT_HIGH, itemdesc);
+};
+
+//======================================================================================================
+// Formats a slider/progress bar of the specified characters length and indicating current pos on it
+
+string(float blen, float val) FormatSliderBar =
+{
+	local string result;
+	local float curstep;
+
+	// Bound position value into 0.0 to 1.0 float range
+	val = bound(0, val, 1);
+
+	// Abort if invalid bar length, beyond a reasonable limit
+	if (blen < 1 || blen > 24)
+		return "[Error in bar length]";
+
+	// Init step counter
+	curstep = 0;
+
+	// Starting bar character
+	result = "€";
+
+	while (curstep < blen) // Start the loop through the specified number of characters
+	{
+		if (rint((blen - 1) * val) == curstep) // Is this current pos?
+			result = strcat(result,"ƒ"); // Yeah so output position char
+		else
+			result = strcat(result,""); // Add non-pos normal bar character
+
+		// Increase counter
+		curstep = curstep + 1;
+	}
+
+	// Ending bar character
+	result = strcat(result, "‚");
+
+	// Return the resulting bar
+	return result;
+};
+
+//=======================================================================================================
+// Gets a formatted slider with the entity health indication
+
+string(entity device) GetDeviceHealthBar =
+{
+	local string st, st2;
+
+	st = "\n\nHPº ";
+	st2 = FormatSliderBar(17,device.health/device.max_health);
+	st = strcat(st,st2);
+
+	st2 = ftos(rint((device.health/device.max_health)*100));
+
+	local float strlength;
+	strlength = strlen(st2);
+	if (strlength == 3)
+		st = strcat(st," ");
+	else if (strlength == 2)
+		st = strcat(st,"  ");
+	else
+		st = strcat(st,"   ");
+
+	st = strcat(st, st2);
+	st = strcat(st,"¥\n\n");
+
+	return (st);
 };

@@ -433,6 +433,11 @@ void		end_sys_fields; 		// flag for structure dumping
 #define EF_BLUE 		64
 #define EF_RED			128
 #define EF_PURPLE		#EF_RED | #EF_BLUE
+// The following was added on ProzacQW since 0.29
+#define EF_GREEN        2
+#define EF_TEAL         #EF_BLUE | #EF_GREEN
+#define EF_YELLOW       #EF_RED | #EF_GREEN
+#define EF_WHITE        #EF_RED | #EF_GREEN | #EF_BLUE
 
 // messages
 // Since BROADCAST is never used in QW 1.5, and MULTICAST is used instead,
@@ -1612,6 +1617,9 @@ float		rj; 				// Rocket Jump Modifier
 #define IMPULSE_VOTENO		218
 
 #define IMPULSE_CLASSINFO 244 // January 2024
+#define IMPULSE_BUILDMINI       198 // April 2021
+#define IMPULSE_DELMINI         220 // April 2021
+.float has_mini;
 
 
 
@@ -1694,6 +1702,7 @@ float		rj; 				// Rocket Jump Modifier
 #define BUILD_TELEPORTER		5
 #define BUILD_FIELDGEN			6
 #define BUILD_SENSOR			7 // OfN
+#define BUILD_MINITURRET        8 // April 2021
 
 // Building metal costs
 #define BUILD_COST_DISPENSER		100 	// Built thru the menu
@@ -1704,6 +1713,7 @@ float		rj; 				// Rocket Jump Modifier
 #define BUILD_COST_TELEPORTER		90
 #define BUILD_COST_SENSOR		60
 #define BUILD_COST_FIELDGEN 	120 		// was 140
+#define BUILD_COST_MINITURRET       80
 
 
 // Building times
@@ -2879,6 +2889,7 @@ string() GetTimeLeftFormatted;
 #define DMSG_SHINIGAMI		  76
 #define DMSG_EXPLOSIVE_SHOT   77
 #define DMSG_DIVEBOMBER		  78
+#define DMSG_MINITURRET_SHELL   79 // April 2021
 
 //Defs for objects a spikeshooter can spawn  Misc.qc
 #define SPAWNFLAG_SUPERSPIKE	1 
@@ -3065,3 +3076,5 @@ float(entity player, float bit) BitPresentOnJobs;
 void(entity player, float value) SetWarlockJobFinished;
 void(entity player, float jobkind, float value) SetSpecificJobFinished;
 float(entity player, float jobkind) GetSpecificJobFinished;
+
+float(float deviceid) DelMiniTurret; // April 2021

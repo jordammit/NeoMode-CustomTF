@@ -57,6 +57,15 @@ $frame lvl3_shoot1 lvl3_shoot2
 	if (self.tf_items & #NIT_TURRET) self.origin_z = self.origin_z + 40;
 */
 
+// OfN - January 2021 Functions to set the angle in X axis
+
+void() ResetX =
+{
+	#ifdef SENTRY_ANGLEX_AIM
+	self.angles_x = 0;
+	#endif
+};
+
 void() RemoveGlow = {
 	self.effects = self.effects - (self.effects & #EF_DIMLIGHT);
 };

@@ -71,6 +71,7 @@
 // UNIMPLEMENTED STUFF DISABLERS                     //
 //#define GREMLIN_NOTDONE // <-- Disables gremlin
 //#define FISH_NOTDONE // <-- Disables piranha
+#define CAMLOOK_DISABLED // STAL backport: no camlook.qc yet
 
 //===================================================//
 // Dispensable visual/sound/gameplay stuff enablers  //

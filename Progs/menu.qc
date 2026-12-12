@@ -45,6 +45,7 @@ float() NormalTF; //WK Returns true on a normal 2 team map
 #define MENU_ENGINEER_FIX_TELEPORTER	22
 #define MENU_ENGINEER_FIX_SENSOR		23
 #define MENU_ENGINEER_FIX_FIELDGEN		24
+#define MENU_ENGINEER_FIX_MINITURRET    25 // April 2021
 
 #define MENU_DEMON				26	// SB menu for demon summon, I use 26 in the hope that nobody
 								// has made anything conflicting with this for future vers.
@@ -147,6 +148,8 @@ void() Menu_EngineerFix_Camera;
 void() Menu_EngineerFix_Sensor;
 void() Menu_EngineerFix_Teleporter;
 void() Menu_EngineerFix_FieldGen;
+void() Menu_EngineerFix_MiniTurret; // April 2021
+
 void(float inp) Menu_Engineer_Input;
 void(float inp) Menu_EngineerFix_Dispenser_Input;
 void(float inp) Menu_EngineerFix_SentryGun_Input;
@@ -156,6 +159,7 @@ void(float inp) Menu_EngineerFix_Camera_Input;
 void(float inp) Menu_EngineerFix_Sensor_Input;
 void(float inp) Menu_EngineerFix_Teleporter_Input;
 void(float inp) Menu_EngineerFix_FieldGen_Input;
+void(float inp) Menu_EngineerFix_MiniTurret_Input; // April 2021
 
 // Demons
 void() Menu_Demon;
@@ -454,6 +458,10 @@ void() Player_Menu =
 	else if (self.current_menu == #MENU_ENGINEER_FIX_FIELDGEN)
 	{
 		Menu_EngineerFix_FieldGen();
+	}
+	else if (self.current_menu == #MENU_ENGINEER_FIX_MINITURRET) // April 2021
+	{
+		Menu_EngineerFix_MiniTurret();
 	}
 	else if (self.current_menu == #MENU_DISPENSER)
 	{
@@ -1073,6 +1081,8 @@ void(float inp) Menu_Input =
 		Menu_EngineerFix_Teleporter_Input(inp);
 	else if (self.current_menu == #MENU_ENGINEER_FIX_FIELDGEN)
 		Menu_EngineerFix_FieldGen_Input(inp);
+	else if (self.current_menu == #MENU_ENGINEER_FIX_MINITURRET)
+	    Menu_EngineerFix_MiniTurret_Input(inp);
 	else if (self.current_menu == #MENU_DISPENSER)
 		Menu_Dispenser_Input(inp);
 	else if (self.current_menu == #MENU_CLASSHELP)

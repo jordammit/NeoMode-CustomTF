@@ -140,6 +140,8 @@ void(entity gun) Engineer_UseTesla;
 void(entity cam) Engineer_UseCamera;
 void(entity tele) Engineer_UseTeleporter;
 void(entity field) Engineer_UseFieldGen;
+void(entity device) Engineer_UseMiniTurret;
+void() BuildMiniImpulse;
 
 void(entity spy) Spy_RemoveDisguise;
 
@@ -542,6 +544,13 @@ void() W_FireSpanner =
 		return;
 	}
 
+	if (trace_ent.classname == "miniturret_base")
+	{
+		if (trace_ent.oldenemy)
+			Engineer_UseMiniTurret(trace_ent.oldenemy);
+		return;
+	}
+
 	if (trace_ent.takedamage)
 	{
 		// Engineer can repair/use his buildings
@@ -584,6 +593,11 @@ void() W_FireSpanner =
 		else if (trace_ent.classname == "building_fieldgen")
 		{
 			Engineer_UseFieldGen(trace_ent);
+			return;
+		}
+		else if (trace_ent.classname == "building_miniturret")
+		{
+			Engineer_UseMiniTurret(trace_ent);
 			return;
 		}
 		else
@@ -6308,6 +6322,17 @@ void() ImpulseCommands =
 	}
 	else if (self.impulse == #TF_DISPLAYLOCATION)
 		display_location();
+
+	else if (self.impulse == #IMPULSE_BUILDMINI)
+		BuildMiniImpulse();
+
+	else if (self.impulse == #IMPULSE_DELMINI)
+	{
+		if (DelMiniTurret(-1))
+			sprint(self, #PRINT_HIGH,"You detonate your mini-turret!\n");
+		else
+			sprint(self, #PRINT_HIGH,"You currently have no mini-turrets up!\n");
+	}
 	else
 		DeadImpulses();
 

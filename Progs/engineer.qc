@@ -39,6 +39,14 @@ float(float myteam) HasFlag;
 void(entity fieldgen) FieldGen_Built;
 float(entity player, float buildtype) EnoughToBuild;
 
+// April 2021
+void() MiniTurret_touch;
+void() MiniTurret_idle;
+void(entity attacker, float damage) MiniTurret_pain;
+void() MiniTurret_die; // STAL backport: th_die is void here
+float(entity player) GetFreeMiniTurretField;
+void(entity player, entity oldself) MiniTurretFinishedBuild;
+
 //=========================================================================
 // Laserbolt think function
 void() LaserBolt_Think =
@@ -1015,7 +1023,11 @@ void() TeamFortress_FinishedBuilding =
 
 	oldself.flags = oldself.flags | #FL_MACHINE; // PZ
 
-	if (oldself.weapon == #BUILD_DISPENSER)
+	if (oldself.weapon == #BUILD_MINITURRET)
+	{
+		MiniTurretFinishedBuild(self, oldself);
+	}
+	else if (oldself.weapon == #BUILD_DISPENSER)
 	{
 		self.has_dispenser = #TRUE;
 		sprint (self, #PRINT_HIGH, "You finish building the dispenser.\n");
@@ -1390,7 +1402,7 @@ void() TeamFortress_FinishedBuilding =
 	}
 
 	// Add string flags used for earthquake and storm find()'s
-	if (oldself.weapon == #BUILD_SENTRYGUN)
+	if (oldself.weapon == #BUILD_SENTRYGUN || oldself.weapon == #BUILD_MINITURRET)
 		UpdateVulnerability(newmis);
 	else
 		UpdateVulnerability(oldself);		 

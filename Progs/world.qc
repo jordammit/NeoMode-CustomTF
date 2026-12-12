@@ -15,6 +15,7 @@ void() RTD_Init;  // STAL: RTD entity mode init; see rtd.qc
 void() VWEP_Precache; // STAL: visible weapons; see vwep.qc
 void() Indicator_Precache; // STAL: friend/enemy indicators; see indicator.qc
 void() MultiFragPrecache;
+void() PrecacheMiniTurret;
 //==============//
 
 void() InitBodyQue;
@@ -475,6 +476,8 @@ void() worldspawn =
 	MenuPrecache();
 
 	PrecacheRuneModels();
+
+	PrecacheMiniTurret(); // April 2021
 
 	MultiFragPrecache();
 

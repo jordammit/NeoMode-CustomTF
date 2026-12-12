@@ -82,6 +82,26 @@ float (entity targ, entity check) visible2x =
 	return #FALSE;
 };
 
+//- OfN - Used for miniturrets targetting
+float (entity targ, entity check) visible4 =
+{
+	local vector	spot1, spot2;
+	
+	//spot1 = check.origin + check.view_ofs;
+	spot2 = targ.origin + targ.view_ofs;
+	
+	spot1 = check.origin + check.view_ofs + '0 0 10';
+    
+    traceline (spot1, spot2, #TL_BSP_ONLY, check);	// see through other monsters
+	
+	if (trace_inopen && trace_inwater)
+		return #FALSE;			// sight line crossed contents
+
+	if (trace_fraction == 1)
+		return #TRUE;
+	return #FALSE;
+};
+
 
 //#ifndef COOP_MODE
 #ifdef NEVER_DEFINED

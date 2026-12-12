@@ -12,7 +12,7 @@
 #define SPRITE_AIRBURST   2
 
 // Sprite move/animation types
-//#define SPRITEMOVE_USEDEF 0
+#define SPRITEMOVE_USEDEF 0 // STAL backport: used by miniturr.qc
 #define SPRITEMOVE_UP	  1
 #define SPRITEMOVE_UPSLOW 2
 

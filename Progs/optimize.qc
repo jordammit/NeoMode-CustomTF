@@ -1088,3 +1088,16 @@ float(entity p, entity opp, float badchance) FavorBadRoll =
 
 	return #FALSE;
 };
+
+//===================================================================
+// Non-conditional broadcast of the standard explosion
+
+void(vector org) StdExplosion =
+{
+	WriteByte (#MSG_MULTICAST, #SVC_TEMPENTITY);
+	WriteByte (#MSG_MULTICAST, #TE_EXPLOSION);
+	WriteCoord (#MSG_MULTICAST, org_x);
+	WriteCoord (#MSG_MULTICAST, org_y);
+	WriteCoord (#MSG_MULTICAST, org_z);
+	multicast (org, #MULTICAST_PHS); // STAL: modern Prozac STANDARD_PS
+};
