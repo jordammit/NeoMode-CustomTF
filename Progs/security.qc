@@ -9,6 +9,9 @@ void() Security_Camera_Idle;
 float() Security_Camera_FindTarget;
 void() Security_Camera_Pain;
 void() Security_Camera_Die;
+
+void(entity intersectent) Security_Camera_Die_Param; // April 2021
+
 void() Security_Camera_PrintTarget;
 void() Security_Camera_Spawn;
 float() Security_Camera_FindFakeTarget;
@@ -196,6 +199,12 @@ void() Security_Camera_Die =
 #endif
 	//SwitchFromCamera();
 };
+
+void(entity intersectent) Security_Camera_Die_Param =
+{
+	Security_Camera_Die();
+};
+
 //==========
 //Prints the person to owner/team
 //Outputs: "<>SECURITY CAMERA<>  Team_color class/job (netname)\n"
@@ -306,4 +315,6 @@ void() SecurityCameraTossTouch =
 	sound (self, #CHAN_WEAPON, "weapons/guerset.wav", 1, #ATTN_NORM);
 	self.think = Security_Camera_Idle;
 	self.nextthink = time + 1;
+
+	CheckIfSelfInNonValid(Security_Camera_Die_Param); // Modern prozac - no leg traps with security camera
 };

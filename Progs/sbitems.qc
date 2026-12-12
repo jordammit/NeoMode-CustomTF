@@ -8,6 +8,9 @@ void(entity inflictor, entity attacker, float bounce, entity ignore) T_RadiusAnt
 void() MotionSensorIdle; // motion sensor sitting
 float() MotionSensorFindTarget; // sensor scans for target
 void() MotionSensorDie; // I wonder what this does
+
+void(entity intersectent) MotionSensorDieParam; // April 2021
+
 void() MotionSensorSpawn; // let's make a sensor
 void() SensorBeAlarmed; // very alarming
 void() TeamFortress_C4DetpackTouch;
@@ -372,6 +375,8 @@ void() MotionSensorTossTouch =
 	sound (self, #CHAN_WEAPON, "weapons/guerset.wav", 1, #ATTN_NORM);
 	self.think = MotionSensorIdle;
 	self.nextthink = time + 1;
+
+	CheckIfSelfInNonValid(MotionSensorDieParam); // Modern prozac - no leg traps with motion sensor
 };
 
 void() MotionSensorIdle =
@@ -560,6 +565,11 @@ void() MotionSensorDie =
 #else
 	BecomeExplosion ();
 #endif
+};
+
+void(entity intersectent) MotionSensorDieParam =
+{
+	MotionSensorDie();
 };
 
 
