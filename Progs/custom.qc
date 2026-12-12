@@ -2182,6 +2182,8 @@ void() KracGrenadeExplode =
 			TF_T_Damage(te, self, self.owner, 200, 0, 0);
 		else if (te.classname == "building_fieldgen") //- Often - needed?
 			TF_T_Damage(te, self, self.owner, 200, 0, 0);
+		else if (te.classname == "building_miniturret") // April 2021
+			TF_T_Damage(te, self, self.owner, 200, 0, 0);
 		else if (te.classname == "item_armor1" || te.classname == "item_armor2" || te.classname == "item_armorInv") {
 			te.solid = #SOLID_NOT;
 			te.model = string_null;
@@ -2641,6 +2643,9 @@ void() DetonateAllGuns =
 		Find_And_Dmg("building_sensor", self, 1,0);
 	if (!(self.cutf_items & #CUTF_FIELDGEN)) //OfN
 		Find_And_Dmg("building_fieldgen", self, 1,0);
+	// April 2021
+	if (!(self.cutf_items & #CUTF_SENTRYGUN)) 
+		Find_And_Dmg("building_miniturret", self, 1,0);
 };
 
 //Blow up all sentries, dispensers and teslas if we can no longer build them
@@ -2653,6 +2658,8 @@ void() DetonateAllGunsForced =
 	Find_And_Dmg("building_teleporter", self, 1,0);
 	Find_And_Dmg("building_sensor", self, 1,0);
 	Find_And_Dmg("building_fieldgen", self, 1,0);
+	// April 2021
+	Find_And_Dmg("building_miniturret", self, 1,0);
 };
 
 //Returns true if the entity is a building -- UPDATE THIS WHEN A NEW ONE IS ADDED
@@ -2668,6 +2675,9 @@ float(entity tester) IsBuilding =
 		tester.classname == "building_teleporter"||
 		tester.classname == "building_fieldgen"||
 		tester.classname == "building_sensor"
+		// April 2021
+		//|| tester.classname == "building_miniturret_base"
+		|| tester.classname == "building_miniturret"
 	   )
 		return #TRUE;
 	return #FALSE;

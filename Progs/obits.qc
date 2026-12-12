@@ -1842,7 +1842,7 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			return;
 		}
-		else if (attacker.classname == "building_sentrygun" || attacker.classname == "building_tesla")
+		else if (attacker.classname == "building_sentrygun" || attacker.classname == "building_tesla" || attacker.classname == "building_miniturret")
 		{
 			if (targ == attacker.real_owner)
 			{
@@ -1852,6 +1852,8 @@ void(entity targ, entity attacker) ClientObituary =
 					deathstring = " crossed his sentry gun's line of fire\n";
 				else if (deathmsg == #DMSG_BUG_ZAPPER)
 					deathstring = " was electrocuted by his own sentry\n";
+				else if (deathmsg == #DMSG_MINITURRET_SHELL)
+					deathstring = " eats his own mini-turret shells\n";
 				else
 					deathstring = " let his sentry turn against him\n"; //CH
 				
@@ -1874,6 +1876,19 @@ void(entity targ, entity attacker) ClientObituary =
 					deathstring = " hates ";
 					deathstring2 = "'s sentry gun\n";
 				}
+				else if (deathmsg == #DMSG_MINITURRET_SHELL)
+				{
+					if (rnum > 0.5)
+					{
+						deathstring = " gets several new holes from ";
+						deathstring2 = "'s mini-turret\n";
+					}
+					else
+					{
+						deathstring = " underestimated the size of ";
+						deathstring2 = "'s mini-turret\n";
+					}
+				}
 				else if (deathmsg == #DMSG_SENTRYGUN_BULLET)
 				{
 					deathstring = " is mown down by ";
@@ -1892,6 +1907,25 @@ void(entity targ, entity attacker) ClientObituary =
 					else {
 						deathstring = " was annihilated by ";
 						deathstring2 = "'s tesla gun\n";
+					}
+				}
+				else if (deathmsg == #DMSG_BUG_ZAPPER && attacker.classname == "building_miniturret") // STAL backport: split by machine
+				{
+					if (rnum < 0.25) {
+						deathstring = " made a frying sound after running into ";
+						deathstring2 = "'s mini-turret Point Defense System\n";
+					}
+					else if (rnum < 0.5) {
+						deathstring = " is cooked at 400 degrees by ";
+						deathstring2 = "'s mini-turret\n";
+					}
+					else if (rnum < 0.75) {
+						deathstring = " is disintegrated by ";
+						deathstring2 = "'s mini-turret Point Defense System\n";
+					}
+					else {
+						deathstring = " is obliterated by ";
+						deathstring2 = "'s mini-turret\n";
 					}
 				}
 				else if (deathmsg == #DMSG_BUG_ZAPPER)
@@ -2095,6 +2129,49 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 		}
 	}
+	// TOCHECK: April 2021
+	else if (IsMonsterSpecial(targ, #TRUE) && attacker.classname == "building_miniturret")
+	{
+		if ((teamplay) && (attacker.real_owner.team_no > 0) && (targ.real_owner.team_no > 0))
+        {
+            if (!Teammate(targ.real_owner, attacker.real_owner)) // Teammate takes entities
+            {
+                Give_Frags_Out(attacker, targ, 1, 0, 2, 0, attacker, targ); //Tesla
+                Give_Frags_Out(attacker.real_owner, targ, 1, 0, 1, 1, attacker, targ);
+
+                //bprint (#PRINT_MEDIUM, targ.real_owner.netname);
+                //bprint (#PRINT_MEDIUM, "'s demon, ");
+                deathstring = GetMonsterName(targ);
+
+                bprint (#PRINT_MEDIUM, "The ");
+                bprint (#PRINT_MEDIUM,deathstring);
+                bprint (#PRINT_MEDIUM, " ");
+                bprint (#PRINT_MEDIUM, targ.netname);
+                bprint (#PRINT_MEDIUM, " (");
+                bprint (#PRINT_MEDIUM, targ.real_owner.netname);
+                bprint (#PRINT_MEDIUM, ") was killed by ");
+                bprint (#PRINT_MEDIUM, attacker.real_owner.netname);
+                bprint (#PRINT_MEDIUM, "'s mini-turret\n");
+                return;
+            }
+            else
+            {
+                Give_Frags_Out(attacker, targ, -1, 0, 2, 0, attacker, targ); //Tesla
+                Give_Frags_Out(attacker.real_owner, targ, -1, 0, 1, 1, attacker, targ);
+
+                //bprint (#PRINT_MEDIUM, targ.real_owner.netname);
+                //bprint (#PRINT_MEDIUM, " friendly demon, ");
+                bprint (#PRINT_MEDIUM, targ.netname);
+                bprint (#PRINT_MEDIUM, " (");
+                bprint (#PRINT_MEDIUM, targ.real_owner.netname);
+                bprint (#PRINT_MEDIUM, ") was killed by ");
+                bprint (#PRINT_MEDIUM, attacker.real_owner.netname);
+                bprint (#PRINT_MEDIUM, "'s friendly mini-turret\n");
+                return;
+            }
+        }
+	}
+	// END: TOCHECK
 	else if (targ.classname == "monster_wizard") // OfN
 	{
 		if (attacker.classname == "building_tesla")
@@ -3789,6 +3866,8 @@ void(entity targ, entity attacker) ClientObituary =
 				bprint (#PRINT_MEDIUM, "motion sensor was blown up by");
 			else if (targ.classname == "building_fieldgen")
 				bprint (#PRINT_MEDIUM, "field generator was destroyed by");
+			else if (targ.classname == "building_miniturret") // April 2021
+				bprint (#PRINT_MEDIUM, "mini-turret was destroyed by");
 			else
 				bprint (#PRINT_MEDIUM, "??Building??");
 		bprint (#PRINT_MEDIUM, " ");
@@ -3834,6 +3913,8 @@ void(entity targ, entity attacker) ClientObituary =
 					bprint (#PRINT_MEDIUM, "motion sensor");
 				else if (targ.classname == "building_fieldgen")
 					bprint (#PRINT_MEDIUM, "field generator");
+				else if (targ.classname == "building_miniturret") // April 2021
+                    bprint (#PRINT_MEDIUM, "mini-turret");
 				else
 					bprint (#PRINT_MEDIUM, "??Building??");
 			
@@ -3861,6 +3942,8 @@ void(entity targ, entity attacker) ClientObituary =
 					bprint (#PRINT_MEDIUM, "motion sensor");
 				else if (targ.classname == "building_fieldgen")
 					bprint (#PRINT_MEDIUM, "field generator");
+				else if (targ.classname == "building_miniturret") // April 2021
+                    bprint (#PRINT_MEDIUM, "mini-turret");
 				else
 					bprint (#PRINT_MEDIUM, "??Building??");
 			
@@ -3892,6 +3975,8 @@ void(entity targ, entity attacker) ClientObituary =
 					bprint (#PRINT_MEDIUM, "motion sensor");
 				else if (targ.classname == "building_fieldgen")
 					bprint (#PRINT_MEDIUM, "field generator");
+				else if (targ.classname == "building_miniturret") // April 2021
+                    bprint (#PRINT_MEDIUM, "mini-turret");
 				else
 					bprint (#PRINT_MEDIUM, "??Building??");
 				bprint (#PRINT_MEDIUM, "\n");
@@ -3917,6 +4002,8 @@ void(entity targ, entity attacker) ClientObituary =
 				bprint (#PRINT_MEDIUM, "motion sensor");
 			else if (targ.classname == "building_fieldgen")
 				bprint (#PRINT_MEDIUM, "field generator");
+			else if (targ.classname == "building_miniturret") // April 2021
+				bprint (#PRINT_MEDIUM, "mini-turret");
 			else
 				bprint (#PRINT_MEDIUM, "??Building??");
 
@@ -3927,7 +4014,8 @@ void(entity targ, entity attacker) ClientObituary =
 			if (!Teammate(targ.real_owner, attacker))
 			{
 				if (targ.classname == "building_sentrygun" ||
-					targ.classname == "building_tesla")
+					targ.classname == "building_tesla"
+					|| targ.classname == "building_miniturret")
 				{
 					Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				}
@@ -3957,6 +4045,8 @@ void(entity targ, entity attacker) ClientObituary =
 				bprint (#PRINT_MEDIUM, "motion sensor");
 			else if (targ.classname == "building_fieldgen")
 				bprint (#PRINT_MEDIUM, "field generator");
+			else if (targ.classname == "building_miniturret") // April 2021
+				bprint (#PRINT_MEDIUM, "mini-turret");
 			else
 				bprint (#PRINT_MEDIUM, "??Building??");
 
@@ -3970,7 +4060,8 @@ void(entity targ, entity attacker) ClientObituary =
 			if (!Teammate(targ.real_owner, attacker.real_owner))
 			{
 				if (targ.classname == "building_sentrygun" ||
-					targ.classname == "building_tesla")
+					targ.classname == "building_tesla"
+					|| targ.classname == "building_miniturret") // April 2021
 				{
 					Give_Frags_Out(attacker, targ, 1, 0, 1, 1, attacker, targ);
 				}

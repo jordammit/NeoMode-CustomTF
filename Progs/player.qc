@@ -1225,6 +1225,13 @@ void() player_pain =
 	if (self.button0 && self.current_weapon == #WEAP_ASSAULT_CANNON)
 		return;
 
+	// April 2021 - Fix mini-turrets fast pain retrigger
+	if (self.painframes_running > time)// && self.frame <= $axpain5)
+		return;
+
+	self.painframes_running = RandomFutureRange(0.3, 0.6);
+	// End April 2021
+
 	if (self.current_weapon <= #WEAP_AXE)
 		player_axpain1 ();
 	else

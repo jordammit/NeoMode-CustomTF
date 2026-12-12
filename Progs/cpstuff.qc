@@ -707,6 +707,29 @@ float(entity thing) IsMonster =
 	return #FALSE;
 };
 
+float(entity thing, float army) IsMonsterSpecial =
+{
+	if (thing.classname=="monster_shambler")
+        return #TRUE;
+    if (thing.classname=="monster_demon1")
+        return #TRUE;
+    if (thing.classname=="monster_wizard")
+        return #TRUE;
+    if (army && thing.classname=="monster_army")
+        return #TRUE;
+    if (thing.classname=="monster_fish")
+        return #TRUE;
+    if (thing.classname=="monster_gremlin")
+        return #TRUE;
+    
+	// January 2023
+	if (thing.classname=="monster_dog")
+		return #TRUE;
+	// End January 2023
+
+    return #FALSE;
+};
+
 float(entity thing) IsMonsterNonArmy =
 {
 	if (thing.flags & #FL_MONSTER && thing.classname != "monster_army")
@@ -781,6 +804,8 @@ string(entity thebuilding) GetBuildingName =
 		return "teleporter";
 	if (thebuilding.classname == "building_fieldgen")
 		return "field generator";
+	if (thebuilding.classname == "building_miniturret") // April 2021
+		return "mini-turret";
 
 	return "unknown machine";
 };
@@ -792,6 +817,10 @@ float(entity thebuilding) IsOffenseBuilding =
 		return #FALSE;
 
 	if (thebuilding.classname == "building_sentrygun") 
+		return #TRUE;
+
+	// April 2021
+	if (thebuilding.classname == "building_miniturret")
 		return #TRUE;
 
 	if (thebuilding.classname == "building_tesla")

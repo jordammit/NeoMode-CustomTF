@@ -404,6 +404,33 @@ void(float inAuto) TeamFortress_ID =
 				centerprint(self, spacer,"Εξενω Field Generator made by\n\n", trace_ent.real_owner.netname, "\n");
 	
 		}
+		else if (trace_ent.classname == "building_miniturret")
+		{
+			self.StatusRefreshTime = time + 1.5; // STAL backport: CuTF 09 ID delay
+			
+			if (self == trace_ent.real_owner)
+			{
+				if (self.cutf_items & #CUTF_DOUBLESENTRY)
+				{
+					if (trace_ent.has_sentry & 1)
+						centerprint(self, spacer,"Your Mini-Turret #1\n");
+					else if (trace_ent.has_sentry & 2)
+						centerprint(self, spacer,"Your Mini-Turret #2\n");
+					else
+						centerprint(self, spacer,"Your Mini-Turret\n");
+				}
+				else
+				{
+					centerprint(self, spacer,"Your Mini-Turret\n");
+				}
+			}
+			else if (!teamplay)
+				centerprint(self, spacer,"Mini-Turret made by\n\n", trace_ent.real_owner.netname);
+			else if (Teammate(trace_ent, self)) // Teammate takes entities
+				centerprint(self, spacer,"Friendly Mini-Turret made by\n\n", trace_ent.real_owner.netname, "\n");
+			else 
+				centerprint(self, spacer,"Εξενω Mini-Turret made by\n\n", trace_ent.real_owner.netname, "\n");	
+		}
 
 		else if (trace_ent.classname == "building_sentrygun" || trace_ent.classname == "building_sentrygun_base")
 		{

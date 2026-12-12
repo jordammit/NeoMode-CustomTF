@@ -3078,3 +3078,5 @@ void(entity player, float jobkind, float value) SetSpecificJobFinished;
 float(entity player, float jobkind) GetSpecificJobFinished;
 
 float(float deviceid) DelMiniTurret; // April 2021
+float(entity thing, float army) IsMonsterSpecial;
+.float painframes_running;

@@ -775,6 +775,40 @@ if (!invis_only)
 			tg = find(tg, classname, "building_sentrygun");
 		}
 	}
+
+	// April 2021
+	if (self.has_mini)
+    {
+        tg = find(world, classname, "building_miniturret");
+		while (tg)
+		{
+			if (tg.real_owner == self)
+			{
+				ac = ftos(ceil(tg.health));
+				
+                if (!tg.has_sentry || !(self.cutf_items & #CUTF_DOUBLESENTRY))
+                    sprint (self, #PRINT_HIGH, "םימיפץעעופ: ");
+                else
+                {
+                    if (tg.has_sentry == 1)
+                        sprint (self, #PRINT_HIGH, "םימיפץעעופ £: ");
+                    else if (tg.has_sentry == 2)
+                        sprint (self, #PRINT_HIGH, "םימיפץעעופ £: ");
+                    else
+                        sprint (self, #PRINT_HIGH, "םימיפץעעופ: ");
+                }
+				sprint (self, #PRINT_HIGH, ac);
+				sprint (self, #PRINT_HIGH, "¯");
+				ac = ftos(ceil(tg.max_health));
+                sprint (self, #PRINT_HIGH, ac);
+                sprint (self, #PRINT_HIGH, " טנ\n");
+
+			}
+			tg = find(tg, classname, "building_miniturret");
+		}
+    }
+	// End April 2021
+
 	if (self.has_tesla)
 	{
 		tg = find(world, classname, "building_tesla");
