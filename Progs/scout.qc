@@ -186,7 +186,10 @@ void() PsionicGrenadeTouch =
 	// End prozac 2986dbe
 
 	// If the psionic Grenade hits a player, it just bounces off
-	sound (self, #CHAN_WEAPON, "weapons/bounce.wav", 1, #ATTN_NORM);
+	if (megatf & #MEGATF_SOUNDS)
+		PlayMegaSample(self, #CHAN_AUTO, #MEGATF_SAMPLE_GRENBOUNCE, 1, #ATTN_IDLE); // October 2020
+	else
+		sound (self, #CHAN_WEAPON, "weapons/bounce.wav", 1, #ATTN_NORM);
 	if (self.velocity == '0 0 0')
 		self.avelocity = '0 0 0';
 };
@@ -390,7 +393,10 @@ void() ConcussionGrenadeTouch =
 		return;
 	// End prozac 2986dbe
 
-	sound (self, #CHAN_WEAPON, "weapons/bounce.wav", 1, #ATTN_NORM);	// bounce sound
+	if (megatf & #MEGATF_SOUNDS)
+		PlayMegaSample(self, #CHAN_AUTO, #MEGATF_SAMPLE_GRENBOUNCE, 1, #ATTN_IDLE); // October 2020
+	else
+		sound (self, #CHAN_WEAPON, "weapons/bounce.wav", 1, #ATTN_NORM);	// bounce sound
 	if (self.velocity == '0 0 0')
 		self.avelocity = '0 0 0';
 };

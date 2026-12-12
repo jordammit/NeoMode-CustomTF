@@ -1271,6 +1271,8 @@ void() TeamFortress_PrimeGrenade =
 			self.no_grenades_1 = self.no_grenades_1 - 1;
 			self.last_grenade_primed = time; //WK 2/26/7 Gren prime bugfix
 
+			PlayMegaSample(self,#CHAN_AUTO,#MEGATF_SAMPLE_PRIMEGREN,1,#ATTN_IDLE);
+
 			// OfN 
 			//sound(self, #CHAN_MISC, "weapons/pinpull.wav", 1, #ATTN_IDLE);
 		}
@@ -1382,6 +1384,8 @@ void() TeamFortress_PrimeGrenade =
 			self.no_grenades_2 = self.no_grenades_2 - 1;
 			self.last_grenade_primed = time; //WK 2/26/7 Gren Prime Bugfix
 
+			PlayMegaSample(self,#CHAN_AUTO,#MEGATF_SAMPLE_PRIMEGREN,1,#ATTN_IDLE);
+
 			//sound(self, #CHAN_MISC, "weapons/pinpull.wav", 1, #ATTN_IDLE);
 		}
 		else
@@ -1436,11 +1440,14 @@ void() TeamFortress_GrenadePrimed =
 	user.tfstate = user.tfstate - (user.tfstate & #TFSTATE_GRENTHROWING);
 
 	// ofn
-	if (self.weapon == #GR_TYPE_FLARE)
-		sound (user, #CHAN_WEAPON, "weapons/flmfire2.wav", 1, #ATTN_NORM);
-	else
-		sound (user, #CHAN_WEAPON, "weapons/grenade.wav", 1, #ATTN_NORM);
+	if (!(megatf & #MEGATF_SOUNDS))
+	{
+		if (self.weapon == #GR_TYPE_FLARE)
+			sound (user, #CHAN_WEAPON, "weapons/flmfire2.wav", 1, #ATTN_NORM);
+		else
+			sound (user, #CHAN_WEAPON, "weapons/grenade.wav", 1, #ATTN_NORM);
 		//sound (user, #CHAN_WEAPON, "weapons/throw.wav", 1, #ATTN_NORM);
+	}
 
 	KickPlayer(-1, user);
 	newmis = spawn ();
@@ -1459,6 +1466,9 @@ void() TeamFortress_GrenadePrimed =
 	}
 	else
 	{
+		// October 2020
+		PlayMegaSample(user,#CHAN_BODY,#MEGATF_SAMPLE_THROWGREN,1,#ATTN_IDLE);
+
 		if (user.v_angle_x)
 		{
 			newmis.velocity = v_forward*600 + v_up * 200 + crandom()*v_right*10 + crandom()*v_up*10;
@@ -4000,6 +4010,9 @@ void() NormalGrenadeTouch =
 		return;
 	// End prozac 2986dbe
 
+	if (megatf & #MEGATF_SOUNDS && self.netname != "mirv_pipe")
+		PlayMegaSample(self, #CHAN_AUTO, #MEGATF_SAMPLE_GRENBOUNCE, 1, #ATTN_IDLE); // October 2020
+	else
 	sound (self, #CHAN_WEAPON, "weapons/bounce.wav", 1, #ATTN_NORM);	// bounce sound
 	if (self.velocity == '0 0 0')
 		self.avelocity = '0 0 0';

@@ -3085,6 +3085,7 @@ float(float deviceid) DelMiniTurret; // April 2021
 float(entity thing, float army) IsMonsterSpecial;
 .float lastwalk;
 .float laststepside;
+.float meleeattack;
 .float painframes_running;
 
 // December 2023

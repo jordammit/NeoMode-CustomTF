@@ -127,6 +127,8 @@ void (vector org, entity shooter, vector veloc) MirvGrenadeLaunch =
 	newmis.classname = "grenade";
 	newmis.weapon = #DMSG_GREN_MIRV;
 
+	newmis.netname = "mirv_pipe"; // October 2020
+
 #ifdef NET_SERVER
 	newmis.touch = NormalGrenadeTouch;
 	newmis.think = NormalGrenadeExplode;

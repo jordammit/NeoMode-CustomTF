@@ -139,7 +139,10 @@ void() BioGrenadeTouch =
 	// End prozac 2986dbe
 
 	// Thrown grenades don't detonate when hitting an enemy
-	sound (self, #CHAN_WEAPON, "weapons/bounce.wav", 1, #ATTN_NORM);	// bounce sound 
+	if (megatf & #MEGATF_SOUNDS)
+		PlayMegaSample(self, #CHAN_AUTO, #MEGATF_SAMPLE_GRENBOUNCE, 1, #ATTN_IDLE); // October 2020
+	else
+		sound (self, #CHAN_WEAPON, "weapons/bounce.wav", 1, #ATTN_NORM);	// bounce sound 
 };
 
 //=========================================================================

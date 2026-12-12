@@ -33,6 +33,8 @@ string(float tno) GetTrueTeamName;
 //-------- OfN ---------------------------------//
 void(float tno, entity ignore) teamprefixsprint;
 
+void(float teamthatscores) EventWhoLeads;
+
 //- OfN - Extra cheat checking...
 float (string skin_str) Is_TF_Skin;
 float (float tno, float theColor ) IsValidTopColor;
@@ -979,6 +981,8 @@ void(float all, float teamscored, float scorepoints) TeamFortress_TeamShowScores
 			st = ftos(scorepoints);
 			st = colstr(st,#COLSTR_NUMBER);
 			bprint(#PRINT_HIGH,st,"]\n");		
+
+			EventWhoLeads(teamscored);
 		}
 
 		return;

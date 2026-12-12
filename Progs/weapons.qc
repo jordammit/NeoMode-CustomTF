@@ -4432,6 +4432,8 @@ void() W_Reload_shotgun =
 	self.owner.weaponmodel = "progs/v_shot.mdl";
 	sprint(self.owner, #PRINT_LOW, "finished reloading\n");
 
+	PlayMegaSample (self.owner,#CHAN_AUTO, #MEGATF_SAMPLE_RELOAD,1,#ATTN_IDLE);
+
 	dremove(self);
 
 	self.owner.StatusRefreshTime = time + 0.1;
@@ -4444,6 +4446,8 @@ void() W_Reload_light_assault =
 	//self.owner.weaponmodel = "progs/v_chain.mdl";
 	
 	sprint(self.owner, #PRINT_LOW, "finished reloading\n");
+
+	PlayMegaSample (self.owner,#CHAN_AUTO, #MEGATF_SAMPLE_RELOAD,1,#ATTN_IDLE);
 	self.owner.StatusRefreshTime = time + 0.1;
 
 	dremove(self);
@@ -4454,6 +4458,8 @@ void() W_Reload_super_shotgun =
 	self.owner.tfstate = self.owner.tfstate - (self.owner.tfstate & #TFSTATE_RELOADING);
 	self.owner.weaponmodel = "progs/v_shot2.mdl";
 	sprint(self.owner, #PRINT_LOW, "finished reloading\n");
+
+	PlayMegaSample (self.owner,#CHAN_AUTO, #MEGATF_SAMPLE_RELOAD,1,#ATTN_IDLE);
 	dremove(self);
 
 	self.owner.StatusRefreshTime = time + 0.1;
@@ -4464,6 +4470,7 @@ void() W_Reload_grenade_launcher =
 	self.owner.tfstate = self.owner.tfstate - (self.owner.tfstate & #TFSTATE_RELOADING);
 	self.owner.weaponmodel = "progs/v_rock.mdl";
 	sprint(self.owner, #PRINT_LOW, "finished reloading\n");
+	PlayMegaSample (self.owner,#CHAN_AUTO, #MEGATF_SAMPLE_RELOAD,1,#ATTN_IDLE);
 	dremove(self);
 
 	self.owner.StatusRefreshTime = time + 0.1;
@@ -4474,6 +4481,7 @@ void() W_Reload_rocket_launcher =
 	self.owner.tfstate = self.owner.tfstate - (self.owner.tfstate & #TFSTATE_RELOADING);
 	self.owner.weaponmodel = "progs/v_rock2.mdl";
 	sprint(self.owner, #PRINT_LOW, "finished reloading\n");
+	PlayMegaSample (self.owner,#CHAN_AUTO, #MEGATF_SAMPLE_RELOAD,1,#ATTN_IDLE);
 	dremove(self);
 
 	self.owner.StatusRefreshTime = time + 0.1;
@@ -4494,6 +4502,7 @@ void() W_Reload_laser_cannon =
 	self.owner.tfstate = self.owner.tfstate - (self.owner.tfstate & #TFSTATE_RELOADING);
 	self.owner.weaponmodel = "progs/v_laserg.mdl";
 	sprint(self.owner, #PRINT_LOW, "Laser Cannon charged\n");
+	PlayMegaSample (self.owner,#CHAN_AUTO, #MEGATF_SAMPLE_RELOAD,1,#ATTN_IDLE);
 
 	dremove(self);
 
@@ -4524,6 +4533,10 @@ float() CheckForReload =
 					self.reload_shotgun = #RE_SHOTGUN_EX - self.ammo_shells;
 
 				sprint (self, #PRINT_HIGH, "reloading...\n");
+
+				PlayMegaSample(self,#CHAN_AUTO,#MEGATF_SAMPLE_STARTRELOAD,1,#ATTN_IDLE);
+				self.meleeattack = time + #ATTACK_RELOAD_RATE;
+
 				self.tfstate = (self.tfstate | #TFSTATE_RELOADING);
 				tWeapon = spawn();
 				tWeapon.owner = self;
@@ -4548,6 +4561,10 @@ float() CheckForReload =
 					self.reload_super_shotgun = #RE_SUPER_SHOTGUN_EX - self.ammo_shells;
 
 				sprint (self, #PRINT_HIGH, "reloading...\n");
+
+				PlayMegaSample(self,#CHAN_AUTO,#MEGATF_SAMPLE_STARTRELOAD,1,#ATTN_IDLE);
+				self.meleeattack = time + #ATTACK_RELOAD_RATE;
+
 				self.tfstate = (self.tfstate | #TFSTATE_RELOADING);
 				tWeapon = spawn();
 				tWeapon.owner = self;
@@ -4570,6 +4587,10 @@ float() CheckForReload =
 					self.reload_light_assault = #RE_LIGHT_ASSAULT_EX - self.ammo_nails;
 
 				sprint (self, #PRINT_HIGH, "reloading...\n");
+
+				PlayMegaSample(self,#CHAN_AUTO,#MEGATF_SAMPLE_STARTRELOAD,1,#ATTN_IDLE);
+				self.meleeattack = time + #ATTACK_RELOAD_RATE;
+
 				self.tfstate = (self.tfstate | #TFSTATE_RELOADING);
 				tWeapon = spawn();
 				tWeapon.owner = self;
@@ -4592,6 +4613,10 @@ float() CheckForReload =
 					self.reload_laser_cannon = #RE_LASER_CANNON_EX - self.ammo_cells;
 
 				sprint (self, #PRINT_HIGH, "Charging cannon...\n");
+
+				PlayMegaSample(self,#CHAN_AUTO,#MEGATF_SAMPLE_STARTRELOAD,1,#ATTN_IDLE);
+				self.meleeattack = time + #ATTACK_RELOAD_RATE;
+
 				self.tfstate = (self.tfstate | #TFSTATE_RELOADING);
 				tWeapon = spawn();
 				tWeapon.owner = self;
@@ -4614,6 +4639,10 @@ float() CheckForReload =
 					self.reload_grenade_launcher = #RE_GRENADE_LAUNCHER_EX - self.ammo_rockets;
 
 				sprint (self, #PRINT_HIGH, "reloading...\n");
+
+				PlayMegaSample(self,#CHAN_AUTO,#MEGATF_SAMPLE_STARTRELOAD,1,#ATTN_IDLE);
+				self.meleeattack = time + #ATTACK_RELOAD_RATE;
+
 				self.tfstate = (self.tfstate | #TFSTATE_RELOADING);
 				tWeapon = spawn();
 				tWeapon.owner = self;
@@ -4636,6 +4665,10 @@ float() CheckForReload =
 					self.reload_rocket_launcher = #RE_ROCKET_LAUNCHER_EX - self.ammo_rockets;
 
 				sprint (self, #PRINT_HIGH, "reloading...\n");
+
+				PlayMegaSample(self,#CHAN_AUTO,#MEGATF_SAMPLE_STARTRELOAD,1,#ATTN_IDLE);
+				self.meleeattack = time + #ATTACK_RELOAD_RATE;
+
 				self.tfstate = (self.tfstate | #TFSTATE_RELOADING);
 				tWeapon = spawn();
 				tWeapon.owner = self;
@@ -4697,6 +4730,10 @@ float() CheckForReload =
 				self.reload_shotgun = #RE_SHOTGUN - self.ammo_shells;
 
 			sprint (self, #PRINT_HIGH, "reloading...\n");
+
+			PlayMegaSample(self,#CHAN_AUTO,#MEGATF_SAMPLE_STARTRELOAD,1,#ATTN_IDLE);
+			self.meleeattack = time + #ATTACK_RELOAD_RATE;
+
 			self.tfstate = (self.tfstate | #TFSTATE_RELOADING);
 			tWeapon = spawn();
 			tWeapon.owner = self;
@@ -4721,6 +4758,10 @@ float() CheckForReload =
 				self.reload_super_shotgun = #RE_SUPER_SHOTGUN - self.ammo_shells;
 
 			sprint (self, #PRINT_HIGH, "reloading...\n");
+
+			PlayMegaSample(self,#CHAN_AUTO,#MEGATF_SAMPLE_STARTRELOAD,1,#ATTN_IDLE);
+			self.meleeattack = time + #ATTACK_RELOAD_RATE;
+
 			self.tfstate = (self.tfstate | #TFSTATE_RELOADING);
 			tWeapon = spawn();
 			tWeapon.owner = self;
@@ -4743,6 +4784,10 @@ float() CheckForReload =
 				self.reload_light_assault = #RE_LIGHT_ASSAULT - self.ammo_nails;
 
 			sprint (self, #PRINT_HIGH, "reloading...\n");
+
+			PlayMegaSample(self,#CHAN_AUTO,#MEGATF_SAMPLE_STARTRELOAD,1,#ATTN_IDLE);
+			self.meleeattack = time + #ATTACK_RELOAD_RATE;
+
 			self.tfstate = (self.tfstate | #TFSTATE_RELOADING);
 			tWeapon = spawn();
 			tWeapon.owner = self;
@@ -4765,6 +4810,10 @@ float() CheckForReload =
 				self.reload_laser_cannon = #RE_LASER_CANNON - self.ammo_cells;
 
 			sprint (self, #PRINT_HIGH, "Charging cannon...\n");
+
+			PlayMegaSample(self,#CHAN_AUTO,#MEGATF_SAMPLE_STARTRELOAD,1,#ATTN_IDLE);
+			self.meleeattack = time + #ATTACK_RELOAD_RATE;
+
 			self.tfstate = (self.tfstate | #TFSTATE_RELOADING);
 			tWeapon = spawn();
 			tWeapon.owner = self;
@@ -4787,6 +4836,10 @@ float() CheckForReload =
 				self.reload_grenade_launcher = #RE_GRENADE_LAUNCHER - self.ammo_rockets;
 
 			sprint (self, #PRINT_HIGH, "reloading...\n");
+
+			PlayMegaSample(self,#CHAN_AUTO,#MEGATF_SAMPLE_STARTRELOAD,1,#ATTN_IDLE);
+			self.meleeattack = time + #ATTACK_RELOAD_RATE;
+
 			self.tfstate = (self.tfstate | #TFSTATE_RELOADING);
 			tWeapon = spawn();
 			tWeapon.owner = self;
@@ -4809,6 +4862,10 @@ float() CheckForReload =
 				self.reload_rocket_launcher = #RE_ROCKET_LAUNCHER - self.ammo_rockets;
 
 			sprint (self, #PRINT_HIGH, "reloading...\n");
+
+		PlayMegaSample(self,#CHAN_AUTO,#MEGATF_SAMPLE_STARTRELOAD,1,#ATTN_IDLE);
+		self.meleeattack = time + #ATTACK_RELOAD_RATE;
+
 		self.tfstate = (self.tfstate | #TFSTATE_RELOADING);
 			tWeapon = spawn();
 			tWeapon.owner = self;
@@ -6749,6 +6806,14 @@ void() W_WeaponFrame =
 	if (handled) {
 		self.impulse = 0;
 		return;
+	}
+
+	// STAL backport: before the WK cooldown check, as modern Prozac
+	// October 2020
+	if (time > self.meleeattack && self.button0 && self.tfstate & #TFSTATE_RELOADING && self.playerclass != #PC_UNDEFINED)
+	{
+		PlayMegaSample(self,#CHAN_WEAPON,#MEGATF_SAMPLE_ATTACKRELOAD,1,#ATTN_IDLE);
+		self.meleeattack = time + #ATTACK_RELOAD_RATE;
 	}
 
 	//WK Global cooldown stops all impulses after this
