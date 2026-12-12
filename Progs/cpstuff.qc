@@ -3019,6 +3019,19 @@ float(entity player, float itemid, float storechange, float resetstored) StripSp
 			done = #TRUE;
 		}		 
 	}
+	else if (itemid == 50)
+    {
+        /*if (player.tf_items & #NIT_AUTOSCANNER)
+        {
+            player.tf_items = player.tf_items - #NIT_AUTOSCANNER;
+            done = #TRUE;
+        }*/
+		if (player.cutf2_items & #CUTF2_DROPS)
+        {
+			player.cutf2_items = player.cutf2_items - #CUTF2_DROPS;
+			done = #TRUE;
+		}
+    }
 	
 	if (done)
 	{
@@ -3273,6 +3286,20 @@ float(entity player, float itemid, float storechange, float resetstored) GiveSpe
 			done = #TRUE;
 		}		 
 	}
+	else if (itemid == 50)
+    {
+        /*if (!(player.tf_items & #NIT_AUTOSCANNER))
+        {
+            player.tf_items = player.tf_items | #NIT_AUTOSCANNER;
+            done = #TRUE;
+        }*/
+		
+		if (!(player.cutf2_items & #CUTF2_DROPS))
+        {
+            player.cutf2_items = player.cutf2_items | #CUTF2_DROPS;
+            done = #TRUE;
+        }
+    }
 
 	if (done)
 	{
@@ -4880,9 +4907,8 @@ void() Player_ClassInfo =
 	//	sprint(self,#PRINT_HIGH, "Air-force member\n");
 
 	// Special items
-	// STAL no CUTF2_DROPS (MegaTF drops not yet ported)
-	//if (self.cutf2_items & #CUTF2_DROPS)
-	//	sprint(self, #PRINT_HIGH, "Drops Kit\n");
+	if (self.cutf2_items & #CUTF2_DROPS)
+		sprint(self, #PRINT_HIGH, "Drops Kit\n");
 	if (self.cutf_items & #CUTF_DETPACK)
 		sprint(self, #PRINT_HIGH, "Detpack\n");
 	if (self.cutf_items & #CUTF_SPY_KIT)

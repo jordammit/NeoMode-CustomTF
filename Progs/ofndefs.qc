@@ -100,6 +100,7 @@
 #define STATUSBAR_TEAMSCORE_FLASH  // <-- Makes the status bar team scores flash when increased
 #define STATUS_BAR_APPENDIX        // <-- Enables the status bar appendix, which shows extra information on sbar
 #define FLASH_SBAR_INFLICTED       // <-- If sbar appendix is enabled, flash with colored text the inflicted text item when reporting damage
+#define CARRY_FLAGS                // <-- Makes some TF flag items to appear like being carried by players
 //------------------------------------------//
 #endif // _FANCY_STUFF_                     //
 //------------------------------------------//

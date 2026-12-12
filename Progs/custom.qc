@@ -2221,6 +2221,28 @@ void() KracGrenadeExplode =
 			te.think = BecomeExplosion;
 			te.nextthink = time + 0.1;
 		}
+		// December 2023 - Spike traps sweep
+		else if (te.classname == "spiketrap")
+		{
+			sprint(te.owner, #PRINT_HIGH, "Your spike trap has been kraced!\n");
+			te.nextthink = time + 0.05;
+			te.has_tesla = #TRUE;
+			if (Teammate(te, self.owner))
+				sprint(self.owner, #PRINT_HIGH, "You disabled a friendly spike trap!\n");
+			else
+				sprint(self.owner, #PRINT_HIGH, "You destroy a spike trap!\n");
+		}
+		// December 2024 - Caltrop stickies sweep
+		else if (te.classname == "sticky")
+		{
+			sprint(te.owner, #PRINT_HIGH, "Your sticky caltrop has been kraced!\n");
+			te.nextthink = time + 0.05;
+			te.has_tesla = #TRUE;
+			if (Teammate(te, self.owner))
+				sprint(self.owner, #PRINT_HIGH, "You disabled a friendly caltrop sticky!\n");
+			else
+				sprint(self.owner, #PRINT_HIGH, "You destroy a caltrop sticky!\n");
+		}
 		}
 		te = te.chain;
 	}

@@ -200,6 +200,11 @@ void() Player_VoteMap;
 void() Player_VoteYes;
 void() Player_VoteNo;
 
+// December 2023
+void() Player_Drop1;
+void() Player_Drop2;
+void() Player_Drop3;
+
 float(float imp) GoodIntermissionImpulse;
 
 string(entity themonster) GetMonsterName;
@@ -6720,6 +6725,12 @@ void() DeadImpulses =
 		Admin_Call_Ceasefire();
 	}*/
 #endif
+	else if (self.impulse == #IMPULSE_DROP1)
+		Player_Drop1();
+	else if (self.impulse == #IMPULSE_DROP2)
+		Player_Drop2();
+	else if (self.impulse == #IMPULSE_DROP3)
+		Player_Drop3();
 	// January 2024
 	else if (self.impulse == #IMPULSE_CLASSINFO)
 		Player_ClassInfo();

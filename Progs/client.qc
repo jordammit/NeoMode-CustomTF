@@ -2445,6 +2445,9 @@ void(float full_clean) CleanUpEverything =
 	// Reset our "job initialization done" flag to false
 	self.goal_activation = #FALSE;
 
+	RemoveDrops(self);
+	//self.mtf_drops = 0; moved to RemoveDrops()
+
 	if (full_clean) {
 		//WK Added ammobox/pipebomb fix
 		te = find(world, classname, "ammobox");

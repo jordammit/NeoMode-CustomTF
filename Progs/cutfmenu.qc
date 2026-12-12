@@ -169,6 +169,7 @@ void(float cost, float type) BuyCuTF2;
 #define STR_CYBERAUG		   "CyberAug Unit   "
 #define STR_SPYKIT		   "Spy Kit         "
 #define STR_CLIPEXTEND		   "Clip Extender   "
+#define STR_DROPS              "Drops Kit       "
 
 #define COST_DETPACK			 800
 #define COST_TOSSABLEDET		1200
@@ -176,6 +177,7 @@ void(float cost, float type) BuyCuTF2;
 #define COST_CYBERAUG			 500
 #define COST_SPYKIT 			2000
 #define COST_CLIPEXTEND 		 600
+#define COST_DROPS               300
 
 // PAGE 10 - Engineering
 #define STR_SPANNER 		   "Spanner         "
@@ -1788,7 +1790,7 @@ void() Menu_Special =
 	str = ConstructMenuItemStr(6,#STR_CLIPEXTEND,#COST_CLIPEXTEND,self.cutf_items,#CUTF_CLIPEXTEND);
 	l3 = strcat(l3,str);
 
-	l4 = "\n";
+	l4 = ConstructMenuItemStr(7,#STR_DROPS,#COST_DROPS,self.cutf2_items,#CUTF2_DROPS); // STAL backport: slot 7
 	l4 = strcat(l4,".. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 
 	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Special Items      œ‹\n\n",l1,l2,l3,l4, temp," dollars left\n");
@@ -1855,6 +1857,12 @@ void(float inp) Menu_Special_Input =
 		HelpString("The clip extender increases the clip size on all clipped weapons (such as shotguns, the rocket launcher, the light assault cannon, etc.) between «20% and «50%, depending on the weapon. Reload time is increased as well.");
 		Menu_Special();
 	}
+	if (inp == 7) {
+        BuyCuTF2(#COST_DROPS, #CUTF2_DROPS);
+		if (self.cutf2_items & #CUTF2_DROPS)
+			sprint(self,#PRINT_HIGH,"Use ÄÒÏĞ± to set spike traps, ÄÒÏĞ² for throwing toasters and ÄÒÏĞ³ for setting sticky caltrops.\n");
+        Menu_Special();
+    }
 	if (inp == 8) {
 		CuTFMenuSound(#MENUSOUND_BROWSE);
 		self.current_menu = #MENU_ARMOR;

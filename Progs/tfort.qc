@@ -107,6 +107,10 @@ float(entity player) GiveFreeStuff;
 float(entity player) RestoreOriginalItems;
 void(entity player) ResetStripedAndGiven;
 
+float(entity player) GetNoAvailableSpikeTraps;
+float(entity player) GetNoAvailableToasters;
+float(entity player) GetNoAvailableSticky;
+
 //=========================================================================
 // IMPULSE FUNCTIONS
 //=========================================================================
@@ -1100,6 +1104,39 @@ if (!invis_only)
 	}
 	// Attackers Go Red mode -PZ
 	if (agr) AGR_invPrint();
+
+	// December 2023
+	if (self.cutf2_items & #CUTF2_DROPS)
+	{
+		col = GetNoAvailableSpikeTraps(self);
+
+		if (col == 3)
+			sprint(self,#PRINT_HIGH,"\n3 spike traps");
+		else if (col == 2)
+			sprint(self,#PRINT_HIGH,"\n2 spike traps");
+		else if (col == 1)
+			sprint(self,#PRINT_HIGH,"\n1 spike trap");
+
+		col = GetNoAvailableToasters(self);
+
+		if (col == 3)
+			sprint(self,#PRINT_HIGH,"\n3 toasters");
+		else if (col == 2)
+			sprint(self,#PRINT_HIGH,"\n2 toasters");
+		else if (col == 1)
+			sprint(self,#PRINT_HIGH,"\n1 toaster");
+
+		col = GetNoAvailableSticky(self);
+
+		if (col == 3)
+			sprint(self,#PRINT_HIGH,"\n3 sticky caltrops");
+		else if (col == 2)
+			sprint(self,#PRINT_HIGH,"\n2 sticky caltrops");
+		else if (col == 1)
+			sprint(self,#PRINT_HIGH,"\n1 sticky caltrop");
+
+	}
+	// End December 2023
 
 	// Neo mode
 	if (neo) Neo_invPrint();
@@ -2438,6 +2475,8 @@ void() TeamFortress_SetEquipment =
 		self.current_weapon = #WEAP_NAILGUN;
 
 		self.items_allowed = #PC_SCOUT_WEAPONS;
+
+		self.cutf2_items = #PC_SCOUT_CUTF2ITEMS; // STAL backport: no CUTF2_SUSPICIOUS
 		//kill_my_demons();
 
 		// set the weapon icons on the status bar

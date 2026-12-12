@@ -940,6 +940,9 @@ void(entity targ, entity attacker) ClientObituary =
 					bprint (#PRINT_MEDIUM, " discharges into the water.\n");
 					return;
 				}
+				// December 2023
+				else if (deathmsg == #DMSG_TOASTER)
+					deathstring = " is fried with his own toaster\n";
 				
 				// killed self
 				Give_Frags_Out(attacker, attacker, -1, 0, 1, 1, attacker, targ);
@@ -995,6 +998,12 @@ void(entity targ, entity attacker) ClientObituary =
 					bprint (#PRINT_MEDIUM, " laser-bolt bounces on ");
 					bprint (#PRINT_MEDIUM, targ.netname);						
 					bprint (#PRINT_MEDIUM, "\n");
+					return;
+				}
+
+				if (deathmsg == #DMSG_TOASTER)
+				{
+					bprint(#PRINT_MEDIUM, targ.netname, " doesn't like ", attacker.netname, "'s friendly toaster\n");
 					return;
 				}
 
@@ -1617,6 +1626,13 @@ void(entity targ, entity attacker) ClientObituary =
 					deathstring = " was blasted by ";
 					deathstring2 = "'s laser cannon\n";
 				}  
+				// December 2024
+				else if (deathmsg == #DMSG_STICKY)
+				{
+					deathstring = " is spiked by ";
+					deathstring2 = "'s sticky caltrop\n";
+				}
+				// End December 2024
 				else if (deathmsg == #DMSG_BIOEXPLOSION)
 				{
 					deathstring = " dies by the toxic explosion of ";
@@ -1782,6 +1798,17 @@ void(entity targ, entity attacker) ClientObituary =
 				{
 					deathstring = " gets well done by ";
 					deathstring2 = "'s incendiary rocket\n";
+				}
+				else if (deathmsg == #DMSG_TOASTER)
+				{
+					//deathstring = " ceased to exist after ";
+					deathstring = " is fried by ";
+					deathstring2 = "'s toaster\n";
+				}
+				else if (deathmsg == #DMSG_SPIKETRAP)
+				{
+					deathstring = " is punctualized by ";
+					deathstring2 = "'s spike trap\n";
 				}
 
 				bprint (#PRINT_MEDIUM, targ.netname);

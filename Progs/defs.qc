@@ -1619,6 +1619,11 @@ float		rj; 				// Rocket Jump Modifier
 #define IMPULSE_CLASSINFO 244 // January 2024
 #define IMPULSE_BUILDMINI       198 // April 2021
 #define IMPULSE_DELMINI         220 // April 2021
+
+// December 2023
+#define IMPULSE_DROP1    241
+#define IMPULSE_DROP2    242
+#define IMPULSE_DROP3    245 // December 2024
 .float has_mini;
 
 
@@ -2175,6 +2180,7 @@ float		rj; 				// Rocket Jump Modifier
 #define PC_SCOUT_TF_ITEMS			#NIT_SCANNER | #NIT_AUTOSCANNER | #NIT_HOVER_BOOTS | #NIT_HOVER_BOOTS_UPGRADE  // OfN Now with hover boots
 #define PC_SCOUT_CUTFITEMS				#CUTF_HOLO | #CUTF_AIRFISTUPGRADE // | #CUTF_CYBERAUG // OfN Scouts with holo now and cyberaug!
 #define PC_SCOUT_JOB			#JOB_THIEF
+#define PC_SCOUT_CUTF2ITEMS         #CUTF2_DROPS // August 2020
 
 //#define PC_SCOUT_MOTION_MIN_I 		0.5 	// < Short range
 //#define PC_SCOUT_MOTION_MIN_MOVE		50		// Minimum vlen of player velocity to be picked up by motion detector
@@ -3086,6 +3092,7 @@ float(entity thing, float army) IsMonsterSpecial;
 .float lastwalk;
 .float laststepside;
 .float meleeattack;
+.vector pos3;
 .float painframes_running;
 
 // December 2023

@@ -105,6 +105,10 @@ void() TeamFortress_MOTD =
 		TeamFortress_Alias("range", #IMPULSE_TESTRANGE, 0);
 		//TeamFortress_Alias("debug", (#IMPULSE_DEBUG), 0); 193
 
+		TeamFortress_Alias("drop1",#IMPULSE_DROP1,0);
+		TeamFortress_Alias("drop2",#IMPULSE_DROP2,0);
+		TeamFortress_Alias("drop3",#IMPULSE_DROP3,0); // December 2024
+
 		// January 2024
 		TeamFortress_Alias("cinfo",#IMPULSE_CLASSINFO,0);
 		

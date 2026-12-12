@@ -82,6 +82,10 @@ void() CTF_FlagCheck;
 // Chris Support Functions
 //void (float winner) RoundStop;
 
+// OfN
+float(entity tfitem) IsCarryFlag;
+void() TF_Item_carry_think;
+
 //=========================================================================
 // ENTITY PLACEMENT HANDLING FUNCTIONS
 //=========================================================================
@@ -153,6 +157,13 @@ void() TF_PlaceItem =
 	self.touch = item_tfgoal_touch;
 	setorigin(self, self.origin);
 	self.goal_state = #TFGS_INACTIVE;
+
+	#ifdef CARRY_FLAGS
+	if (self.material)
+	{
+		self.pos3 = self.angles;
+	}
+	#endif
 
 //CH my updates
 	if (self.goal_activation & #TFGI_GOAL_TO_GROUND)
@@ -528,6 +539,10 @@ void() item_tfgoal =
 		self.mdl = "";
 		setmodel(self, "");
 	}
+
+	#ifdef CARRY_FLAGS
+	self.material = IsCarryFlag(self);
+	#endif
 
 	// Respawn sound
 	precache_sound2("items/itembk2.wav");
@@ -2942,9 +2957,18 @@ void(entity Item, entity AP, entity Goal) tfgoalitem_GiveToPlayer =
 
 	Item.owner = AP;
 	// Remove it from the map
-	if (Item.mdl != string_null)
-		setmodel(Item, string_null);
-	Item.solid = #SOLID_NOT;
+	if (Item.material) // OfN
+	{
+		Item.think = TF_Item_carry_think;
+		Item.nextthink = time;
+		Item.solid = #SOLID_NOT;
+	}
+	else
+	{ // Original code follows
+		if (Item.mdl != string_null)
+			setmodel(Item, string_null);
+		Item.solid = #SOLID_NOT;
+	}
 
 	// Do the deeds on the player
 	if (Item.goal_activation & #TFGI_GLOW)
@@ -3098,6 +3122,13 @@ void() ReturnItem =
 	setorigin(self.enemy, self.enemy.origin);
 	sound(self.enemy, #CHAN_VOICE, "items/itembk2.wav", 1, #ATTN_NORM);
 
+	#ifdef CARRY_FLAGS
+	if (self.enemy.material) // Doesn't do anything?
+	{
+		self.enemy.angles = self.enemy.pos3;
+	}
+	#endif
+
 	// Restore a goal if needed
 	tfgoalitem_checkgoalreturn(self.enemy);
 
@@ -3120,6 +3151,14 @@ void(entity Item, entity AP, float method) tfgoalitem_RemoveFromPlayer =
 		RPrint("error: tfgoalitem_RemoveFromPlayer(): Item == world");
 		return;
 	}
+
+	#ifdef CARRY_FLAGS
+	if (Item.material)
+	{
+		Item.think = SUB_Null;
+		Item.angles = Item.pos3;
+	}
+	#endif
 
 #ifdef MAP_DEBUG
 	RPrint("Removing ");
