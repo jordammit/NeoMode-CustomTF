@@ -5,6 +5,10 @@ ClientObituary
 called when a player dies
 ============
 */
+#ifdef AAGUN_ENABLED
+void(entity targ, entity attacker) AAGun_Obits;
+#endif
+
 void(entity targ, entity attacker) ClientObituary =
 {
 	local float rnum;
@@ -22,6 +26,14 @@ void(entity targ, entity attacker) ClientObituary =
 	
 	rnum = random();
 		
+	#ifdef AAGUN_ENABLED
+	if (attacker.classname == "trigger_control")//"item_aagun")
+	{
+		AAGun_Obits(targ, attacker);
+		return;
+	}
+	#endif
+
 	if (targ.classname == "monster_turret" && attacker.classname == "monster_turret")
 	{
 		if (targ == attacker)
@@ -131,7 +143,12 @@ void(entity targ, entity attacker) ClientObituary =
 			local string tst;			 
 			tst=GetBuildingName(attacker);
 			
-			if (rnum < 0.5)
+			if (attacker.classname == "monster_turret")
+			{
+				bprint (#PRINT_MEDIUM, targ.netname);
+				bprint (#PRINT_MEDIUM, " is shocked and fried trying to hack a turret\n");
+			}
+			else if (rnum < 0.5) // STAL backport: CuTF 09 lines not re-indented
 			{
 				bprint (#PRINT_MEDIUM, targ.netname);
 				bprint (#PRINT_MEDIUM, " is electrocuted trying to hack ");

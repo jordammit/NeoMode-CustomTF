@@ -674,6 +674,21 @@ void() effect_lightning =
 	UnsupMegaTF();
 };
 
+
+// Dummies for aa guns - August 2024
+#ifndef AAGUN_ENABLED
+void() item_aagun =
+{
+	
+};
+
+void() trigger_control =
+{
+	UnsupMegaTF();
+};
+#endif
+// End August 2024
+
 //==================================================================================
 // Classic megatf turret, like in frontlin.bsp caves (tested on that map)
 //----------------------------------------------------------------------------------

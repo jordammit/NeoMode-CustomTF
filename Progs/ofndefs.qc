@@ -103,6 +103,7 @@
 #define CARRY_FLAGS                // <-- Makes some TF flag items to appear like being carried by players
 #define AIRSTRIKE_DISPLAY_TIMELEFT // <-- Displays time left for next airstrike bombing raid, on timer set and impulse
 #define RADIOBUZZ_ENABLE           // <-- Precaches and uses radio buz noise for army and airforce jobs notices
+#define AAGUN_ENABLED              // <-- Enables the mega-like anti air turrets
 //------------------------------------------//
 #endif // _FANCY_STUFF_                     //
 //------------------------------------------//

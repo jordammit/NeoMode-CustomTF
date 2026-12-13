@@ -117,5 +117,6 @@ vwep.qc
 indicator.qc
 fraglog.qc
 colortxt.qc
+aagun.qc
 
 #endlist

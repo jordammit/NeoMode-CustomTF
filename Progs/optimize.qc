@@ -1123,3 +1123,19 @@ void(vector org) AirstrikeExplosion =
 	WriteCoord (#MSG_MULTICAST, org_z);
 	multicast (org, #MULTICAST_PHS); // STAL backport: modern Prozac STANDARD_PS
 };
+
+//=====================================================================================================================
+// Same thing but for spike particles instead, type 0.5 = 50% chance of kind, 0 = always normal, 1 = always superspike
+
+void(vector where, float spiketype) SpawnSpikeHit =
+{
+    WriteByte (#MSG_MULTICAST, #SVC_TEMPENTITY);
+    if (random() < spiketype)
+        WriteByte (#MSG_MULTICAST, #TE_SUPERSPIKE);
+    else
+        WriteByte (#MSG_MULTICAST, #TE_SPIKE);
+    WriteCoord (#MSG_MULTICAST, where_x);
+    WriteCoord (#MSG_MULTICAST, where_y);
+    WriteCoord (#MSG_MULTICAST, where_z);
+    multicast (where, #MULTICAST_PVS);
+};
