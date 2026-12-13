@@ -832,6 +832,8 @@ string(entity thebuilding) GetBuildingName =
 		return "field generator";
 	if (thebuilding.classname == "building_miniturret") // April 2021
 		return "mini-turret";
+	if (thebuilding.classname == "monster_turret") // March 2022
+		return "base turret";
 
 	return "unknown machine";
 };

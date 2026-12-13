@@ -102,6 +102,14 @@ void () Menu_Friend_Hax =
 			st3="\n.. Enhance armour   €15 sec›"; // DONE
 			st4="\n.. Increase range   €20 sec›"; // DONE
 		}
+		// March 2022
+		else if (self.hack_target.classname == "monster_turret") // STAL backport: CuTF 09 hack menu style
+		{
+			st7="Target∫ Friendly Base-Turret\n\n";
+			st=".. Increase range   €10 sec›";
+			st3="\n.. Enhance armour   €25 sec›";
+			st4="\n.. Enhance circuits €30 sec›";
+		}
 	}
 
 	if (self.hack_target.all_active & #IMPROVED_ONE)
@@ -314,6 +322,15 @@ void () Menu_Enemy_Hax =
 			st3="\n.. Reduce Output     €5 sec›";
 			st4="\n.. Disable           €2 sec›";
 		}
+		// March 2022
+		else if (self.hack_target.classname == "monster_turret") // STAL backport: CuTF 09 hack menu style
+		{
+			st7="‘·ÚÁÂÙ: ≈ÓÂÌ˘ Base-Turret\n\n";
+			st=".. Incapacitate gun €10 sec›";
+			st2="\n.. Efficiency flaw   €8 sec›";
+			st3="\n.. Overload cannons  €7 sec›";
+			st4="\n.. Hostile takeover €12 sec›";
+		}
 
 	}
 
@@ -355,6 +372,7 @@ void() SBFireInterface =
 	local entity targ;
 	local float hackThis;
 	local float healed;
+	local string st;
 
 	targ = self.martyr_enemy;
 	hackThis = self.has_camera;   
@@ -393,7 +411,7 @@ void() SBFireInterface =
 			sprint(self, #PRINT_HIGH, "You readjust ", targ.netname, "'s CyberAugs to work properly again.\n");
 		}
 	}
-	else if (IsBuilding(targ))
+	else if (IsBuilding(targ) || targ.classname == "monster_turret")
 	{
 		if (!Teammate(targ.real_owner, self) && GetICELevel(targ)==1 && FavorBadRoll(self, world, 0.2)) // Favor adjusts it
 		{
@@ -404,7 +422,15 @@ void() SBFireInterface =
 		if (!Teammate(targ.real_owner, self) && GetICELevel(targ)==2)
 		{
 			sprint(self, #PRINT_HIGH, "This device is hack-protected.\n");
-			sprint(targ.real_owner, #PRINT_HIGH,"Somebody just tried to hack your stuff...\n");
+			
+			if (targ.classname != "monster_turret") // March 2022
+				sprint(targ.real_owner, #PRINT_HIGH,"Somebody just tried to hack your stuff...\n");
+			else // March 2022
+			{
+				st = MTF_GetKindTurretDesc(targ);
+				teamprefixsprint(targ.team_no,world);
+				teamsprint7(targ.team_no,"An enemy just tried to hack our ",st," base-turret\n","","","","");
+			}
 			return;
 		}
 		if (!Teammate(targ.real_owner, self) && GetICELevel(targ)==3)
@@ -445,6 +471,9 @@ void() SBFireInterface =
 					sprint(self, #PRINT_HIGH, "The teleporter will now strip the items off all who enter...\n");
 				else if (targ.classname == "building_fieldgen")
 					sprint(self, #PRINT_HIGH, "The field generator is now rigged to hurt teammates...\n");
+				// March 2022
+				else if (targ.classname == "monster_turret")
+					sprint(self, #PRINT_HIGH, "This base turret cannons are now incapacitated.\n");
 			}
 			else if (hackThis == #SCREWUP_TWO)
 			{
@@ -474,6 +503,9 @@ void() SBFireInterface =
 					sprint(self, #PRINT_HIGH, "Better not use a spanner on this one...\n");
 					//targ.martyr_enemy = self; // FIX: used on fieldgens to point to field
 				}
+				// March 2022
+				else if (targ.classname == "monster_turret")
+					sprint(self, #PRINT_HIGH, "The aiming of this base turret is severely impaired now.\n");
 			}
 			else if (hackThis == #SCREWUP_THREE)
 			{
@@ -494,10 +526,23 @@ void() SBFireInterface =
 					sprint(self, #PRINT_HIGH, "The sensor is now off.\n");
 				else if (targ.classname == "building_fieldgen")
 					sprint(self, #PRINT_HIGH, "The field generator won't hurt too much now.\n");
+				else if (targ.classname == "monster_turret") // March 2022
+					sprint(self, #PRINT_HIGH, "This base-turret will explode on engaging enemy now.\n");
 			}
 			else if (hackThis == #SCREWUP_FOUR)
 			{
-				if (targ.classname != "building_dispenser" && targ.classname != "building_teleporter" && targ.classname != "building_fieldgen")
+				if (targ.classname == "monster_turret") // STAL backport: modern Prozac's else branch, put first
+				{
+					st = MTF_GetKindTurretDesc(targ);
+
+					sprint(self, #PRINT_HIGH, "This ", st, " base-turret is now ours!\n");
+					
+					teamprefixsprint(self.team_no,self);
+					teamsprint6(self,self.netname," hacked an enemy ", st, " base-turret, now it's ours!\n","","");
+
+					targ.team_no = self.team_no;
+				}
+				else if (targ.classname != "building_dispenser" && targ.classname != "building_teleporter" && targ.classname != "building_fieldgen")
 				{
 					local string st;
 					st=GetBuildingName(targ);
@@ -586,7 +631,12 @@ void() SBFireInterface =
 				local string st;
 				st=GetBuildingName(targ);
 
-				if (self!=targ.real_owner)
+				if (targ.classname == "monster_turret") // March 2022 (STAL backport: put first)
+				{
+					teamprefixsprint(self.team_no,self);
+					teamsprint6(self,self.netname, " fixes our malfuntioning base-turret\n","","","","");
+				}
+				else if (self!=targ.real_owner)
 				{					 
 					sprint(targ.real_owner, #PRINT_HIGH, "your ");
 					sprint(targ.real_owner, #PRINT_HIGH, st);
@@ -732,6 +782,10 @@ void() SBFireInterface =
 					}
 
 				}
+				else if (targ.classname=="monster_turret") // March 2022
+				{
+					sprint(self, #PRINT_HIGH, "This base-turret has got its range increased.\n");
+				}
 
 
 			}
@@ -741,7 +795,7 @@ void() SBFireInterface =
 				sprint(self, #PRINT_HIGH, st);
 				sprint(self, #PRINT_HIGH,".\n");
 
-				if (self!=targ.real_owner)
+				if (self!=targ.real_owner && targ.classname != "monster_turret")
 				{
 					sprint(targ.real_owner, #PRINT_HIGH, self.netname);
 					sprint(targ.real_owner, #PRINT_HIGH," adds a ÏÂˆÂÏ  ICE to your ");
@@ -756,7 +810,7 @@ void() SBFireInterface =
 				sprint(self, #PRINT_HIGH, st);
 				sprint(self, #PRINT_HIGH,".\n");
 
-				if (self!=targ.real_owner)
+				if (self!=targ.real_owner && targ.classname != "monster_turret")
 				{
 					sprint(targ.real_owner, #PRINT_HIGH, self.netname);
 					sprint(targ.real_owner, #PRINT_HIGH," adds a ÏÂˆÂÏ  ICE to your ");
@@ -771,7 +825,7 @@ void() SBFireInterface =
 				sprint(self, #PRINT_HIGH, st);
 				sprint(self, #PRINT_HIGH,".\n");
 
-				if (self!=targ.real_owner)
+				if (self!=targ.real_owner && targ.classname != "monster_turret")
 				{
 					sprint(targ.real_owner, #PRINT_HIGH, self.netname);
 					sprint(targ.real_owner, #PRINT_HIGH," adds a ÏÂˆÂÏ  ICE to your ");
@@ -779,6 +833,14 @@ void() SBFireInterface =
 					sprint(targ.real_owner, #PRINT_HIGH, ".\n");
 				}
 
+			}
+			else if (hackThis == #IMPROVED_THREE && targ.classname == "monster_turret") // March 2022
+			{
+				sprint(self, #PRINT_HIGH, "You enhance the armour of the ");
+				sprint(self, #PRINT_HIGH, st);
+				sprint(self, #PRINT_HIGH,".\n");
+
+				targ.health = targ.max_health *2; // STAL backport: own branch, CuTF 09 armor code kept below
 			}
 			else if (hackThis == #IMPROVED_THREE)
 			{
@@ -891,6 +953,10 @@ void() SBFireInterface =
 						sprint(targ.real_owner, #PRINT_HIGH, " enhances your sentry gun main circuits.\n");
 					}
 				}
+				else if (targ.classname=="monster_turret") // March 2022
+				{
+					sprint(self, #PRINT_HIGH, "This base-turret has a better chip-set now.\n");
+				}
 			}
 			else
 			{
@@ -961,7 +1027,11 @@ void(float input) InitiateInterface =
 		st=GetBuildingName(self.hack_target);
 
 		teamprefixsprint(self.team_no,self);
-		teamsprint6(self,self.netname," started to hack ",self.hack_target.real_owner.netname,"'s ",st,"\n");
+
+		if (self.hack_target.classname == "monster_turret")
+			teamsprint6(self,self.netname," started to hack an enemy ",st,"\n","","");
+		else
+			teamsprint6(self,self.netname," started to hack ",self.hack_target.real_owner.netname,"'s ",st,"\n");
 
 		local float dist;
 		dist = vlen(self.origin - self.hack_target.origin);
@@ -1103,6 +1173,18 @@ float(entity hacked, float r) ReturnHackDelay =
 		else
 			return 2;
 	}
+	// March 2022
+	else if (hacked.classname == "monster_turret") // STAL backport: EHAX_TURRET times
+	{
+		if (r == 1)
+			return 10;
+		else if (r == 2)
+			return 8;
+		else if (r == 3)
+			return 7;
+		else
+			return 12;
+	}
 };
 
 float(entity hacked, float r) ReturnFHackDelay =
@@ -1215,6 +1297,15 @@ float(entity hacked, float r) ReturnFHackDelay =
 		//	  return 8;
 		
 	}
+	else if (hacked.classname == "monster_turret") // STAL backport: FHAX_TURRET times
+	{
+		if (r == 1)
+			return 10;
+		else if (r == 3)
+			return 25;
+		else
+			return 30;
+	}
 
 	return 999; // hehe, punishment to the bug generator :)
 };
@@ -1226,7 +1317,8 @@ float() CheckHaxxx =
 		
 	if (self.martyr_enemy == world) // BUG!
 		retval = #FALSE;
-	else if (!(IsBuilding(self.martyr_enemy))) // BUG! 2
+	// STAL backport: map turrets pass (modern Prozac comments this check out)
+	else if (!(IsBuilding(self.martyr_enemy)) && self.martyr_enemy.classname != "monster_turret") // BUG! 2
 		retval = #FALSE;
 	else if (self.martyr_enemy.health <= 0)
 	{
@@ -1333,6 +1425,8 @@ void() SBHackDotTimerThink =
 	self.nextthink = time + 1;
 };
 
+float(entity ent) AliveMTF_Turret;
+
 void() JobHacker =
 {
 	local vector source;
@@ -1366,8 +1460,12 @@ void() JobHacker =
 	source = self.origin + '0 0 16';
 
 	traceline (source, source + v_forward*500, #TL_ANY_SOLID, self);
+
+	local float isAliveTurret; // Thanks for the CPQCCX fix pulse!
+	isAliveTurret = AliveMTF_Turret(trace_ent);
 	
-	if ( (IsBuilding(trace_ent) && trace_ent.classname != "building_sentrygun_base") || trace_ent.classname == "player")
+	//if ( (IsBuilding(trace_ent) && trace_ent.classname != "building_sentrygun_base") || trace_ent.classname == "player")
+	if ( ((IsBuilding(trace_ent) || isAliveTurret) && trace_ent.classname != "building_sentrygun_base") || trace_ent.classname == "player")
 	{
 		if (!Teammate(trace_ent, self))
 		{
@@ -1376,13 +1474,13 @@ void() JobHacker =
 				sprint(self, #PRINT_HIGH, "You couldn't possibly screw that up more than it already is.\n");
 				return;
 			}
-			else if (IsBuilding(trace_ent) && trace_ent.classname != "building_sentrygun_base")
+			else if ((IsBuilding(trace_ent) || isAliveTurret) && trace_ent.classname != "building_sentrygun_base")
 			{
 				self.current_menu = #MENU_E_HACK;
 				self.menu_count = #MENU_REFRESH_RATE;
 			}				
 		}
-		else if (IsBuilding(trace_ent) && trace_ent.classname != "building_sentrygun_base")
+		else if ((IsBuilding(trace_ent) || isAliveTurret) && trace_ent.classname != "building_sentrygun_base")
 		{
 			self.current_menu = #MENU_F_HACK;
 			self.menu_count = #MENU_REFRESH_RATE;
