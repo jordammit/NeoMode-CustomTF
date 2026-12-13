@@ -3105,6 +3105,8 @@ void(float t_no, string st, string st2, string st3, string st4, string st5, stri
 .float laststepside;
 .float meleeattack;
 .vector pos3;
+.float spawnobject;
+.void() hl_use;
 .float painframes_running;
 
 // December 2023

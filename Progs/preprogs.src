@@ -110,6 +110,8 @@ runes.qc
 megatf.qc
 agr.qc
 airstrke.qc
+hl_break.qc
+hl_push.qc
 multfrag.qc
 miniturr.qc
 neo.qc
