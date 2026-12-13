@@ -1,5 +1,11 @@
-# Neo Mode CustomTF 2026
-This is a branch of Shaka's latest version of CustomTF, for Quake Team Fortress, made in early 2009. The purpose of **this** fork is to further develop Neo Mode (which was present on the PhoenixLabs ProzacTF servers from 2009-2011, roughly) and - like the repo this is forked from - get this older build to run on a modern server executable (in this case, MVDSV). This build requires a modified version of MVDSV (PQWSV) in order to speed up integration, created by Often. Further edits and additions to PQWSV were made by Pulseczar to better support the older build. This fork is also slowly but actively backporting functionality from newer builds of MVDSV than PQWSV was built on.
+# Neo Mode CustomTF 2027
+This is a fork of Shaka's latest version of CustomTF for Quake Team Fortress from early 2009. It's main goal is to further develop Neo Mode, which ran on the PhoenixLabs ProzacTF servers from roughly 2009 to 2011. It also has a few other goals:
+
+ * Get this older build running on a modern server executable (MVDSV), as the parent repo also aims to do.
+ * Backporting features from MVDSV builds newer than the one PQWSV is based on.
+ * Backporting features from newer ProzacTF builds, as well as PQWSV itself when/if needed.
+
+Running the build requires PQWSV, a modified version of MVDSV that OfteN created to speed up integration. Pulseczar has also extended PQWSV to better support features from the older build, which previously required the CPQWSV server executable.
 
 Forked from Pulse's repository: https://github.com/Pulseczar1/Shaka-CustomTF-2009<br />
 
