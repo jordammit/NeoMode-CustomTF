@@ -260,6 +260,7 @@ void		end_sys_fields; 		// flag for structure dumping
 #define FL_FINALIZED			8192 // OfN - Finalized (SVC_FINALE) player (Warning: Hard coded on server!)
 #define FL_FINDABLE_NONSOLID	16384 // OfN - Any entity with this can be "found" with findradius(), even if SOLID_NOT
 #define FL_MACHINE				32768 // OfN - Engineer build or other mechanical thing
+#define FL_FLYNOCLIP            131072 // OfN - For engineer railgun projectiles, no clip or sliding on walls
 
 // edict.movetype values
 #define MOVETYPE_NONE			0	// never moves
@@ -2908,6 +2909,7 @@ string() GetTimeLeftFormatted;
 #define DMSG_TOASTER            81
 #define DMSG_STICKY             82 // December 2024
 #define DMSG_AIRSTRIKE          83 // August 2020
+#define DMSG_ENF_LASER          84 // March 2022
 
 //Defs for objects a spikeshooter can spawn  Misc.qc
 #define SPAWNFLAG_SUPERSPIKE	1 
@@ -3097,6 +3099,8 @@ float(entity player, float jobkind) GetSpecificJobFinished;
 
 float(float deviceid) DelMiniTurret; // April 2021
 float(entity thing, float army) IsMonsterSpecial;
+string(entity turret) MTF_GetKindTurretDesc; // March 2022
+void(float t_no, string st, string st2, string st3, string st4, string st5, string st6, string st7) teamsprint7; // March 2022
 .float lastwalk;
 .float laststepside;
 .float meleeattack;

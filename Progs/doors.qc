@@ -175,6 +175,11 @@ void() door_trigger_touch =
 			return;
 	}
 
+	// June 2023
+	if (other.classname == "monster_turret")
+		return; // TOCHECK: Should be excluding more stuff? (anything non-player)
+	// End June 2023
+
 	if (!Activated(self,other))
 	{
 		if (self.else_goal != 0)

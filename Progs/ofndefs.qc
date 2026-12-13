@@ -202,6 +202,8 @@
 #define MIN_IN_DMGFACTOR           0.4 //WK 8/4/7 0.25
 //-------------------------------------//
 
+#define ROCKET_SPEED		1200 // STAL: only map turrets read it
+
 #define LASER_CANNON_DMG       36//26 // was 28
 
 #define GRUNTY_SEEKTIME         8
@@ -396,6 +398,7 @@
 #define STRFLAG_CORPSE             "corpse"
 #define STRFLAG_STORM_TARGET       "strmtrgt"
 #define STRFLAG_EARTHQUAKE_TARGET  "eqtarget"
+#define STRFLAG_MACHINE            "flgmchn" // April 2022
 
 //------------------------------------------------------------------//
 // DEFINED FIELDS - Method to easily change them using preprocessor //
@@ -416,6 +419,7 @@
 #define coolflag        message
 #define monsterflag     message
 #define corpseflag      message
+#define machineflag     message // April 2022
 
 #define corpse_HP      if_group_is_removed
 

@@ -2184,6 +2184,10 @@ void() KracGrenadeExplode =
 			TF_T_Damage(te, self, self.owner, 200, 0, 0);
 		else if (te.classname == "building_miniturret") // April 2021
 			TF_T_Damage(te, self, self.owner, 200, 0, 0);
+		// March 2022
+		else if (te.classname == "monster_turret" && te.health > 0)
+			TF_T_Damage(te, self, self.owner, 300, 0, 0);
+		// End March 2022
 		else if (te.classname == "item_armor1" || te.classname == "item_armor2" || te.classname == "item_armorInv") {
 			te.solid = #SOLID_NOT;
 			te.model = string_null;

@@ -273,6 +273,33 @@ void(float inAuto) TeamFortress_ID =
 		}
 		else
 		#endif
+		// March 2022
+		if (trace_ent.classname == "monster_turret")
+		{
+			self.StatusRefreshTime = time + 1.5; // STAL backport: CuTF 09 ID delay
+
+			local string tdesc;
+			tdesc = MTF_GetKindTurretDesc(trace_ent);
+			
+			if (Teammate(self, trace_ent)) // Teammate takes entities
+			{
+				st = ftos(trace_ent.health);
+				if (trace_ent.health <= 0)
+					centerprint(self,"Wreckage of a friendly ", tdesc, " turret");
+				else
+					centerprint(self,"Friendly ", tdesc, " turret\n\n", st, " health");
+			}
+			else
+			{
+				st = ftos(trace_ent.health);
+				if (trace_ent.health <= 0)
+					centerprint(self,"Wreckage of an enemy ", tdesc, " turret");
+				else
+					centerprint(self,"Hostile ", tdesc, " turret\n\n", st, " health");
+			}
+			return;
+		}
+		else
 		/*if (trace_ent.classname == "grenade" && trace_ent.netname == "land_mine")
 		{
 			self.StatusRefreshTime = time + 1.5;

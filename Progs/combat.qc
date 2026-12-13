@@ -373,7 +373,7 @@ float(entity targ, entity inflictor, entity attacker, float damage, float T_flag
 	//BUTTON TRIGGERING
 	if (attacker.classname == "player")
 	{
-		if (targ.classname != "player" && !IsBuilding(targ) && !IsMonster(targ) && targ.#corpseflag != #STRFLAG_CORPSE)
+		if (targ.classname != "player" && !IsBuilding(targ) && !IsMonster(targ) && targ.#corpseflag != #STRFLAG_CORPSE && targ.classname != "monster_turret")
 		{
 			if (!Activated(targ,attacker))
 			{

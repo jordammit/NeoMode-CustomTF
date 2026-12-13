@@ -369,6 +369,32 @@ void(entity ignore, entity ignore2, string st, string st2, string st3, string st
 	}
 };
 
+//================================================================================================
+// Bprints to the specified team (without ignoring anyone in) all 7 strings
+
+void(float t_no, string st, string st2, string st3, string st4, string st5, string st6, string st7) teamsprint7 =
+{
+	local entity te;
+
+	temp_e.team_no = t_no; // STAL backport: Teammate takes entities
+	te = find(world, classname, "player");
+	while (te)
+	{
+		if (Teammate(te, temp_e))
+		{
+            sprint(te, #PRINT_HIGH, st);
+            sprint(te, #PRINT_HIGH, st2);
+            sprint(te, #PRINT_HIGH, st3);
+            sprint(te, #PRINT_HIGH, st4);
+            sprint(te, #PRINT_HIGH, st5);
+            sprint(te, #PRINT_HIGH, st6);
+			sprint(te, #PRINT_HIGH, st7);
+		}
+
+		te = find(te, classname, "player");
+	}
+};
+
 //================================================//
 // Kicks any player with no TF skin on tforttm.qc //
 //================================================//
@@ -2539,7 +2565,7 @@ void(entity targetent, vector where, float spiketype, float bloodtype, float blo
 	}
 
 	// handle effect on machines
-	if (IsBuilding(targetent))
+	if (IsBuilding(targetent) || targetent.classname == "monster_turret")
 	{
 		SpawnSpikeFX(where,spiketype);		  
 		return;

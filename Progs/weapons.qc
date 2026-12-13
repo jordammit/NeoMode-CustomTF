@@ -473,6 +473,9 @@ void() W_FireAxe =
 W_FireSpanner
 ================
 */
+
+void(entity turret) Engineer_UseMTF_Turret; // March 2022
+
 void() W_FireSpanner =
 {
 	local vector source;
@@ -607,6 +610,12 @@ void() W_FireSpanner =
 		else if (trace_ent.classname == "building_miniturret")
 		{
 			Engineer_UseMiniTurret(trace_ent);
+			return;
+		}
+		else if (trace_ent.classname == "monster_turret") // March 2022
+		{
+			if (trace_ent.health > 0)
+				Engineer_UseMTF_Turret(trace_ent);
 			return;
 		}
 		else

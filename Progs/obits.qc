@@ -22,6 +22,61 @@ void(entity targ, entity attacker) ClientObituary =
 	
 	rnum = random();
 		
+	if (targ.classname == "monster_turret" && attacker.classname == "monster_turret")
+	{
+		if (targ == attacker)
+		{
+			deathstring = GetTrueTeamName(targ.team_no);
+			bprint(#PRINT_MEDIUM,deathstring," team turret destroys itself!\n");
+		}
+		else
+		{			
+			deathstring = GetTrueTeamName(attacker.team_no);
+			deathstring2 = GetTrueTeamName(targ.team_no);
+
+			if (Teammate(targ, attacker)) // Teammate takes entities
+				bprint(#PRINT_MEDIUM,deathstring," team turret doesn't like competence by similars\n");
+			else
+				bprint(#PRINT_MEDIUM,deathstring," team turret destroys a ",deathstring2, " enemy turret\n");
+		}
+
+		return;
+	}
+
+	if (targ.classname == "monster_turret" && attacker.classname == "player")
+	{
+		if (Teammate(targ, attacker)) // Teammate takes entities
+		{
+			bprint(#PRINT_MEDIUM,attacker.netname, " destroys a friendly turret!\n");
+			Give_Frags_Out(attacker, attacker, -1, 0, 1, 1, attacker, targ);
+		}
+		else
+		{
+			bprint(#PRINT_MEDIUM,attacker.netname, " obliterates a hostile turret\n");
+			Give_Frags_Out(attacker, attacker, 1, 0, 1, 1, attacker, targ);
+		}
+
+		return;
+	}
+
+	if (IsMonsterSpecial(targ,#TRUE) && attacker.classname == "monster_turret")
+	{
+		deathstring = GetMonsterName(targ);
+
+		bprint (#PRINT_MEDIUM, "The ");
+		bprint (#PRINT_MEDIUM,deathstring);
+		bprint (#PRINT_MEDIUM, " ");
+		bprint (#PRINT_MEDIUM, targ.netname);
+		bprint (#PRINT_MEDIUM, " (");
+		bprint (#PRINT_MEDIUM, targ.real_owner.netname);
+		if (Teammate(targ.real_owner, attacker)) // Teammate takes entities
+			bprint (#PRINT_MEDIUM, ") was ripped from this world by a friendly turret\n");
+		else
+			bprint (#PRINT_MEDIUM, ") was moved to the void by a turret\n");
+		return;
+	}
+
+
 	if (targ.classname == "player")
 	{
 		//WK No Obituary for the cursed!
@@ -129,6 +184,69 @@ void(entity targ, entity attacker) ClientObituary =
 			return;
 		}
 		
+		if (attacker.classname == "monster_turret") // March 2022
+		{
+			bprint(#PRINT_MEDIUM,targ.netname);
+			
+			if (!Teammate(targ, attacker)) // Teammate takes entities
+			{
+				if (deathmsg == #DMSG_ROCKETL)
+				{
+					bprint(#PRINT_MEDIUM," flies along with a turret rocket\n");
+				}
+				else if (deathmsg == #DMSG_ENF_LASER)
+				{
+					bprint(#PRINT_MEDIUM," is enforced by a turret laser bolt\n");
+				}
+				else if (deathmsg == #DMSG_LASERBOLT)
+				{
+					bprint(#PRINT_MEDIUM," is railed to the good path by a turret\n");
+				}
+				else
+				{
+					if (rnum < 0.5)
+						bprint(#PRINT_MEDIUM," is erased by a turret\n");
+					else
+						bprint(#PRINT_MEDIUM," is removed by a turret\n");
+				}				
+			}
+			else
+			{
+				if (deathmsg == #DMSG_ROCKETL)
+				{
+					if (rnum < 0.6)
+						bprint(#PRINT_MEDIUM," doesn't understand a friendly turret rocket\n");
+					else
+						bprint(#PRINT_MEDIUM," flies along with a \"friendly\" turret rocket\n");
+				}
+				else if (deathmsg == #DMSG_ENF_LASER)
+				{
+					bprint(#PRINT_MEDIUM," is blasted by a friendly turret laser bolt\n");
+				}
+				else if (deathmsg == #DMSG_LASERBOLT)
+				{
+					bprint(#PRINT_MEDIUM," is trespassed by a friendly turret rail shot\n");
+				}
+				else
+				{
+					if (rnum < 0.25)
+					{
+						if (rnum < 0.125)	
+							bprint(#PRINT_MEDIUM," is erased by a \"friendly\" turret\n");
+						else
+							bprint(#PRINT_MEDIUM," is removed by a \"friendly\" turret\n");
+					}
+					else
+					{
+						bprint(#PRINT_MEDIUM," has fallen in the middle of a friendly turret cross-fire\n");
+					}
+				}				
+			}
+
+			Give_Frags_Out(targ, targ, -1, 0, 1, 1, attacker, targ);
+			return;
+		}
+
 		//- OfN - fish death stuff
 		if (attacker.classname == "monster_fish")
 		{
