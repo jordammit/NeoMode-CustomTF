@@ -1605,6 +1605,9 @@ float		rj; 				// Rocket Jump Modifier
 #define IMPULSE_HOLO			192 //- OfN
 #define IMPULSE_TESTRANGE		196
 
+// August 2020
+#define IMPULSE_AIRSTRIKE       197
+
 /*#define IMPULSE_CHECKADMIN  193
 #define IMPULSE_UPDATEINFO	194
 #define IMPULSE_DEBUG		195
@@ -1894,6 +1897,8 @@ float		rj; 				// Rocket Jump Modifier
 
 //WK 6/1/7 Even more items to buy!
 .float cutf2_items;
+.float airstrike_time;
+.float airstrike_ready;
 #define CUTF2_SHINIGAMI 		1 //Projectile Based Sniper Rifle flag. Person still gets #WEAP_SNIPER_RIFLE
 #define CUTF2_CRIPPLER			2 //+1 leg damage with rifle shots
 #define CUTF2_OVERCHARGE		4 //+50% max sniper rifle charge
@@ -1911,6 +1916,7 @@ float		rj; 				// Rocket Jump Modifier
 #define CUTF2_VOID_BODY     		16384 //WK 1-19-09 Negative knockback on self
 #define CUTF2_FAVOR			32768 // Favor proficiency (skillset neo): chance rolls go your way
 #define CUTF2_DROPS            65536 // December 2023
+#define CUTF2_AIRSTRIKE        131072 // August 2020
 
 //CUTF2 constants
 #define CUTF2_LONG_BARREL_SPREAD_FACTOR 0.8 //80% normal spread
@@ -2212,6 +2218,7 @@ float		rj; 				// Rocket Jump Modifier
 #define PC_SNIPER_TF_ITEMS			#NIT_SECURITY_CAMERA // | #NIT_TESLA 
 #define PC_SNIPER_CUTF_ITEMS		#CUTF_OTR // #CUTF_JAMMER
 #define PC_SNIPER_JOB				#JOB_JUDOKA
+#define PC_SNIPER_CUTF2ITEMS         #CUTF2_AIRSTRIKE // August 2020
 
 // Class Details for SOLDIER
 //#define PC_SOLDIER_SKIN				6			
@@ -2900,6 +2907,7 @@ string() GetTimeLeftFormatted;
 #define DMSG_SPIKETRAP          80 // December 2023
 #define DMSG_TOASTER            81
 #define DMSG_STICKY             82 // December 2024
+#define DMSG_AIRSTRIKE          83 // August 2020
 
 //Defs for objects a spikeshooter can spawn  Misc.qc
 #define SPAWNFLAG_SUPERSPIKE	1 

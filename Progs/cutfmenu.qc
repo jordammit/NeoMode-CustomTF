@@ -35,6 +35,7 @@ void(float cost, float type) BuyCuTF2;
 #define STR_OVERCHARGE		   "«Max Charge     "
 #define STR_CHARGER 		   "«Charge Speed   "
 #define STR_INITIALIZER 	   "«Initial Damage "
+#define STR_AIRSTRIKE          "Airforce member "
 
 #define COST_SNIPERRIFLE	4500 //WK 1/7/7 Was 5000 // 4000
 #define COST_SHINIGAMI		2250
@@ -43,6 +44,7 @@ void(float cost, float type) BuyCuTF2;
 #define COST_OVERCHARGE 	2400
 #define COST_CHARGER		1700
 #define COST_INITIALIZER	1100
+#define COST_AIRSTRIKE          1200
 
 // PAGE 2 - Rocket Weapons
 #define STR_ROCKETLAUNCHER	   "Rocket Launcher "
@@ -448,7 +450,9 @@ void() Menu_SniperWeapon =
 	l3 = strcat(l3,str);
 
 	l4 = ConstructMenuItemStr(7,#STR_INITIALIZER,#COST_INITIALIZER,self.cutf2_items,#CUTF2_INITIALIZER);
-	l4 = strcat(l4,"..         \n.. Îåøô    \n.. Äïîå!   \n");
+	str = ConstructMenuItemStr(8,#STR_AIRSTRIKE,#COST_AIRSTRIKE,self.cutf2_items,#CUTF2_AIRSTRIKE); // STAL backport: slot 8
+	l4 = strcat(l4,str);
+	l4 = strcat(l4,".. Îåøô    \n.. Äïîå!   \n");
 
 	if (self.done_custom & #CUSTOM_SELLING)
 		msg_custom	= " dollars left\n\n*CURRENTLY SELLING FRAGS*\nTyping ÃÕÓÔÏÍ again will waste your cash\n";
@@ -485,6 +489,12 @@ void(float inp) Menu_SniperWeapon_Input =
 				self.weapons_carried = self.weapons_carried - #WEAP_SNIPER_RIFLE;
 				self.weapons_carried = self.weapons_carried - #WEAP_AUTO_RIFLE;
 				self.maxammo_shells = self.maxammo_shells - 75;
+
+				if (self.cutf2_items & #CUTF2_AIRSTRIKE)
+				{
+					self.cutf2_items = self.cutf2_items - #CUTF2_AIRSTRIKE;
+					self.money = self.money + #COST_AIRSTRIKE;
+				}
 				Menu_SniperWeapon();
 			}
 			else if (self.money >= #COST_SNIPERRIFLE) {
@@ -515,7 +525,15 @@ void(float inp) Menu_SniperWeapon_Input =
 			if (self.cutf2_items & #CUTF2_SHINIGAMI)
 				self.weapons_carried = self.weapons_carried | #WEAP_SNIPER_RIFLE;
 			else
+			{
 				self.weapons_carried = self.weapons_carried - (self.weapons_carried & #WEAP_SNIPER_RIFLE);
+
+				if (self.cutf2_items & #CUTF2_AIRSTRIKE) // STAL backport: sold with the Shinigami too
+				{
+					self.cutf2_items = self.cutf2_items - #CUTF2_AIRSTRIKE;
+					self.money = self.money + #COST_AIRSTRIKE;
+				}
+			}
 
 			HelpString("The Shinigami functions like the normal sniper rifle, but fires a slower projectile. It cannot perform leg or head shots. It has no autorifle mode. You cannot be disarmed while wielding it.");
 			Menu_SniperWeapon();
@@ -550,6 +568,21 @@ void(float inp) Menu_SniperWeapon_Input =
 			BuyCuTF2(#COST_INITIALIZER,#CUTF2_INITIALIZER);
 			HelpString("The Initializer Augment increases initial sniper rifle damage by «#CUTF2_INITIALIZER_FACTOR times, but doesn't change the fully charged damage at all.");
 			Menu_SniperWeapon();
+		}
+		if (inp == 8) // STAL backport: slot 8
+		{
+			if (!(self.weapons_carried & #WEAP_SNIPER_RIFLE) && !(self.cutf2_items & #CUTF2_AIRSTRIKE))
+			{
+				sprint(self,#PRINT_HIGH,"You need to use a sniper rifle to mark airstrikes!\n");
+				CuTFMenuSound(#MENUSOUND_WRONG);
+			}
+			else
+			{
+				BuyCuTF2(#COST_AIRSTRIKE,#CUTF2_AIRSTRIKE);
+				Menu_SniperWeapon();
+				if (self.cutf2_items & #CUTF2_AIRSTRIKE) // xmas 2023
+					sprint(self, #PRINT_HIGH, "Use 'airstrike' while aiming with the sniper rifle to paint the target place.\n");
+			}
 		}
 		if (inp == 9)
 		{

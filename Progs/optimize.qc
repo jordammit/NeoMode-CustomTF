@@ -1101,3 +1101,25 @@ void(vector org) StdExplosion =
 	WriteCoord (#MSG_MULTICAST, org_z);
 	multicast (org, #MULTICAST_PHS); // STAL: modern Prozac STANDARD_PS
 };
+
+//=======================================================================
+// Client-aware airstrike particles explosions broadcast
+
+void(vector org) AirstrikeExplosion =
+{
+	// STAL backport: no ProzacQW TE_DETPACKEXPLOSION part
+	WriteByte (#MSG_MULTICAST, #SVC_TEMPENTITY);
+	WriteByte (#MSG_MULTICAST, #TE_EXPLOSION);
+	WriteCoord (#MSG_MULTICAST, org_x);
+	WriteCoord (#MSG_MULTICAST, org_y);
+	WriteCoord (#MSG_MULTICAST, org_z);
+	multicast (org, #MULTICAST_PHS); // STAL backport: modern Prozac STANDARD_PS
+
+	// Shared LAVASPLASH effect for both prozacqw and non-prozacqw
+	WriteByte (#MSG_MULTICAST, #SVC_TEMPENTITY);
+	WriteByte (#MSG_MULTICAST, #TE_LAVASPLASH);
+	WriteCoord (#MSG_MULTICAST, org_x);
+	WriteCoord (#MSG_MULTICAST, org_y);
+	WriteCoord (#MSG_MULTICAST, org_z);
+	multicast (org, #MULTICAST_PHS); // STAL backport: modern Prozac STANDARD_PS
+};

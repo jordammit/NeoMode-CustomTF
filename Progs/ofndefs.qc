@@ -101,6 +101,8 @@
 #define STATUS_BAR_APPENDIX        // <-- Enables the status bar appendix, which shows extra information on sbar
 #define FLASH_SBAR_INFLICTED       // <-- If sbar appendix is enabled, flash with colored text the inflicted text item when reporting damage
 #define CARRY_FLAGS                // <-- Makes some TF flag items to appear like being carried by players
+#define AIRSTRIKE_DISPLAY_TIMELEFT // <-- Displays time left for next airstrike bombing raid, on timer set and impulse
+#define RADIOBUZZ_ENABLE           // <-- Precaches and uses radio buz noise for army and airforce jobs notices
 //------------------------------------------//
 #endif // _FANCY_STUFF_                     //
 //------------------------------------------//

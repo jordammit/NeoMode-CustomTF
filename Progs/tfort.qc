@@ -107,6 +107,10 @@ float(entity player) GiveFreeStuff;
 float(entity player) RestoreOriginalItems;
 void(entity player) ResetStripedAndGiven;
 
+// August 2020 - Airstrike - Inventory uses these:
+entity(entity player) GetAirstrikeTimer;
+string(float thinktime) GetRemainingTimeForAirstrike;
+
 float(entity player) GetNoAvailableSpikeTraps;
 float(entity player) GetNoAvailableToasters;
 float(entity player) GetNoAvailableSticky;
@@ -1104,6 +1108,26 @@ if (!invis_only)
 	}
 	// Attackers Go Red mode -PZ
 	if (agr) AGR_invPrint();
+
+	// Airstrike
+	if (self.cutf2_items & #CUTF2_AIRSTRIKE)
+	{
+		if (self.airstrike_ready) // Airstrike ready!
+		{
+			sprint(self,#PRINT_HIGH,"\nAirstrike available!");
+		}
+		else // Not ready yet
+		{
+			tg = GetAirstrikeTimer(self); // Get timer
+
+			if (tg) // Timer exists? shouldn't happen otherwise anyway!
+			{
+				ac = GetRemainingTimeForAirstrike(tg.nextthink);
+
+				sprint(self,#PRINT_HIGH,"\nNext bombing raid will be available in ",ac);
+			}
+		}
+	}
 
 	// December 2023
 	if (self.cutf2_items & #CUTF2_DROPS)
@@ -2510,6 +2534,7 @@ void() TeamFortress_SetEquipment =
 
 		self.items_allowed = #PC_SNIPER_WEAPONS;
 		self.cutf_items = #PC_SNIPER_CUTF_ITEMS; // OFN -OTR
+		self.cutf2_items = #PC_SNIPER_CUTF2ITEMS; // STAL backport: no CUTF2_SUSPICIOUS
 
 		// set the weapon icons on the status bar
 		self.items = self.items | #IT_SHOTGUN | #IT_SUPER_SHOTGUN | #IT_NAILGUN;
@@ -2862,6 +2887,12 @@ void() TeamFortress_SetEquipment =
 	StripDisallowed(self);
 	// Give free items, if any
 	GiveFreeStuff(self);
+
+	// August 2020 - Start airstrike timer or remove it // done? FIXME: Move below StripDisallowed and GriveFreeStuff?
+	if (self.cutf2_items & #CUTF2_AIRSTRIKE)
+		SetAirstrikeTimer(self);
+	else
+		RemoveAirstrikeTimer(self);
 	
 	W_SetCurrentAmmo ();
 };

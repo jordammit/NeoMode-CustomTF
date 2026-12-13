@@ -79,6 +79,10 @@ string(entity themonster) GetMonsterName;
 void(entity attacker) MonsterKill;
 void() DetonateAllGunsForced;
 
+float(entity player) RemoveAirstrikeTimer; // August 2020
+void(entity player) SetAirstrikeTimer; // August 2020
+void(entity player) RemovePendingAirstrike; // August 2020
+
 float() ValidVoteEnt;
 void() ResetVoteEnt;
 void(string thesound) BroadcastSound;
@@ -2445,6 +2449,12 @@ void(float full_clean) CleanUpEverything =
 	// Reset our "job initialization done" flag to false
 	self.goal_activation = #FALSE;
 
+	// August 2020 - Reset airstrike stuff
+	RemoveAirstrikeTimer(self);
+	RemovePendingAirstrike(self);
+	self.airstrike_ready = #FALSE;
+	self.airstrike_time = 0;
+
 	RemoveDrops(self);
 	//self.mtf_drops = 0; moved to RemoveDrops()
 
@@ -4220,6 +4230,8 @@ void() ClientConnect =
 	self.option2 = time; // OfN - Used on cmnd.qc
 
 	self.goal_activation = #FALSE; // Job initialized flag
+	self.airstrike_ready = #FALSE; // August 2020 - Airstrike flag
+	self.airstrike_time = 0; // August 2020
 	self.#runes = 0; // Runes, 0 = none
 
 	// August 2020 =========//

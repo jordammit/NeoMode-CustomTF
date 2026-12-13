@@ -2959,6 +2959,14 @@ float(entity player, float itemid, float storechange, float resetstored) StripSp
 			done = #TRUE;
 		}		 
 	}
+    else if (itemid == 25) // STAL backport: 17 is the Airfist upgrade in CuTF 09
+    {
+        if (player.cutf2_items & #CUTF2_AIRSTRIKE)
+        {
+            player.cutf2_items = player.cutf2_items - #CUTF2_AIRSTRIKE;
+            done = #TRUE;
+        }        
+    }
 
 	// (skipped: Legs and Health)...
 
@@ -3226,6 +3234,14 @@ float(entity player, float itemid, float storechange, float resetstored) GiveSpe
 			done = #TRUE;
 		}		 
 	}
+    else if (itemid == 25) // STAL backport: 17 is the Airfist upgrade in CuTF 09
+    {
+        if (!(player.cutf2_items & #CUTF2_AIRSTRIKE))
+        {
+            player.cutf2_items = player.cutf2_items | #CUTF2_AIRSTRIKE;
+            done = #TRUE;
+        }        
+    }
 
 	// (skipped: Legs and Health)...
 
@@ -4902,9 +4918,8 @@ void() Player_ClassInfo =
 	if (self.cutf_items & #CUTF_CLIPEXTEND)
 		sprint(self,#PRINT_HIGH, "Clip-Extender\n");
 
-	// STAL no CUTF2_AIRSTRIKE (airstrike not yet ported)
-	//if (self.cutf2_items & #CUTF2_AIRSTRIKE)
-	//	sprint(self,#PRINT_HIGH, "Air-force member\n");
+	if (self.cutf2_items & #CUTF2_AIRSTRIKE)
+		sprint(self,#PRINT_HIGH, "Air-force member\n");
 
 	// Special items
 	if (self.cutf2_items & #CUTF2_DROPS)
@@ -5183,4 +5198,47 @@ string(entity device) GetDeviceHealthBar =
 	st = strcat(st,"¥\n\n");
 
 	return (st);
+};
+
+//=================================================================================================
+// Plays noise from airforce or army radio, when there is an action ready...
+
+void(entity player) PlayRadioBuzz =
+{
+	#ifdef RADIOBUZZ_ENABLE
+	PlayClientSoundEx(player, "misc/radiobz.wav", 1);
+	#endif
+};
+
+//===========================================================================================
+// Used by the detpack explosion and airstrike bombing shakes the players when they happen
+
+void(vector org) ShakeEveryone =
+{
+	#ifdef DETPACK_EARTHQUAKE
+                
+    local vector v;
+	local entity head;
+	    
+    head = findradius(org, #DETPACK_EARTHQUAKE_RANGE);
+
+	while (head)
+	{
+		if (head.classname == "player")
+		if (head.health > 0)
+		if (head.is_connected)
+		if (head.playerclass != #PC_UNDEFINED)
+		if (!(head.done_custom & #CUSTOM_BUILDING))
+		if (head.flags & #FL_ONGROUND || head.waterlevel)
+		{
+			v_x = 100 * crandom();
+			v_y = 100 * crandom();
+			v_z = 150 + 200 * random();
+			head.velocity = head.velocity + v;
+		}
+		
+		head = head.chain;
+	}
+
+	#endif
 };

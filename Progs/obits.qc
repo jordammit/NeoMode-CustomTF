@@ -925,6 +925,8 @@ void(entity targ, entity attacker) ClientObituary =
 					deathstring = " tries to put the pin back in\n";
 				else if (deathmsg == #DMSG_FLAME)
 					deathstring = " torches himself\n";
+				else if (deathmsg == #DMSG_AIRSTRIKE) // August 2020
+					deathstring = " is erased by his own bombing raid\n";
 				else if (deathmsg == #DMSG_HOVER) //WK
 					deathstring = " dies from uncomfortable boots\n";
 				else if (deathmsg == #DMSG_LIGHTNING)
@@ -1809,6 +1811,12 @@ void(entity targ, entity attacker) ClientObituary =
 				{
 					deathstring = " is punctualized by ";
 					deathstring2 = "'s spike trap\n";
+				}
+				// August 2020
+				else if (deathmsg == #DMSG_AIRSTRIKE)
+				{
+					deathstring = " is bombed to hell by ";
+					deathstring2 = "'s airstrike\n";
 				}
 
 				bprint (#PRINT_MEDIUM, targ.netname);

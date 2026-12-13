@@ -190,6 +190,8 @@ void(entity player, float channel, float samplekind, float svolume, float attenu
 //void (float startup) UpdateInfos;
 void() launch_horn;
 void() player_laser1;
+
+void() AirstrikeImpulse;
 //void(entity field) PutFieldWork;
 //void(entity tfield, vector where, entity thing) FieldExplosion;
 
@@ -6402,6 +6404,8 @@ void() ImpulseCommands =
 	}
 	else if (self.impulse == #TF_DISPLAYLOCATION)
 		display_location();
+	else if (self.impulse == #IMPULSE_AIRSTRIKE)
+		AirstrikeImpulse();
 
 	else if (self.impulse == #IMPULSE_BUILDMINI)
 		BuildMiniImpulse();

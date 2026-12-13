@@ -16,6 +16,7 @@ void() VWEP_Precache; // STAL: visible weapons; see vwep.qc
 void() Indicator_Precache; // STAL: friend/enemy indicators; see indicator.qc
 void() MultiFragPrecache;
 void() PrecacheMiniTurret;
+void() AirstrikePrecache;
 //==============//
 
 void() InitBodyQue;
@@ -477,9 +478,15 @@ void() worldspawn =
 
 	PrecacheRuneModels();
 
+	AirstrikePrecache();
+
 	PrecacheMiniTurret(); // April 2021
 
 	MultiFragPrecache();
+
+	#ifdef RADIOBUZZ_ENABLE
+	precache_sound("misc/radiobz.wav"); // April 2021
+	#endif
 
 	//- OfN -
 	precache_model2("progs/flarefly.mdl");

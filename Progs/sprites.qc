@@ -15,6 +15,7 @@
 #define SPRITEMOVE_USEDEF 0 // STAL backport: used by miniturr.qc
 #define SPRITEMOVE_UP	  1
 #define SPRITEMOVE_UPSLOW 2
+#define SPRITEMOVE_RNDORG 3
 
 
 /*===============================================================================================
@@ -58,11 +59,15 @@ $frame	104 32	32	32
 void() ab_exp1; // AirFist.qc
 void() run_ablast1; // mtfents.qc
 float() crandom;
+vector(vector org, vector zone) GetRandomOrigin;
 
 entity(float num, float type, vector org, vector direction, float animtype, float animrate) SpawnSprite =
 {
 	local entity sprite, oself;
 	local float counter;
+	local vector originaldir; // STAL backport: zone for SPRITEMOVE_RNDORG
+
+	originaldir = direction;
 
 	counter = 0;
 	
@@ -78,7 +83,10 @@ entity(float num, float type, vector org, vector direction, float animtype, floa
 			sprite.solid = #SOLID_NOT;
 			
 			setmodel(sprite, "progs/s_ablast.spr");
-			setorigin(sprite, org);
+			if (animtype == #SPRITEMOVE_RNDORG)
+				setorigin(sprite, GetRandomOrigin(org, originaldir));
+			else
+				setorigin(sprite, org);
 
 			if (animtype == #SPRITEMOVE_UP)
 			{
@@ -91,6 +99,12 @@ entity(float num, float type, vector org, vector direction, float animtype, floa
 				direction_z = 50 + crandom()*50;
 				direction_x = crandom()*20;
 				direction_y = crandom()*20;
+			}
+			else if (animtype == #SPRITEMOVE_RNDORG)
+			{
+				direction_z = 25 + crandom()*25;
+				direction_x = crandom()*80;
+				direction_y = crandom()*80;
 			}
 
 			sprite.velocity = direction;
@@ -111,7 +125,10 @@ entity(float num, float type, vector org, vector direction, float animtype, floa
 			sprite.solid = #SOLID_NOT;
 			
 			setmodel (sprite, "progs/s_explod.spr");
-			setorigin(sprite, org);
+			if (animtype == #SPRITEMOVE_RNDORG)
+				setorigin(sprite, GetRandomOrigin(org, originaldir));
+			else
+				setorigin(sprite, org);
 			
 			if (animtype == #SPRITEMOVE_UP)
 			{
@@ -124,6 +141,12 @@ entity(float num, float type, vector org, vector direction, float animtype, floa
 				direction_z = 50 + crandom()*50;
 				direction_x = crandom()*20;
 				direction_y = crandom()*20;
+			}
+			else if (animtype == #SPRITEMOVE_RNDORG)
+			{
+				direction_z = 25 + crandom()*25;
+				direction_x = crandom()*80;
+				direction_y = crandom()*80;
 			}
 			
 			sprite.velocity = direction;
@@ -154,4 +177,18 @@ void() SetSpriteThink =
 		self.nextthink = time + 0.1;
 	else
 		self.nextthink = time + self.has_fieldgen;
+};
+
+//=========================================================================
+// Gets a random origin within the zone boundaries of the specified vector
+
+vector(vector org, vector zone) GetRandomOrigin =
+{
+	local vector result;
+
+	result_x = org_x + zone_x*crandom();
+	result_y = org_y + zone_y*crandom();
+	result_z = org_z + zone_z*crandom();
+
+	return result;
 };

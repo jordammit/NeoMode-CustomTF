@@ -194,6 +194,7 @@ void() AliasTimer = {
 		// Pipebombs
 		TeamFortress_Alias("detpipe", #TF_PB_DETONATE, 0);
 		TeamFortress_Alias("uncustom", #TF_UNCUSTOM, 0);
+		TeamFortress_Alias("airstrike", #IMPULSE_AIRSTRIKE, 0); // August 2020
 		TeamFortress_Alias("buildmini", #IMPULSE_BUILDMINI, 0); // April 2021
 		TeamFortress_Alias("delmini", #IMPULSE_DELMINI, 0); // April 2021
 		
