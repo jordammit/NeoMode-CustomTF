@@ -321,7 +321,10 @@ void PR_RunError (char *error, ...)
 
 	sv_error = true;
 
-	PR_PrintStatement (pr_statements + pr_xstatement);
+	if (prozacmod_loaded) // STAL: v7 progs have no pr_statements
+		PR_PrintStatement7(pr_xstatement);
+	else
+		PR_PrintStatement (pr_statements + pr_xstatement);
 	PR_StackTrace ();
 	Con_Printf ("%s\n", string);
 
