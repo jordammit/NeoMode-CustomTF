@@ -109,6 +109,8 @@ void() TeamFortress_MOTD =
 		TeamFortress_Alias("drop2",#IMPULSE_DROP2,0);
 		TeamFortress_Alias("drop3",#IMPULSE_DROP3,0); // December 2024
 
+		TeamFortress_Alias("potion",#IMPULSE_POTION,0); // November 2024
+
 		// January 2024
 		TeamFortress_Alias("cinfo",#IMPULSE_CLASSINFO,0);
 		

@@ -2319,3 +2319,13 @@ void() player_laser4   =[$nailatt1, player_laser1  ]
 };
 
 //____________________________________________________//
+
+// July 2020 - Plasma Gun
+
+void() player_plasmagun1   =[$nailatt1, player_plasmagun2  ] {self.weaponframe=1;};
+void() player_plasmagun2   =[$nailatt2, player_plasmagun3  ] {self.weaponframe=2;};
+void() player_plasmagun3   =[$nailatt2, player_plasmagun4  ] {self.weaponframe=3;};
+void() player_plasmagun4   =[$nailatt2, player_plasmagun5  ] {self.weaponframe=4;};
+void() player_plasmagun5   =[$nailatt2, player_plasmagun6  ] {self.weaponframe=5;};
+void() player_plasmagun6   =[$nailatt2, player_plasmagun7  ] {self.weaponframe=6;};
+void() player_plasmagun7   =[$nailatt2, player_run  ] {self.weaponframe=0;};

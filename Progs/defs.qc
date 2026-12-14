@@ -1628,6 +1628,8 @@ float		rj; 				// Rocket Jump Modifier
 #define IMPULSE_DROP1    241
 #define IMPULSE_DROP2    242
 #define IMPULSE_DROP3    245 // December 2024
+
+#define IMPULSE_POTION   243 // November 2024
 .float has_mini;
 
 
@@ -1807,6 +1809,8 @@ float		rj; 				// Rocket Jump Modifier
 // WK -- Removed "weapons" to free up space for shootable things
 // We can remove some more by giving the weapons a weapon mode (like the rifle)
 #define WEAP_HOOK				1
+// OfN July 2020
+#define WEAP_PLASMAGUN			2 // STAL backport: free bit in CuTF 09 (64 is the auto rifle)
 #define WEAP_MEDIKIT			4
 #define WEAP_SPANNER			8
 #define WEAP_AXE				16
@@ -1829,8 +1833,12 @@ float		rj; 				// Rocket Jump Modifier
 #define WEAP_MAUSER 		1048576
 #define WEAP_AIRF				2097152 //- OfN - airfist
 #define WEAP_LASERCANNON		4194304 //- OfN - LASER CANNON
+#define WEAP_ZG_GUN             4194304 // January 2024- It's either laser cannon or zero-gravity gun
 #define WEAP_SNG				8388608 // Last BIT!!!
 //MAX 24 BITS OF PRECISION IN FLOAT!
+
+.float plasmatime;
+.float plasmacount;
 
 /*====================================================*/
 /* New Items WK -- Things to buy in custom! 	*/
@@ -1918,6 +1926,9 @@ float		rj; 				// Rocket Jump Modifier
 #define CUTF2_FAVOR			32768 // Favor proficiency (skillset neo): chance rolls go your way
 #define CUTF2_DROPS            65536 // December 2023
 #define CUTF2_AIRSTRIKE        131072 // August 2020
+#define CUTF2_FARPIPES         262144 // Almost June 2022
+#define CUTF2_PYRO_UPGRADE     524288 // November 2024
+#define CUTF2_POTION          1048576 // November 2024
 
 //CUTF2 constants
 #define CUTF2_LONG_BARREL_SPREAD_FACTOR 0.8 //80% normal spread
@@ -2910,6 +2921,7 @@ string() GetTimeLeftFormatted;
 #define DMSG_STICKY             82 // December 2024
 #define DMSG_AIRSTRIKE          83 // August 2020
 #define DMSG_ENF_LASER          84 // March 2022
+#define DMSG_PLASMAGUN          86
 
 //Defs for objects a spikeshooter can spawn  Misc.qc
 #define SPAWNFLAG_SUPERSPIKE	1 
@@ -3112,3 +3124,6 @@ void(float t_no, string st, string st2, string st3, string st4, string st5, stri
 // December 2023
 .float mtf_drops; // First byte, spike trap bitwise flags, second byte amount of toasters left
 void(entity player) RemoveDrops;
+
+void() Player_DrinkPotion;
+.float potion;

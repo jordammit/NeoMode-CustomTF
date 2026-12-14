@@ -3240,7 +3240,7 @@ void() Menu_Dispenser =
 		CenterPrint(self, "Υσε Δισπεξσες:             \n\n.. Withdraw some ammo          \n.. Withdraw some armor         \n\n.. Ξοτθιξη                     \n\n");
 };
 
-float(entity doc, entity patient, vector org) CureAdverseEffects;
+float(entity doc, entity patient, vector org, float silent, float earnfrags) CureAdverseEffects;
 
 void(float inp) Menu_Dispenser_Input =
 {
@@ -3443,7 +3443,7 @@ void(float inp) Menu_Dispenser_Input =
 		}
 		else
 		{			 
-			CureAdverseEffects(self,self, self.origin);
+			CureAdverseEffects(self,self, self.origin, #FALSE, #TRUE); // STAL backport: CuTF 09 frags kept
 			
 			am = floor(self.max_health - self.health);
 			

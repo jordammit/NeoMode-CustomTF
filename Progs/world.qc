@@ -16,6 +16,7 @@ void() VWEP_Precache; // STAL: visible weapons; see vwep.qc
 void() Indicator_Precache; // STAL: friend/enemy indicators; see indicator.qc
 void() MultiFragPrecache;
 void() PrecacheMiniTurret;
+void() PlasmaGunPrecache;
 void() AirstrikePrecache;
 //==============//
 
@@ -477,6 +478,8 @@ void() worldspawn =
 	MenuPrecache();
 
 	PrecacheRuneModels();
+
+	PlasmaGunPrecache();
 
 	AirstrikePrecache();
 

@@ -897,6 +897,11 @@ void() W_FireFlame =
 	flame.velocity = aim(self, 10000);
 	flame.velocity = flame.velocity * 600;
 
+	// November 2024
+	if (self.cutf2_items & #CUTF2_PYRO_UPGRADE)
+		flame.velocity = flame.velocity * #PYRO_FLAME_UPGRADED_SPEED_FACTOR;
+	// End November 2024
+
 	flame.touch = Flamer_stream_touch;
 
 	flame.think = s_explode1;

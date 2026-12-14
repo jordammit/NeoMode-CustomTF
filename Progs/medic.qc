@@ -191,10 +191,13 @@ void() BioGrenadeExplode =
 #endif		  
 };
 
-float(entity doc, entity patient, vector org) CureAdverseEffects =
+float(entity doc, entity patient, vector org, float silent, float earnfrags) CureAdverseEffects =
 {
 	local entity te;
 	
+	local float didsome;
+	didsome = #FALSE;
+
 	// remove concussion from player
 	// Try to find a concusstimer entity for this player
 	te = find(world, classname, "timer");
@@ -208,21 +211,26 @@ float(entity doc, entity patient, vector org) CureAdverseEffects =
 		SpawnBlood(org, 20);
 		patient.tfstate = patient.tfstate - (patient.tfstate & #TFSTATE_CONCUSSIONED);
 		if (doc == patient)
-			sprint(doc, #PRINT_HIGH, "The ground is behaving itself now.\n");
+		{
+			if (!silent)
+				sprint(doc, #PRINT_HIGH, "The ground is behaving itself now.\n");
+		}
 		else
 		{
 			sprint(patient, #PRINT_HIGH, doc.netname, " heals you of your concussion\n");
 			sprint(doc, #PRINT_HIGH, "You heal ", patient.netname, "'s concussion\n");
 		}
 		// Give the medic a frag for doing it, only if it was caused by an enemy
-		if (!Teammate(doc, te))
+		if (!Teammate(doc, te) && earnfrags)
 		{
 			doc.real_frags = doc.real_frags + 1;
 			if (!(toggleflags & #TFLAG_TEAMFRAGS))
 				doc.frags = doc.real_frags;
 		}
 		TeamFortress_SetSpeed(patient);
+		stuffcmd(patient, "v_idlescale 0\n"); // Added November 2024 MISSING?
 		dremove(te);
+		didsome = #TRUE;
 	}
 
 	// remove hallucination from player
@@ -240,14 +248,17 @@ float(entity doc, entity patient, vector org) CureAdverseEffects =
 			patient.tfstate = patient.tfstate - (patient.tfstate & #TFSTATE_HALLUCINATING);
 			SpawnBlood(org, 20);
 			if (patient == doc)
-				sprint(doc, #PRINT_HIGH, "The visions have stopped.\n");
+			{
+				if (!silent)
+					sprint(doc, #PRINT_HIGH, "The visions have stopped.\n");
+			}
 			else
 			{
 				sprint(patient, #PRINT_HIGH, doc.netname, " heals you of your hallucinations\n");
 				sprint(doc, #PRINT_HIGH, "You halt ", patient.netname, "'s hallucinations\n");
 			}
 			// Give the medic a frag for doing it, only if it was caused by an enemy
-			if (!Teammate(doc, te))
+			if (!Teammate(doc, te) && earnfrags)
 			{
 				doc.real_frags = doc.real_frags + 1;
 				if (!(toggleflags & #TFLAG_TEAMFRAGS))
@@ -255,6 +266,8 @@ float(entity doc, entity patient, vector org) CureAdverseEffects =
 			}
 
 			dremove(te);
+
+			didsome = #TRUE;
 		}
 		else
 		{
@@ -278,7 +291,10 @@ float(entity doc, entity patient, vector org) CureAdverseEffects =
 			SpawnBlood(org, 20);
 			
 			if (doc == patient)
-				sprint(doc, #PRINT_HIGH, "The psionic influence has stopped.\n");
+			{
+				if (!silent)
+					sprint(doc, #PRINT_HIGH, "The psionic influence has stopped.\n");
+			}
 			else
 			{
 				sprint(patient, #PRINT_HIGH, doc.netname, " restores your psionic problems!\n");
@@ -286,7 +302,7 @@ float(entity doc, entity patient, vector org) CureAdverseEffects =
 			}
 
 			// Give the medic a frag for doing it, only if it was caused by an enemy
-			if (!Teammate(doc, te))
+			if (!Teammate(doc, te) && earnfrags)
 			{
 				doc.real_frags = doc.real_frags + 1;
 				if (!(toggleflags & #TFLAG_TEAMFRAGS))
@@ -294,6 +310,8 @@ float(entity doc, entity patient, vector org) CureAdverseEffects =
 			}
 
 			dremove(te);
+
+			didsome = #TRUE;
 		}
 	}
 	#endif // PSIONIC
@@ -314,14 +332,17 @@ float(entity doc, entity patient, vector org) CureAdverseEffects =
 			
 			SpawnBlood(org, 20);
 			if (doc == patient)
-				sprint(doc, #PRINT_HIGH, "You feel more alert now.\n");
+			{
+				if (!silent)
+					sprint(doc, #PRINT_HIGH, "You feel more alert now.\n");
+			}
 			else
 			{
 				sprint(patient, #PRINT_HIGH, doc.netname, " heals you of your tranquilisation!\n");
 				sprint(doc, #PRINT_HIGH, "You heal ", patient.netname, "'s tranquilisation\n");
 			}
 			// Give the medic a frag for doing it, only if it was caused by an enemy
-			if (!Teammate(doc, te))
+			if (!Teammate(doc, te) && earnfrags)
 			{
 				doc.real_frags = doc.real_frags + 1;
 				if (!(toggleflags & #TFLAG_TEAMFRAGS))
@@ -329,6 +350,8 @@ float(entity doc, entity patient, vector org) CureAdverseEffects =
 			}
 
 			dremove(te);
+
+			didsome = #TRUE;
 		}
 		else
 		{
@@ -376,12 +399,18 @@ float(entity doc, entity patient, vector org) CureAdverseEffects =
 		
 		// some damage is caused (because of the use of leeches!)
 		// remove half their remaining health
-		deathmsg = #DMSG_MEDIKIT;
-		TF_T_Damage(patient, doc, doc, healam, 0, #TF_TD_OTHER);
+		if (!silent) // November 2024 - Only if not silent
+		{
+			deathmsg = #DMSG_MEDIKIT;
+			TF_T_Damage(patient, doc, doc, healam, 0, #TF_TD_OTHER);
+		}
 
 		SpawnBlood(org, 30);
 		if (doc == patient)
-			sprint(doc, #PRINT_HIGH, "Your sores disappear.\n");
+		{
+			if (!silent)
+				sprint(doc, #PRINT_HIGH, "Your sores disappear.\n");
+		}
 		else
 		{
 			sprint(patient, #PRINT_HIGH, doc.netname, " cures your infection!\n");
@@ -395,7 +424,7 @@ float(entity doc, entity patient, vector org) CureAdverseEffects =
 				teamsprintbi(doc,patient,doc.netname," cures ",patient.netname,"'s infection\n","","");
 
 				// Give the medic a frag for doing it, only if it was caused by an enemy
-				if (!Teammate2(doc,patient.infection_team_no))
+				if (!Teammate2(doc,patient.infection_team_no) && earnfrags)
 				{
 					doc.real_frags = doc.real_frags + 1;
 					if (!(toggleflags & #TFLAG_TEAMFRAGS))
@@ -403,6 +432,8 @@ float(entity doc, entity patient, vector org) CureAdverseEffects =
 				}
 			}
 		}
+
+		didsome = #TRUE;
 	}
 
 	// put out the fire if they are burning
@@ -412,7 +443,10 @@ float(entity doc, entity patient, vector org) CureAdverseEffects =
 		patient.numflames = 0;
 		
 		if (doc == patient)
-			sprint (doc, #PRINT_HIGH, "Your flames are extinguished!\n");
+		{
+			if (!silent)
+				sprint (doc, #PRINT_HIGH, "Your flames are extinguished!\n");
+		}
 		else
 		{
 			sprint(patient, #PRINT_HIGH, doc.netname, " stops you burning!\n");
@@ -423,6 +457,10 @@ float(entity doc, entity patient, vector org) CureAdverseEffects =
 				sprint(doc, #PRINT_MEDIUM, "'s fire.\n");	
 			}
 		}
+
+		didsome = #TRUE;
 	}
+
+	return didsome;
 };
 

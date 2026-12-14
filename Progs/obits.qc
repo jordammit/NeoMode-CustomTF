@@ -1763,6 +1763,22 @@ void(entity targ, entity attacker) ClientObituary =
 					deathstring = " was blasted by ";
 					deathstring2 = "'s laser cannon\n";
 				}  
+				else if (deathmsg == #DMSG_PLASMAGUN)
+				{
+					if (rnum < 0.25)
+					{
+						bprint(#PRINT_MEDIUM,attacker.netname);
+						bprint(#PRINT_MEDIUM," plasmates ");
+						bprint(#PRINT_MEDIUM,targ.netname);
+						bprint(#PRINT_MEDIUM," into oblivion\n");
+						return;
+					}
+					else
+					{
+						deathstring = " is energized till death with ";
+						deathstring2 = "'s plasma gun\n";
+					}
+				}
 				// December 2024
 				else if (deathmsg == #DMSG_STICKY)
 				{

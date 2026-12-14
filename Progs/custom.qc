@@ -209,8 +209,13 @@ float() ComputeLoadoutCost =
 		total = total + #COST_GRENADELAUNCHER;
 	if (self.weapons_carried & #WEAP_LIGHTNING)
 		total = total + #COST_LIGHTNING;
+	#ifndef ZG_GUN
 	if (self.weapons_carried & #WEAP_LASERCANNON)
 		total = total + #COST_LASERCANNON;
+	#else
+	if (self.weapons_carried & #WEAP_ZG_GUN)
+		total = total + #COST_ZG_GUN;
+	#endif
 	if (self.weapons_carried & #WEAP_MAUSER)
 		total = total + #COST_MAUSER;
 	if (self.weapons_carried & #WEAP_SNG)
@@ -364,6 +369,18 @@ float() ComputeLoadoutCost =
 		total = total + #COST_MASSIVE_ATTACK;
 	if (self.cutf2_items & #CUTF2_BLACK_HOLE_GUN)
 		total = total + #COST_BLACK_HOLE_GUN;
+	if (self.cutf2_items & #CUTF2_PYRO_UPGRADE)
+		total = total + #COST_PYRO_UPGRADE;
+	if (self.cutf2_items & #CUTF2_AIRSTRIKE)
+		total = total + #COST_AIRSTRIKE;
+	if (self.cutf2_items & #CUTF2_DROPS)
+		total = total + #COST_DROPS;
+	if (self.cutf2_items & #CUTF2_FARPIPES)
+		total = total + #COST_FARPIPES;
+	if (self.cutf2_items & #CUTF2_POTION)
+		total = total + #COST_POTION;
+	if (self.weapons_carried & #WEAP_PLASMAGUN)
+		total = total + #COST_PLASMAGUN;
 
 	// === Jobs (identity + extras), every profession slot ===
 	total = total + JobValueCost(self.job);
@@ -1159,6 +1176,7 @@ void() DropFromCustomClassGen =
 	if (self.weapons_carried & #WEAP_LASERCANNON) self.maxammo_cells = self.maxammo_cells + 70;
 	if (self.weapons_carried & #WEAP_SNG) self.maxammo_nails = self.maxammo_nails + 70;
 	if (self.weapons_carried & #WEAP_AIRF) self.maxammo_cells = self.maxammo_cells + 60;
+	if (self.weapons_carried & #WEAP_PLASMAGUN) self.maxammo_cells = self.maxammo_cells + 60;
 
 	//Now cap the max ammo
 	if (self.maxammo_rockets > 100)

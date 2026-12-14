@@ -39,7 +39,7 @@ void() TeamFortress_Discard =
 		//done -  FIXME: Add fieldgens
 		//if (!(self.cutf_items & #CUTF_CYBERAUG || self.cutf_items & #CUTF_HOLO || self.weapons_carried & #WEAP_LASERCANNON || self.weapons_carried & #WEAP_INCENDIARY || self.weapons_carried & #WEAP_LIGHTNING || self.weapons_carried & #WEAP_AIRF || self.weapons_carried & #WEAP_ASSAULT_CANNON || self.weapons_carried & #WEAP_DAEDALUS || (self.cutf_items & #CUTF_SENTRYGUN && self.weapons_carried & #WEAP_SPANNER) || (self.weapons_carried & #WEAP_SPANNER && self.tf_items & #NIT_TESLA) || (self.weapons_carried & #WEAP_SPANNER && self.tf_items & #NIT_SECURITY_CAMERA) || (self.weapons_carried & #WEAP_SPANNER && self.tf_items & #NIT_TELEPORTER) || (self.weapons_carried & #WEAP_SPANNER && self.cutf_items & #CUTF_FIELDGEN)))
 		//if (!(self.cutf_items & #CUTF_CYBERAUG || self.cutf_items & #CUTF_HOLO || self.weapons_carried & #WEAP_LASERCANNON || self.weapons_carried & #WEAP_INCENDIARY || self.weapons_carried & #WEAP_LIGHTNING || self.weapons_carried & #WEAP_AIRF || self.weapons_carried & #WEAP_ASSAULT_CANNON || self.weapons_carried & #WEAP_DAEDALUS || (self.cutf_items & #CUTF_SENTRYGUN && self.weapons_carried & #WEAP_SPANNER) || (self.weapons_carried & #WEAP_SPANNER && self.tf_items & #NIT_TESLA) || (self.weapons_carried & #WEAP_SPANNER && self.tf_items & #NIT_SECURITY_CAMERA) || (self.weapons_carried & #WEAP_SPANNER && self.tf_items & #NIT_TELEPORTER) || (self.weapons_carried & #WEAP_SPANNER && self.cutf_items & #CUTF_FIELDGEN) || (self.weapons_carried & #WEAP_SPANNER && self.cutf_items & #CUTF_SENSOR)))
-		if (!(self.cutf_items & (#CUTF_CYBERAUG | #CUTF_HOLO) || self.weapons_carried & (#WEAP_LASERCANNON | #WEAP_INCENDIARY | #WEAP_LIGHTNING | #WEAP_ASSAULT_CANNON | #WEAP_DAEDALUS | #WEAP_AIRF) || (self.cutf_items & #CUTF_SENTRYGUN && self.weapons_carried & #WEAP_SPANNER) || (self.weapons_carried & #WEAP_SPANNER && self.tf_items & #NIT_TESLA) || (self.weapons_carried & #WEAP_SPANNER && self.tf_items & #NIT_SECURITY_CAMERA) || (self.weapons_carried & #WEAP_SPANNER && self.tf_items & #NIT_TELEPORTER) || (self.weapons_carried & #WEAP_SPANNER && self.cutf_items & #CUTF_FIELDGEN) || (self.weapons_carried & #WEAP_SPANNER && self.cutf_items & #CUTF_SENSOR)))
+		if (!(self.cutf_items & (#CUTF_CYBERAUG | #CUTF_HOLO) || self.weapons_carried & (#WEAP_PLASMAGUN | #WEAP_LASERCANNON | #WEAP_INCENDIARY | #WEAP_LIGHTNING | #WEAP_ASSAULT_CANNON | #WEAP_DAEDALUS | #WEAP_AIRF) || (self.cutf_items & #CUTF_SENTRYGUN && self.weapons_carried & #WEAP_SPANNER) || (self.weapons_carried & #WEAP_SPANNER && self.tf_items & #NIT_TESLA) || (self.weapons_carried & #WEAP_SPANNER && self.tf_items & #NIT_SECURITY_CAMERA) || (self.weapons_carried & #WEAP_SPANNER && self.tf_items & #NIT_TELEPORTER) || (self.weapons_carried & #WEAP_SPANNER && self.cutf_items & #CUTF_FIELDGEN) || (self.weapons_carried & #WEAP_SPANNER && self.cutf_items & #CUTF_SENSOR)))
 		//if (!(self.weapons_carried & #WEAP_SPANER && (self.cutf_items & (CUTF_SENTRYGUN |   )  )))
 			newmis.ammo_cells = self.ammo_cells;
 	}
@@ -797,6 +797,10 @@ void() TeamFortress_ReloadCurrentWeapon =
 		}
 		else if (self.current_weapon == #WEAP_LASERCANNON)
 		{
+			// January 2024
+            #ifdef ZG_GUN
+			return;
+			#endif
 			if (self.reload_laser_cannon == 0)
 			{
 				sprint (self, #PRINT_HIGH, "Cannon already in full charge.\n");
@@ -1102,6 +1106,10 @@ void() TeamFortress_ReloadCurrentWeapon =
 		}
 		else if (self.current_weapon == #WEAP_LASERCANNON)
 		{
+            // January 2024
+            #ifdef ZG_GUN
+			return;
+			#endif
 			if (self.reload_laser_cannon == 0)
 			{
 				sprint (self, #PRINT_HIGH, "Cannon already in full charge.\n");

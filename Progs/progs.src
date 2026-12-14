@@ -81,6 +81,7 @@ cmnd.qcp
 runes.qcp
 megatf.qcp
 agr.qcp
+plasmag.qcp
 airstrke.qcp
 hl_break.qcp
 hl_push.qcp
@@ -91,4 +92,5 @@ vwep.qcp
 indicator.qcp
 fraglog.qcp
 colortxt.qcp
+zg_gun.qcp
 aagun.qcp

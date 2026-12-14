@@ -216,6 +216,8 @@ void(entity targetent, vector where, float spiketype, float bloodtype, float blo
 
 void(vector src, vector endpos) BulletTraceline;
 
+void() FirePlasmaGun;
+
 // called by worldspawn
 void() W_Precache =
 {
@@ -287,6 +289,9 @@ void() W_Precache =
 	precache_sound ("enforcer/sight2.wav"); 	// WK Taunt
 	precache_sound ("enforcer/sight3.wav"); 	// WK Taunt
 	precache_sound ("enforcer/sight4.wav"); 	// WK Taunt
+	#ifdef ZG_GUN
+	precache_model ("progs/v_blight.mdl");
+	#endif
 	precache_sound ("shaka/voting_agr.wav");	// WK 5-15-08 Voting Speech
 	precache_sound ("shaka/voting_neo.wav");	// WK 5-15-08 Voting Speech
 	precache_sound ("shaka/voting_new.wav");	// WK 5-15-08 Voting Speech
@@ -3781,6 +3786,11 @@ void() W_FireGrenade =
 		newmis.velocity_z = 200;
 	}
 
+	// June 2022
+	if (self.cutf2_items & #CUTF2_FARPIPES)
+		newmis.velocity = newmis.velocity + v_forward*#FARPIPES_ADDSTRENGTH;
+	// End June 2022
+
 	//WK 6/1/7 Fast Rockets augment grenade speed by +20%
 	if (self.cutf2_items & #CUTF2_FASTER_ROX)
 		newmis.velocity = newmis.velocity * 1.2;
@@ -4323,6 +4333,18 @@ void() W_SetCurrentAmmo =
 
 		self.items = self.items | #IT_CELLS;
 	}
+	else if (self.current_weapon == #WEAP_PLASMAGUN) // July 2020
+ 	{
+  		self.currentammo = self.ammo_cells;
+
+		if (!(self.tfstate & #TFSTATE_RELOADING))
+		{
+			self.weaponmodel = "progs/v_plasma.mdl";
+	    	self.weaponframe = 0;
+		}
+
+        self.items = self.items | #IT_CELLS;
+	} // END
 	else if (self.current_weapon == #WEAP_SNG)
 	{
 		self.currentammo = self.ammo_nails;
@@ -4334,6 +4356,19 @@ void() W_SetCurrentAmmo =
 		self.items = self.items | #IT_NAILS;
 		self.weapon = #IT_LIGHT_ASSAULT;//IT_SUPER_NAILGUN;
 	}
+	#ifdef ZG_GUN
+	else if (self.current_weapon == #WEAP_ZG_GUN)
+ 	{
+    	self.currentammo = self.ammo_cells;
+		if (!(self.tfstate & #TFSTATE_RELOADING))
+		{
+			self.weaponmodel = "progs/v_blight.mdl";//"progs/v_light.mdl";
+			self.weaponframe = 0;
+		}
+		self.items = self.items | #IT_CELLS;
+		self.weapon = #IT_LIGHTNING;
+	}
+	#else
 	else if (self.current_weapon == #WEAP_LASERCANNON)
 	{
 		self.currentammo = self.ammo_cells;
@@ -4346,6 +4381,7 @@ void() W_SetCurrentAmmo =
 		self.items = self.items | #IT_CELLS;
 		self.weapon = #WEAP_LASERCANNON;
 	}
+	#endif
 	else
 	{
 		self.currentammo = 0;
@@ -4376,6 +4412,8 @@ float() W_BestWeapon =
 		return #WEAP_INCENDIARY;
 	else if(self.ammo_rockets >= 1 && (it & #WEAP_GRENADE_LAUNCHER) )
 		return #WEAP_GRENADE_LAUNCHER;
+	else if(self.ammo_cells >= 1 && (it & #WEAP_PLASMAGUN)) // July 2020
+		return #WEAP_PLASMAGUN;
 	else if (self.ammo_cells >= 1 && (it & #WEAP_LASERCANNON))
 		return #WEAP_LASERCANNON;
 	else if(self.ammo_nails >= 2 && (it & #WEAP_SNG))
@@ -4622,6 +4660,10 @@ float() CheckForReload =
 		}
 		else if (self.current_weapon == #WEAP_LASERCANNON)
 		{
+            #ifdef ZG_GUN
+			return #FALSE;
+			#endif
+
 			if (self.reload_laser_cannon >= #RE_LASER_CANNON_EX && self.ammo_cells > 0)
 			{
 				self.reload_laser_cannon = 0;
@@ -4819,6 +4861,10 @@ float() CheckForReload =
 	}
 	else if (self.current_weapon == #WEAP_LASERCANNON)
 	{
+		#ifdef ZG_GUN
+		return #FALSE;
+		#endif
+
 		if (self.reload_laser_cannon >= #RE_LASER_CANNON && self.ammo_cells > 0)
 		{
 			self.reload_laser_cannon = 0;
@@ -4965,6 +5011,8 @@ void()	player_chain3;
 void()	player_chain4;
 void()	player_chain5;
 
+void (entity pickuper) zg_pickup; // January 2024
+void (entity pickuper, float toss) zg_togglepickup; // January 2024
 
 void() W_Attack =
 {
@@ -5094,7 +5142,14 @@ void() W_Attack =
 		self.StatusRefreshTime = time + 0.1;
 
 		CheckForReload();
-		Attack_Finished(0.6);
+		//Attack_Finished(0.6); // Original code until September 2024
+
+		// September 2024 - Far Pipes rate cut
+		if (self.cutf2_items & #CUTF2_FARPIPES)
+			Attack_Finished(#FARPIPES_RATE);
+		else
+			Attack_Finished(0.6); // Original rate
+		// End September 2024
 	}
 	else if (self.current_weapon == #WEAP_ROCKET_LAUNCHER)
 	{
@@ -5244,6 +5299,7 @@ void() W_Attack =
 	{
 		launch_horn();
 	}
+	#ifndef ZG_GUN
 	if (self.current_weapon == #WEAP_LASERCANNON)
 	{
 		if (CheckForReload() == #TRUE)
@@ -5251,6 +5307,17 @@ void() W_Attack =
 
 		player_laser1();
 		CheckForReload();
+	}
+	#else
+	else if (self.current_weapon == #WEAP_ZG_GUN) // January 2024 Zero Grav gun
+	{
+		zg_togglepickup(self, #FALSE);//#TRUE);
+		Attack_Finished(1.0);
+	}
+	#endif
+	else if (self.current_weapon == #WEAP_PLASMAGUN)
+	{
+		FirePlasmaGun();
 	}
 };
 
@@ -5313,6 +5380,8 @@ void() W_PrintWeaponMessage =
 		sprint(self, #PRINT_MEDIUM, "Sniper Rifle ready\n");
 	else if (self.current_weapon == #WEAP_AUTO_RIFLE)
 		sprint(self, #PRINT_MEDIUM, "Rifle on fully auto\n");
+	else if (self.current_weapon == #WEAP_PLASMAGUN)
+		sprint(self, #PRINT_MEDIUM, "Plasma Gun ready\n");
 	else if (self.current_weapon == #WEAP_TRANQ)
 		sprint(self, #PRINT_MEDIUM, "Tranquiliser gun selected\n");
 	else if (self.current_weapon == #WEAP_MEDIKIT)
@@ -5334,7 +5403,11 @@ void() W_PrintWeaponMessage =
 	else if (self.current_weapon == #WEAP_AIRF)
 		sprint(self, #PRINT_MEDIUM, "Airfist prepared\n");
 	else if (self.current_weapon == #WEAP_LASERCANNON)
+    #ifdef ZG_GUN
+		sprint(self, #PRINT_MEDIUM, "Gravity Gun selected\n");
+	#else
 		sprint(self, #PRINT_MEDIUM, "Laser Cannon selected\n");
+	#endif
 	else if (self.current_weapon == #WEAP_SNG)
 		sprint(self, #PRINT_MEDIUM, "Super Nailgun selected\n");
 	else if (self.current_weapon == #WEAP_NAILGUN)
@@ -5561,8 +5634,12 @@ void() W_ChangeWeapon =
 		}
 		else if (fl == #WEAP_LASERCANNON)
 		{
+			#ifndef ZG_GUN
 			if (self.ammo_cells < 1)
 				am = 1;
+			#else
+			am = 0;	
+			#endif
 		}
 	}
 	else if (self.impulse == 5)
@@ -5746,7 +5823,7 @@ void() W_ChangeWeapon =
 	}
 	else if (self.impulse == 8)
 	{
-		if (!(it & #WEAP_LIGHTNING || it & #WEAP_DAEDALUS || it & #WEAP_AIRF))
+		if (!(it & #WEAP_LIGHTNING || it & #WEAP_DAEDALUS || it & #WEAP_AIRF || it & #WEAP_PLASMAGUN))
 			have_weapon = #FALSE;
 		loopck = 0;
 		while (!usable && have_weapon)
@@ -5783,6 +5860,12 @@ void() W_ChangeWeapon =
 			}
 			else if (fl == #WEAP_LIGHTNING)
 			{
+				fl = #WEAP_PLASMAGUN;
+				if (it & #WEAP_PLASMAGUN)
+					usable = 1;
+			}
+			else if (fl == #WEAP_PLASMAGUN)
+			{
 				fl = #WEAP_AIRF;
 				if (it & #WEAP_AIRF)
 					usable = 1;
@@ -5804,6 +5887,11 @@ void() W_ChangeWeapon =
 			if (self.ammo_cells < 1)
 				am = 1;
 		}	
+		else if (fl == #WEAP_PLASMAGUN) // July 2020
+		{
+			if (self.ammo_cells < 1)
+				am = 1;
+		}
 		else if (fl == #WEAP_AIRF)
 		{
 			if (self.ammo_cells < #AIRFIST_CELLS_COST)
@@ -5951,9 +6039,13 @@ void() CycleWeaponCommand =
 
 		else if (self.current_weapon == #WEAP_SNG)
 		{
+			#ifdef ZG_GUN
+			self.current_weapon = #WEAP_ZG_GUN;
+			#else
 			self.current_weapon = #WEAP_LASERCANNON;
 			if (self.ammo_cells < 1)
 				am = 1;
+			#endif
 		}
 		//-
 		
@@ -6081,6 +6173,16 @@ void() CycleWeaponCommand =
 					am = 1;
 		}
 		else if (self.current_weapon == #WEAP_LIGHTNING)
+		{
+			self.current_weapon = #WEAP_PLASMAGUN;
+
+			if (!(self.weapons_carried & #WEAP_PLASMAGUN))
+				am = 1;
+
+			if (self.ammo_cells < 1)
+				am = 1;
+		}
+		else if (self.current_weapon == #WEAP_PLASMAGUN)
 		{
 			self.current_weapon = #WEAP_AIRF;
 
@@ -6744,6 +6846,9 @@ void() DeadImpulses =
 		Player_Drop2();
 	else if (self.impulse == #IMPULSE_DROP3)
 		Player_Drop3();
+	// November 2024
+	else if (self.impulse == #IMPULSE_POTION)
+		Player_DrinkPotion();
 	// January 2024
 	else if (self.impulse == #IMPULSE_CLASSINFO)
 		Player_ClassInfo();

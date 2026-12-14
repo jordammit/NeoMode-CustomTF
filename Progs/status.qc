@@ -945,6 +945,11 @@ void(float res) StatusRes =
 string(entity pl) ClipSizeToString100 =
 //CH edited b/c nothing has over 20
 {
+
+	#ifdef ZG_GUN
+	if (pl.current_weapon == #WEAP_ZG_GUN)
+		return "         ";
+	#endif
 	//---------------- CLIP EXTENDER (same as below but with _EX values -------------//
 	if (pl.cutf_items & #CUTF_CLIPEXTEND)
 	{

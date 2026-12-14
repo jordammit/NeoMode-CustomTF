@@ -1162,6 +1162,14 @@ if (!invis_only)
 	}
 	// End December 2023
 
+	if (self.cutf2_items & #CUTF2_POTION && self.potion >= 1)
+	{
+		if (self.potion == 1)
+			sprint(self,#PRINT_HIGH,"\n1 healing potion");
+		else if (self.potion == 2)
+			sprint(self,#PRINT_HIGH,"\n2 healing potions");
+	}
+
 	// Neo mode
 	if (neo) Neo_invPrint();
 
@@ -2794,6 +2802,10 @@ void() TeamFortress_SetEquipment =
 	else if ( self.playerclass == #PC_ENGINEER )
 	{
 		self.weapons_carried = self.weapons_carried | #PC_ENGINEER_WEAPONS;
+
+		#ifdef ZG_GUN
+		self.weapons_carried = self.weapons_carried | #WEAP_ZG_GUN;
+		#endif
 		self.ammo_rockets = #PC_ENGINEER_INITAMMO_ROCKET;
 		self.ammo_nails = #PC_ENGINEER_INITAMMO_NAIL;
 		self.ammo_shells = #PC_ENGINEER_INITAMMO_SHOT;
@@ -2887,6 +2899,15 @@ void() TeamFortress_SetEquipment =
 	StripDisallowed(self);
 	// Give free items, if any
 	GiveFreeStuff(self);
+
+	// November 2024 - Moved from above
+	if (self.cutf2_items & #CUTF2_POTION)
+	{
+		if (self.tf_items & #NIT_AMMO_BANDOLIER)
+			self.potion = 2;
+		else
+			self.potion = 1;
+	}
 
 	// August 2020 - Start airstrike timer or remove it // done? FIXME: Move below StripDisallowed and GriveFreeStuff?
 	if (self.cutf2_items & #CUTF2_AIRSTRIKE)

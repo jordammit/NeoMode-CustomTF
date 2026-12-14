@@ -112,6 +112,12 @@
 // Tweakable settings from here...  //
 //==================================//
 
+#define FARPIPES_RATE 0.8 // Rate of far pipes, attackfinished, Normal pipes check W_FireGrenade() call is 0.6
+
+#define PYRO_FLAME_UPGRADED_SPEED_FACTOR   1.7 // Factor to be applied to upgraded pyro flame thrower flame speed - November 2024
+
+//#define ZG_GUN // Enables The Gizmo's ZERO Gravity gun
+
 #define MOTD_REFRESHRATE        1
 
 #define STATUS_BAR_INFLICTED_RATE  2.1 // September 2020 or 1?
@@ -312,6 +318,8 @@
 #endif
 
 #define DEFAULT_BODYQUE_SIZE    10 // Maximum player corpses/heads present in que (original was 4)
+
+#define FARPIPES_ADDSTRENGTH 400//500//650 // was 850 June 2022
 
 //#define CUSTOM_PC_USES_ITEMS
 //#define CUSTOM_PC_ITEMS_PLAYING

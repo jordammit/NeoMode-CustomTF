@@ -14,7 +14,7 @@ void() tfgoal_touch;
 //- OfN
 void(entity sld, entity player, string msg, float priority) PrintFromSoldier;
 void(entity sld) grunty_boundammo;
-void(entity player) HealLegs;
+float(entity player) HealLegs;
 
 void() SUB_regen =
 {

@@ -15,6 +15,8 @@ string(float itemnum, string itemdesc,float jobid,float cost, float extra1cost, 
 string(float itemnum, string itemdesc,float cost,float grentype) ConstructMenuGrenStr;
 string(float itemnum, string itemdesc,float cost) ConstructMenuSpeedStr;
 string(float itemnum, string itemdesc,float cost) ConstructMenuHPStr;
+string(float itemnum, string itemdesc ,float cost, string upgradedesc, float upgradecost) ConstructMenuPyroStr;
+string(float itemnum, string itemdesc, float cost, string upgradedesc, float upgradecost) ConstructMenuGlStr;
 void (string help_str) HelpString;
 float() SpentOnJob;
 float() SpentOnGrens;
@@ -49,6 +51,8 @@ void(float cost, float type) BuyCuTF2;
 // PAGE 2 - Rocket Weapons
 #define STR_ROCKETLAUNCHER	   "Rocket Launcher "
 #define STR_PYROTOYS		   "Pyro Toys       "
+  #define STR_PYRO_UPGRADE     "Thrower upgrade "
+  #define STR_PYRO_FULL        "Pyro upgraded   "
 #define STR_DAEDALUS		   "Impulse Rifle   "
 #define STR_RLASERGUIDED	   "«Laser Guided   "
 #define STR_RLASERGUIDED2	   "«Improved Turns "
@@ -58,6 +62,7 @@ void(float cost, float type) BuyCuTF2;
 
 #define COST_ROCKETLAUNCHER 		3000
 #define COST_PYROTOYS			3000
+  #define COST_PYRO_UPGRADE     1200 // Thanks Jonan!
 #define COST_DAEDALUS			1500
 #define COST_RLASERGUIDED		1000
 #define COST_RLASERGUIDED2		1000
@@ -82,16 +87,23 @@ void(float cost, float type) BuyCuTF2;
 
 //Page 4 - Other Weapons
 #define STR_GRENADELAUNCHER 	"Grenade Set     "
+  #define STR_FARPIPES         "Far-range Pipes "
+  #define STR_FULL_GL          "Upgraded pipes  "
 #define STR_LIGHTNING			"Thunderbolt     "
 #define STR_LASERCANNON 		"Laser Cannon    "
+#define STR_ZG_GUN             "Gravity Gun     "
+#define STR_PLASMAGUN          "Plasma Gun      "
 #define STR_MAUSER			"Mauser          "
 #define STR_SNG 				"Super Nailgun   "
 #define STR_RAILGUN 			"Rail Gun        "
 #define STR_NAILGUN 			"Nail Gun        "
 
 #define COST_GRENADELAUNCHER		2200
+  #define COST_FARPIPES          900 // June 2022
 #define COST_LIGHTNING			2200
 #define COST_LASERCANNON		1100
+#define COST_ZG_GUN              800 // January 2024
+#define COST_PLASMAGUN           900 // May 2022 was 800
 #define COST_MAUSER 			2400
 #define COST_SNG				 600
 #define COST_RAILGUN			 500
@@ -329,6 +341,7 @@ void(float cost, float type) BuyCuTF2;
 #define STR_BOOTUPGRADE 	   "«Boot Upgrade   "
 #define STR_AMMOBACKPACK	   "Ammo Backpack   "
 #define STR_AMMOBANDOLIER	   "Ammo Bandolier  "
+#define STR_POTION             "Healing Potion  "
 
 #define COST_AUTOID 			  25
 #define COST_RESPAWNGUARD		  25
@@ -336,6 +349,7 @@ void(float cost, float type) BuyCuTF2;
 #define COST_BOOTUPGRADE		 350
 #define COST_AMMOBACKPACK		 300
 #define COST_AMMOBANDOLIER		 200
+#define COST_POTION              250 // November 2024
 
 //PAGE 18 - Knocktation Menu
 #define STR_HWGUY			"Aspect of HWGuy "
@@ -616,7 +630,7 @@ void() Menu_RocketWeapon =
 	MenuResetCount();
 
 	l1 = ConstructMenuItemStr(1,#STR_ROCKETLAUNCHER,#COST_ROCKETLAUNCHER,self.weapons_carried,#WEAP_ROCKET_LAUNCHER);
-	str = ConstructMenuItemStr(2,#STR_PYROTOYS,#COST_PYROTOYS,self.weapons_carried,#WEAP_INCENDIARY);
+	str = ConstructMenuPyroStr(2,#STR_PYROTOYS,#COST_PYROTOYS,#STR_PYRO_UPGRADE,#COST_PYRO_UPGRADE);
 	l1 = strcat(l1,str);
 
 	l2 = ConstructMenuItemStr(3,#STR_DAEDALUS,#COST_DAEDALUS,self.weapons_carried,#WEAP_DAEDALUS);
@@ -647,16 +661,42 @@ void(float inp) Menu_RocketWeapon_Input =
 	if (inp == 2) {
 			if (self.weapons_carried & #WEAP_INCENDIARY) //Already have it
 			{
-			//Clean up asbestos armor
-			if (!(self.tf_items & #NIT_ASBESTOS))
-				self.money = self.money - #COST_ASBESTOS; //Sync this with asbestos
-			self.tf_items = self.tf_items - (self.tf_items & #NIT_ASBESTOS);
+			// November 2024
+			if (self.cutf2_items & #CUTF2_PYRO_UPGRADE) // Has the FT upgrade?
+			{
+				self.cutf2_items = self.cutf2_items - (self.cutf2_items & #CUTF2_PYRO_UPGRADE);
+				// STAL backport: CuTF 09's sell lines (asbestos, max ammo)
+				//Clean up asbestos armor
+				if (!(self.tf_items & #NIT_ASBESTOS))
+					self.money = self.money - #COST_ASBESTOS; //Sync this with asbestos
+				self.tf_items = self.tf_items - (self.tf_items & #NIT_ASBESTOS);
 
-			PrintRefund(#COST_PYROTOYS);
-			self.weapons_carried = self.weapons_carried - #WEAP_INCENDIARY;
-			self.weapons_carried = self.weapons_carried - #WEAP_FLAMETHROWER;
-			self.maxammo_cells = self.maxammo_cells - 200;
-			self.maxammo_rockets = self.maxammo_rockets - 60;
+				PrintRefund(#COST_PYROTOYS + #COST_PYRO_UPGRADE);
+				self.weapons_carried = self.weapons_carried - #WEAP_INCENDIARY;
+				self.weapons_carried = self.weapons_carried - #WEAP_FLAMETHROWER;
+				self.maxammo_cells = self.maxammo_cells - 200;
+				self.maxammo_rockets = self.maxammo_rockets - 60;
+			}
+			else if (self.money >= #COST_PYRO_UPGRADE) // Doesn't have upgrade.. has enough money for it?
+			{
+				self.money = self.money - #COST_PYRO_UPGRADE;
+				self.cutf2_items = self.cutf2_items | #CUTF2_PYRO_UPGRADE;
+				PrintMoney();
+			}
+			else // Doesn't have the upgrade nor enough money for upgrading either.. (so sell standard pyro)
+			{
+				//Clean up asbestos armor
+				if (!(self.tf_items & #NIT_ASBESTOS))
+					self.money = self.money - #COST_ASBESTOS; //Sync this with asbestos
+				self.tf_items = self.tf_items - (self.tf_items & #NIT_ASBESTOS);
+
+				PrintRefund(#COST_PYROTOYS);
+				self.weapons_carried = self.weapons_carried - #WEAP_INCENDIARY;
+				self.weapons_carried = self.weapons_carried - #WEAP_FLAMETHROWER;
+				self.maxammo_cells = self.maxammo_cells - 200;
+				self.maxammo_rockets = self.maxammo_rockets - 60;
+			}
+			// End November 2024
 			Menu_RocketWeapon();
 			}
 			else if (self.money >= #COST_PYROTOYS)
@@ -835,11 +875,15 @@ void() Menu_OtherWeapon =
 
 	MenuResetCount();
 
-	l1 = ConstructMenuItemStr(1,#STR_GRENADELAUNCHER,#COST_GRENADELAUNCHER,self.weapons_carried,#WEAP_GRENADE_LAUNCHER);
+	l1 = ConstructMenuGlStr(1,#STR_GRENADELAUNCHER,#COST_GRENADELAUNCHER,#STR_FARPIPES,#COST_FARPIPES);
 	str = ConstructMenuItemStr(2,#STR_LIGHTNING,#COST_LIGHTNING,self.weapons_carried,#WEAP_LIGHTNING);
 	l1 = strcat(l1,str);
 
+#ifndef ZG_GUN
 	l2 = ConstructMenuItemStr(3,#STR_LASERCANNON,#COST_LASERCANNON,self.weapons_carried,#WEAP_LASERCANNON);
+#else
+	l2 = ConstructMenuItemStr(3,#STR_ZG_GUN,#COST_ZG_GUN,self.weapons_carried,#WEAP_ZG_GUN);
+#endif
 	str = ConstructMenuItemStr(4,#STR_MAUSER,#COST_MAUSER,self.weapons_carried,#WEAP_MAUSER);
 	l2 = strcat(l2,str);
 
@@ -859,7 +903,25 @@ void(float inp) Menu_OtherWeapon_Input =
 	{
 
 		if (inp == 1) {
-			BuyWeapon(#COST_GRENADELAUNCHER,#WEAP_GRENADE_LAUNCHER);
+			if (self.weapons_carried & #WEAP_GRENADE_LAUNCHER) //Already have it
+			{
+				if (self.cutf2_items & #CUTF2_FARPIPES) // Has the Far pipes upgrade?
+				{
+					self.cutf2_items = self.cutf2_items - (self.cutf2_items & #CUTF2_FARPIPES);
+					// STAL backport: CuTF 09's BuyWeapon sells it (max ammo too)
+					BuyWeapon(#COST_GRENADELAUNCHER + #COST_FARPIPES,#WEAP_GRENADE_LAUNCHER);
+				}
+				else if (self.money >= #COST_FARPIPES) // Doesn't have upgrade.. has enough money for it?
+				{
+					self.money = self.money - #COST_FARPIPES;
+					self.cutf2_items = self.cutf2_items | #CUTF2_FARPIPES;
+					PrintMoney();
+				}
+				else // Doesn't have the upgrade nor enough money for upgrading either.. (so sell standard gl)
+					BuyWeapon(#COST_GRENADELAUNCHER,#WEAP_GRENADE_LAUNCHER);
+			}
+			else
+				BuyWeapon(#COST_GRENADELAUNCHER,#WEAP_GRENADE_LAUNCHER);
 			UpdateWeaponItems();
 			Menu_OtherWeapon();
 		}
@@ -870,8 +932,12 @@ void(float inp) Menu_OtherWeapon_Input =
 			Menu_OtherWeapon();
 		}
 		if (inp == 3) {
+			#ifndef ZG_GUN
 			BuyWeapon(#COST_LASERCANNON,#WEAP_LASERCANNON);
 			HelpString("The Laser Cannon shoots high speed projectiles that reflect off of walls and ceilings 50% of the time.");
+			#else
+			BuyWeapon(#COST_ZG_GUN,#WEAP_ZG_GUN);
+			#endif
 			UpdateWeaponItems();
 				Menu_OtherWeapon();
 		}
@@ -2797,7 +2863,7 @@ void() Menu_Option =
 	str = ConstructMenuItemStr(6,#STR_AMMOBANDOLIER,#COST_AMMOBANDOLIER,self.tf_items,#NIT_AMMO_BANDOLIER);
 	l3 = strcat(l3,str);
 
-	l4 = "\n";
+	l4 = ConstructMenuItemStr(7,#STR_POTION,#COST_POTION,self.cutf2_items,#CUTF2_POTION); // STAL backport: slot 7
 	l4 = strcat(l4,".. Ðòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 
 	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Optional Equipment œ‹\n\n", l1,l2,l3,l4, temp," dollars left\n");
@@ -2838,6 +2904,13 @@ void(float inp) Menu_Option_Input =
 	if (inp == 6) {
 		BuyItem(#COST_AMMOBANDOLIER,#NIT_AMMO_BANDOLIER);
 		HelpString("Slightly increass your ammo carrying capacity, but greatly increases your starting ammo. Also gives you one extra grenade of each type you carry.");
+		Menu_Option();
+	}
+	if (inp == 7) {
+		// November 2024
+		BuyCuTF2(#COST_POTION, #CUTF2_POTION);
+		if (self.cutf2_items & #CUTF2_POTION)
+			sprint(self,#PRINT_HIGH,"Use the ÐÏÔÉÏÎ command to drink and heal your wounds\n");
 		Menu_Option();
 	}
 	if (inp == 8) {
@@ -3732,4 +3805,150 @@ void(entity player) UpdateArmorItem =
 		player.items = player.items | #IT_ARMOR2;
 	else if (player.armortype >= 0.3)
 		player.items = player.items | #IT_ARMOR1;
+};
+
+// November 2024 - Thanks to Jonan for the idea!
+string(float itemnum, string itemdesc, float cost, string upgradedesc, float upgradecost) ConstructMenuPyroStr =
+{
+    local string result;
+    local float numbought;
+	local string finalstr;
+
+    result = ftos(itemnum);
+    result = colstr(result,#COLSTR_NUMBER);
+    
+    if (!(self.weapons_carried & #WEAP_INCENDIARY))
+    {
+        result = strcat("  ",result);
+		finalstr = #STR_PYROTOYS;
+        numbought = 0;
+    }
+    else
+    {
+    	if (self.cutf2_items & #CUTF2_PYRO_UPGRADE)
+        {
+            result = strcat("2 ",result);
+			finalstr = #STR_PYRO_FULL;
+            numbought = 2;
+			cost = cost + upgradecost;
+        }
+        else
+        {
+            result = strcat("1 ",result);
+			finalstr = #STR_PYRO_UPGRADE;
+            numbought = 1;
+			cost = upgradecost;
+        }
+    }
+
+    if (!CanBuyItem(itemnum))
+    {
+        result = strcat(result,"®® ");
+    	finalstr = colstr(finalstr,#COLSTR_RED);
+    }
+    else if (ItemIsFree(itemnum))
+    {
+        result = strcat(result,"®® ");
+    }
+    else
+    {
+        result = strcat(result,".. ");
+        if (cost > self.money && !numbought)
+    		finalstr = colstr(finalstr,#COLSTR_RED);
+    }
+
+    result = strcat(result,finalstr);
+
+    if (cost < 100)
+        result = strcat(result,"­   ");
+    else if (cost < 1000)
+        result = strcat(result,"­  ");
+    else if (cost < 10000)
+        result = strcat(result,"­ ");
+    else
+        result = strcat(result,"­");
+    
+    itemdesc = ftos(cost);
+
+    if (numbought)
+        itemdesc = colstr(itemdesc,#COLSTR_NUMBER);
+    
+    result = strcat(result,itemdesc);
+
+    result = strcat(result,"\n");
+
+    return result;
+};
+
+// November 2024
+string(float itemnum, string itemdesc, float cost, string upgradedesc, float upgradecost) ConstructMenuGlStr =
+{
+    local string result;
+    local float numbought;
+	local string finalstr;
+
+    result = ftos(itemnum);
+    result = colstr(result,#COLSTR_NUMBER);
+    
+	if (!(self.weapons_carried & #WEAP_GRENADE_LAUNCHER))
+    {
+        result = strcat("  ",result);
+		finalstr = #STR_GRENADELAUNCHER;
+        numbought = 0;
+    }
+    else
+    {
+    	if (self.cutf2_items & #CUTF2_FARPIPES)
+        {
+            result = strcat("2 ",result);
+			finalstr = #STR_FULL_GL;
+            numbought = 2;
+			cost = cost + upgradecost;
+        }
+        else
+        {
+            result = strcat("1 ",result);
+			finalstr = #STR_FARPIPES;
+            numbought = 1;
+			cost = upgradecost;
+        }
+    }
+
+    if (!CanBuyItem(itemnum))
+    {
+        result = strcat(result,"®® ");
+        finalstr = colstr(finalstr,#COLSTR_RED);
+    }
+    else if (ItemIsFree(itemnum))
+    {
+        result = strcat(result,"®® ");
+    }
+    else
+    {
+        result = strcat(result,".. ");
+        if (cost > self.money && !numbought)
+        	finalstr = colstr(finalstr,#COLSTR_RED);
+    }
+
+    result = strcat(result,finalstr);
+
+    if (cost < 100)
+        result = strcat(result,"­   ");
+    else if (cost < 1000)
+        result = strcat(result,"­  ");
+    else if (cost < 10000)
+        result = strcat(result,"­ ");
+    else
+        result = strcat(result,"­");
+    
+    itemdesc = ftos(cost);
+
+    if (numbought)
+        itemdesc = colstr(itemdesc,#COLSTR_NUMBER);
+    
+    result = strcat(result,itemdesc);
+
+    result = strcat(result,"\n");
+
+    return result;
 };

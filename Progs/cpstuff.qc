@@ -2353,12 +2353,25 @@ float(entity player, float damage) HurtLegs =
 //==========================================================================
 // This restores leg damage on player
 
-void(entity player) HealLegs =
+float(entity player) HealLegs =
 {
-	if (player.classname != "player") return;
+    if (player.classname != "player") return 0;
+	
+	local float olddmg;
 
-	player.leg_damage = 0;
-	TeamFortress_SetSpeed(player);
+	olddmg = 0;
+
+	if (player.leg_damage)
+	{
+		olddmg = player.leg_damage;
+
+		player.leg_damage = 0;
+	    TeamFortress_SetSpeed(player);
+
+		return olddmg;
+	}
+	
+	return 0;
 };
 
 //==========================================================================
@@ -2995,6 +3008,22 @@ float(entity player, float itemid, float storechange, float resetstored) StripSp
             done = #TRUE;
         }        
     }
+    else if (itemid == 26) // STAL backport: 20 is the holo in CuTF 09
+    {
+		if (player.weapons_carried & #WEAP_PLASMAGUN)
+        {
+            player.weapons_carried = player.weapons_carried - #WEAP_PLASMAGUN;
+            done = #TRUE;
+        }
+    }
+    else if (itemid == 27) // STAL backport: no group id 114 in CuTF 09
+    {
+        if (player.cutf2_items & #CUTF2_POTION)
+        {
+            player.cutf2_items = player.cutf2_items - #CUTF2_POTION;
+            done = #TRUE;
+        }
+    }
 
 	// (skipped: Legs and Health)...
 
@@ -3269,6 +3298,22 @@ float(entity player, float itemid, float storechange, float resetstored) GiveSpe
             player.cutf2_items = player.cutf2_items | #CUTF2_AIRSTRIKE;
             done = #TRUE;
         }        
+    }
+    else if (itemid == 26) // STAL backport: 20 is the holo in CuTF 09
+    {
+		if (!(player.weapons_carried & #WEAP_PLASMAGUN))
+        {
+            player.weapons_carried = player.weapons_carried | #WEAP_PLASMAGUN;
+            done = #TRUE;
+        }
+    }
+    else if (itemid == 27) // STAL backport: no group id 114 in CuTF 09
+    {
+        if (!(player.cutf2_items & #CUTF2_POTION))
+        {
+            player.cutf2_items = player.cutf2_items | #CUTF2_POTION;
+            done = #TRUE;
+        }
     }
 
 	// (skipped: Legs and Health)...
@@ -4790,9 +4835,8 @@ void() Player_ClassInfo =
 		#else
 			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Laser-Cannon");    firstPrint = #FALSE; }
 		#endif
-		// STAL: no WEAP_PLASMAGUN (yet?)
-		//if (self.weapons_carried & #WEAP_PLASMAGUN)
-		//	{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Plasma-Gun");      firstPrint = #FALSE; }
+		if (self.weapons_carried & #WEAP_PLASMAGUN)
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Plasma-Gun");      firstPrint = #FALSE; }
 		if (self.weapons_carried & #WEAP_HOOK)
 			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Grappling-Hook");  firstPrint = #FALSE; }
 		if (self.weapons_carried & #WEAP_MEDIKIT)
@@ -5086,17 +5130,15 @@ void() Player_ClassInfo =
 			sprint(self,#PRINT_HIGH,"Standard hover boots\n");
 	}
 	
-	// no CUTF2_PYRO_UPGRADE
-	//if (self.cutf2_items & #CUTF2_PYRO_UPGRADE)
-	//	sprint(self,#PRINT_HIGH,"Upgraded Flame-thrower\n");
+	if (self.cutf2_items & #CUTF2_PYRO_UPGRADE)
+		sprint(self,#PRINT_HIGH,"Upgraded Flame-thrower\n");
 
 	// no CUTF2_ROCKET_UPGRADE (CuTF 09 has CUTF2_FASTER_ROX, listed below)
 	//if (self.cutf2_items & #CUTF2_ROCKET_UPGRADE)
 	//	sprint(self,#PRINT_HIGH,"Faster Rockets upgrade\n");
 
-	// no CUTF2_FARPIPES
-	//if (self.cutf2_items & #CUTF2_FARPIPES)
-	//	sprint(self,#PRINT_HIGH,"Far-ranged pipebombs upgrade\n");
+	if (self.cutf2_items & #CUTF2_FARPIPES)
+		sprint(self,#PRINT_HIGH,"Far-ranged pipebombs upgrade\n");
 
 	if (self.tf_items & #NIT_RL_LASER_SIGHT)
 		sprint(self,#PRINT_HIGH,"Laser guided rockets\n");
@@ -5104,9 +5146,8 @@ void() Player_ClassInfo =
 	if (self.cutf_items & #CUTF_OTR)
 		sprint(self,#PRINT_HIGH,"OTR Sniper-rifle bullets\n");
 	
-	// no CUTF2_POTION
-	//if (self.cutf2_items & #CUTF2_POTION)
-	//	sprint(self,#PRINT_HIGH,"Healing potions\n");
+	if (self.cutf2_items & #CUTF2_POTION)
+		sprint(self,#PRINT_HIGH,"Healing potions\n");
 
 	if (self.cutf_items & #CUTF_HOLO)
 		sprint(self,#PRINT_HIGH,"Holograph device\n");
@@ -5269,4 +5310,79 @@ void(vector org) ShakeEveryone =
 	}
 
 	#endif
+};
+
+//=======================================================================================================
+// Player drinks a healing potion - Thanks to Jonan for the idea
+
+void() Player_DrinkPotion =
+{
+	if (!(self.cutf2_items & #CUTF2_POTION))
+		return;
+
+	if (self.classname != "player")
+		return;
+
+	if (self.health <= 0)
+		return;
+
+	if (self.done_custom & #CUSTOM_BUILDING || self.playerclass == #PC_UNDEFINED)
+		return;
+
+	if (self.potion <= 0)
+	{
+		sprint(self,#PRINT_HIGH,"You don't have any healing potion left!\n");
+		return;
+	}
+
+	local float healed;
+
+	healed = #FALSE;
+
+	self.potion = self.potion - 1;
+
+	if (self.health < self.max_health)
+	{
+		sprint(self,#PRINT_HIGH,"You regain force plus combative spirit");
+		self.health = self.max_health;
+		healed = #TRUE;
+	}
+
+	if (CureAdverseEffects(self,self,self.origin, #TRUE, #FALSE))
+	{
+		if (healed)
+			sprint(self,#PRINT_HIGH, " and cure your problems");
+		else
+		{
+			sprint(self,#PRINT_HIGH, "The potion cures your problems");
+			healed = #TRUE;
+		}
+	}
+
+	if (random() < 0.5)
+		sound(self,#CHAN_AUTO,"items/r_item1.wav",1,#ATTN_NORM);
+	else
+		sound(self,#CHAN_AUTO,"items/r_item2.wav",1,#ATTN_NORM);
+	
+	if (HealLegs(self))
+	{
+		if (healed)
+			sprint(self,#PRINT_HIGH,", your legs get healed too\n");
+		else
+			sprint(self,#PRINT_HIGH,"Your legs feel much better...\n");
+
+		BackFlash(self, 2);
+		SpawnBloodEx(self.origin, 0, 10);
+	}
+	else
+	{
+		if (healed)
+		{
+			sprint(self,#PRINT_HIGH,"\n");
+			SpawnBloodEx(self.origin, 0, 10);
+			BackFlash(self, 2);
+		}
+		else
+			sprint(self,#PRINT_HIGH,"You waste your healing potion unnecessarily!\n");
+	}
 };
