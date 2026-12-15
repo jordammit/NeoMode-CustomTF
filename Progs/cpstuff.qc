@@ -5077,6 +5077,19 @@ void() Player_ClassInfo =
 		sprint(self,#PRINT_HIGH,st1);
 	}
 
+	if (self.cutf2_items & #CUTF2_MINI_SENTRY) // STAL: Mini Sentry item
+	{
+		if (self.cutf_items & #CUTF_DOUBLESENTRY)
+			st1 = "2 Mini sentries";
+		else
+			st1 = "1 Mini sentry";
+
+		st1 = colstr(st1, #COLSTR_NUMBERV);
+		st1 = colstr(st1, #COLSTR_RED);
+		st1 = strcat(st1,"\n");
+		sprint(self,#PRINT_HIGH,st1);
+	}
+
 	if (self.tf_items & #NIT_SECURITY_CAMERA)
 		sprint(self,#PRINT_HIGH,"Security camera\n");
 
@@ -5130,8 +5143,9 @@ void() Player_ClassInfo =
 			sprint(self,#PRINT_HIGH,"Standard hover boots\n");
 	}
 	
-	if (self.cutf2_items & #CUTF2_PYRO_UPGRADE)
-		sprint(self,#PRINT_HIGH,"Upgraded Flame-thrower\n");
+	// no CUTF2_PYRO_UPGRADE, rolled into a different upgrade
+	//if (self.cutf2_items & #CUTF2_PYRO_UPGRADE)
+	//	sprint(self,#PRINT_HIGH,"Upgraded Flame-thrower\n");
 
 	// no CUTF2_ROCKET_UPGRADE (CuTF 09 has CUTF2_FASTER_ROX, listed below)
 	//if (self.cutf2_items & #CUTF2_ROCKET_UPGRADE)
@@ -5167,7 +5181,7 @@ void() Player_ClassInfo =
 	if (self.cutf2_items & #CUTF2_INITIALIZER)
 		sprint(self,#PRINT_HIGH,"Sniper-rifle initial damage upgrade\n");
 	if (self.cutf2_items & #CUTF2_FASTER_ROX)
-		sprint(self,#PRINT_HIGH,"Faster Rockets upgrade\n");
+		sprint(self,#PRINT_HIGH,"Faster Ammo upgrade\n");
 	if (self.cutf2_items & #CUTF2_HEAT_SEEKING)
 		sprint(self,#PRINT_HIGH,"Heat-seeking rockets\n");
 	if (self.cutf2_items & #CUTF2_LONG_BARREL)

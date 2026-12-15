@@ -3906,7 +3906,7 @@ PF_setinfo
 void(entity client, string key, string value) setinfo
 ==============
 */
-void PF_setinfo()
+void PF_setinfo(void)
 {
 	// Get arguments from progs.
 	edict_t*  clientEdict    = G_EDICT(OFS_PARM0);

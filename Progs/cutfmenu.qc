@@ -15,8 +15,6 @@ string(float itemnum, string itemdesc,float jobid,float cost, float extra1cost, 
 string(float itemnum, string itemdesc,float cost,float grentype) ConstructMenuGrenStr;
 string(float itemnum, string itemdesc,float cost) ConstructMenuSpeedStr;
 string(float itemnum, string itemdesc,float cost) ConstructMenuHPStr;
-string(float itemnum, string itemdesc ,float cost, string upgradedesc, float upgradecost) ConstructMenuPyroStr;
-string(float itemnum, string itemdesc, float cost, string upgradedesc, float upgradecost) ConstructMenuGlStr;
 void (string help_str) HelpString;
 float() SpentOnJob;
 float() SpentOnGrens;
@@ -37,7 +35,7 @@ void(float cost, float type) BuyCuTF2;
 #define STR_OVERCHARGE		   "«Max Charge     "
 #define STR_CHARGER 		   "«Charge Speed   "
 #define STR_INITIALIZER 	   "«Initial Damage "
-#define STR_AIRSTRIKE          "Airforce member "
+#define STR_AIRSTRIKE          "«Airforce member"
 
 #define COST_SNIPERRIFLE	4500 //WK 1/7/7 Was 5000 // 4000
 #define COST_SHINIGAMI		2250
@@ -51,18 +49,15 @@ void(float cost, float type) BuyCuTF2;
 // PAGE 2 - Rocket Weapons
 #define STR_ROCKETLAUNCHER	   "Rocket Launcher "
 #define STR_PYROTOYS		   "Pyro Toys       "
-  #define STR_PYRO_UPGRADE     "Thrower upgrade "
-  #define STR_PYRO_FULL        "Pyro upgraded   "
 #define STR_DAEDALUS		   "Impulse Rifle   "
 #define STR_RLASERGUIDED	   "«Laser Guided   "
 #define STR_RLASERGUIDED2	   "«Improved Turns "
 #define STR_CLUSTER 		   "«Cluster Shots  "
-#define STR_FASTER_ROX		   "«Faster Rockets "
+#define STR_FASTER_ROX		   "«Faster Ammo    " //STAL: COST_PYRO_UPGRADE has been rolled into Faster Ammo (used to just be Faster Rockets); original by OfteN, idea by Jonan
 #define STR_HEAT_SEEKING	   "«Heat Seeking   "
 
 #define COST_ROCKETLAUNCHER 		3000
 #define COST_PYROTOYS			3000
-  #define COST_PYRO_UPGRADE     1200 // Thanks Jonan!
 #define COST_DAEDALUS			1500
 #define COST_RLASERGUIDED		1000
 #define COST_RLASERGUIDED2		1000
@@ -87,8 +82,7 @@ void(float cost, float type) BuyCuTF2;
 
 //Page 4 - Other Weapons
 #define STR_GRENADELAUNCHER 	"Grenade Set     "
-  #define STR_FARPIPES         "Far-range Pipes "
-  #define STR_FULL_GL          "Upgraded pipes  "
+  #define STR_FARPIPES         "«Far-range Pipes"
 #define STR_LIGHTNING			"Thunderbolt     "
 #define STR_LASERCANNON 		"Laser Cannon    "
 #define STR_ZG_GUN             "Gravity Gun     "
@@ -217,6 +211,7 @@ void(float cost, float type) BuyCuTF2;
 #define STR_DISPENSER		   "Dispenser       "
 #define STR_SECURITYCAMERA	   "Security Camera "
 #define STR_FIELDGEN		   "Field Generator "
+#define STR_MINISENTRY		   "Mini Sentry     "
 
 #define COST_SCANNER			 650
 #define COST_AUTOSCANNER		 250
@@ -224,6 +219,7 @@ void(float cost, float type) BuyCuTF2;
 #define COST_DISPENSER			 600
 #define COST_SECURITYCAMERA 		 350
 #define COST_FIELDGEN			1400
+#define COST_MINISENTRY			 900 // STAL: Mini Sentry item
 
 // PAGE 12 - Combat Grenades
 #define STR_GR_NORMAL		   "Normal          "
@@ -630,7 +626,7 @@ void() Menu_RocketWeapon =
 	MenuResetCount();
 
 	l1 = ConstructMenuItemStr(1,#STR_ROCKETLAUNCHER,#COST_ROCKETLAUNCHER,self.weapons_carried,#WEAP_ROCKET_LAUNCHER);
-	str = ConstructMenuPyroStr(2,#STR_PYROTOYS,#COST_PYROTOYS,#STR_PYRO_UPGRADE,#COST_PYRO_UPGRADE);
+	str = ConstructMenuItemStr(2,#STR_PYROTOYS,#COST_PYROTOYS,self.weapons_carried,#WEAP_INCENDIARY);
 	l1 = strcat(l1,str);
 
 	l2 = ConstructMenuItemStr(3,#STR_DAEDALUS,#COST_DAEDALUS,self.weapons_carried,#WEAP_DAEDALUS);
@@ -661,42 +657,16 @@ void(float inp) Menu_RocketWeapon_Input =
 	if (inp == 2) {
 			if (self.weapons_carried & #WEAP_INCENDIARY) //Already have it
 			{
-			// November 2024
-			if (self.cutf2_items & #CUTF2_PYRO_UPGRADE) // Has the FT upgrade?
-			{
-				self.cutf2_items = self.cutf2_items - (self.cutf2_items & #CUTF2_PYRO_UPGRADE);
-				// STAL backport: CuTF 09's sell lines (asbestos, max ammo)
-				//Clean up asbestos armor
-				if (!(self.tf_items & #NIT_ASBESTOS))
-					self.money = self.money - #COST_ASBESTOS; //Sync this with asbestos
-				self.tf_items = self.tf_items - (self.tf_items & #NIT_ASBESTOS);
+			//Clean up asbestos armor
+			if (!(self.tf_items & #NIT_ASBESTOS))
+				self.money = self.money - #COST_ASBESTOS; //Sync this with asbestos
+			self.tf_items = self.tf_items - (self.tf_items & #NIT_ASBESTOS);
 
-				PrintRefund(#COST_PYROTOYS + #COST_PYRO_UPGRADE);
-				self.weapons_carried = self.weapons_carried - #WEAP_INCENDIARY;
-				self.weapons_carried = self.weapons_carried - #WEAP_FLAMETHROWER;
-				self.maxammo_cells = self.maxammo_cells - 200;
-				self.maxammo_rockets = self.maxammo_rockets - 60;
-			}
-			else if (self.money >= #COST_PYRO_UPGRADE) // Doesn't have upgrade.. has enough money for it?
-			{
-				self.money = self.money - #COST_PYRO_UPGRADE;
-				self.cutf2_items = self.cutf2_items | #CUTF2_PYRO_UPGRADE;
-				PrintMoney();
-			}
-			else // Doesn't have the upgrade nor enough money for upgrading either.. (so sell standard pyro)
-			{
-				//Clean up asbestos armor
-				if (!(self.tf_items & #NIT_ASBESTOS))
-					self.money = self.money - #COST_ASBESTOS; //Sync this with asbestos
-				self.tf_items = self.tf_items - (self.tf_items & #NIT_ASBESTOS);
-
-				PrintRefund(#COST_PYROTOYS);
-				self.weapons_carried = self.weapons_carried - #WEAP_INCENDIARY;
-				self.weapons_carried = self.weapons_carried - #WEAP_FLAMETHROWER;
-				self.maxammo_cells = self.maxammo_cells - 200;
-				self.maxammo_rockets = self.maxammo_rockets - 60;
-			}
-			// End November 2024
+			PrintRefund(#COST_PYROTOYS);
+			self.weapons_carried = self.weapons_carried - #WEAP_INCENDIARY;
+			self.weapons_carried = self.weapons_carried - #WEAP_FLAMETHROWER;
+			self.maxammo_cells = self.maxammo_cells - 200;
+			self.maxammo_rockets = self.maxammo_rockets - 60;
 			Menu_RocketWeapon();
 			}
 			else if (self.money >= #COST_PYROTOYS)
@@ -740,7 +710,7 @@ void(float inp) Menu_RocketWeapon_Input =
 	}
 	if (inp == 6) {
 		BuyCuTF2(#COST_FASTER_ROX,#CUTF2_FASTER_ROX);
-		HelpString("The Faster Rockets Augment increases your Rocket Launcher, Incendiary Cannon, Daedalus Impulse Rifle and Grenade Launcher projectile speed by «20%.");
+		HelpString("The Faster Ammo Augment increases your Rocket Launcher, Incendiary Cannon, Daedalus Impulse Rifle and Grenade Launcher projectile speed by «40%, and your Flamethrower's flame speed by «70%.");
 		Menu_RocketWeapon();
 	}
 	if (inp == 7) {
@@ -848,8 +818,79 @@ void(float inp) Menu_ShotgunWeapon_Input =
 		if (inp == 9)
 		{
 			CuTFMenuSound(#MENUSOUND_BROWSE);
+			self.current_menu = #MENU_NAIL_WEAPON;
+			Menu_NailWeapon();
+		}
+		if (inp == 10)
+		{
+			DropFromCustomClassGen();
+		}
+		
+	 self.impulse = 0;
+  }
+};
+
+// STAL: Nail/Rail Weapons page
+void() Menu_NailWeapon =
+{
+	local string temp;
+	temp = ftos(self.money);
+	
+	if (self.tfstate & #TFSTATE_NOTENOUGHMONEY)
+		temp = colstr(temp,#COLSTR_RED);
+	
+	local string l1,l2,l3,l4, str;
+
+	MenuResetCount();
+
+	l1 = ConstructMenuItemStr(1,#STR_NAILGUN,#COST_NAILGUN,self.weapons_carried,#WEAP_NAILGUN);
+	str = ConstructMenuItemStr(2,#STR_SNG,#COST_SNG,self.weapons_carried,#WEAP_SNG);
+	l1 = strcat(l1,str);
+
+	l2 = ConstructMenuItemStr(3,#STR_RAILGUN,#COST_RAILGUN,self.weapons_carried,#WEAP_RAILGUN);
+	l2 = strcat(l2,"\n");
+
+	l3 = "\n\n";
+
+	l4 = "\n";
+	l4 = strcat(l4,".. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n");
+
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Nail/Rail Weapons  œ‹\n\n",l1,l2,l3,l4,temp," dollars left\n");
+};
+
+void(float inp) Menu_NailWeapon_Input =
+{ 
+	if (inp <= 10 && inp >= 1)
+	{
+
+		if (inp == 1) {
+			BuyWeapon(#COST_NAILGUN,#WEAP_NAILGUN);
+			HelpString("The standard Nailgun. Honestly, there's no real reason to buy this.");
+			UpdateWeaponItems();
+			Menu_NailWeapon();
+		}
+		if (inp == 2) {
+			BuyWeapon(#COST_SNG,#WEAP_SNG);
+			HelpString("The standard Super Nailgun.");
+			UpdateWeaponItems();
+			Menu_NailWeapon();
+		}
+		if (inp == 3) {
+			BuyWeapon(#COST_RAILGUN,#WEAP_RAILGUN);
+			HelpString("The Railgun fires a projectile that penetrates everything, even walls. Inflicts lightning damage, though it costs nail ammo.");
+			UpdateWeaponItems();
+			Menu_NailWeapon();
+		}
+		if (inp == 8) {
+			CuTFMenuSound(#MENUSOUND_BROWSE);
+			self.current_menu = #MENU_SHOTGUN_WEAPON;
+			Menu_ShotgunWeapon();
+		}
+		if (inp == 9)
+		{
+			CuTFMenuSound(#MENUSOUND_BROWSE);
 			self.current_menu = #MENU_OTHER_WEAPON;
-			Menu_OtherWeapon(); 		
+			Menu_OtherWeapon();
 		}
 		if (inp == 10)
 		{
@@ -875,7 +916,7 @@ void() Menu_OtherWeapon =
 
 	MenuResetCount();
 
-	l1 = ConstructMenuGlStr(1,#STR_GRENADELAUNCHER,#COST_GRENADELAUNCHER,#STR_FARPIPES,#COST_FARPIPES);
+	l1 = ConstructMenuItemStr(1,#STR_GRENADELAUNCHER,#COST_GRENADELAUNCHER,self.weapons_carried,#WEAP_GRENADE_LAUNCHER);
 	str = ConstructMenuItemStr(2,#STR_LIGHTNING,#COST_LIGHTNING,self.weapons_carried,#WEAP_LIGHTNING);
 	l1 = strcat(l1,str);
 
@@ -887,11 +928,11 @@ void() Menu_OtherWeapon =
 	str = ConstructMenuItemStr(4,#STR_MAUSER,#COST_MAUSER,self.weapons_carried,#WEAP_MAUSER);
 	l2 = strcat(l2,str);
 
-	l3 = ConstructMenuItemStr(5,#STR_SNG,#COST_SNG,self.weapons_carried,#WEAP_SNG);
-	str = ConstructMenuItemStr(6,#STR_RAILGUN,#COST_RAILGUN,self.weapons_carried,#WEAP_RAILGUN);
+	l3 = ConstructMenuItemStr(5,#STR_FARPIPES,#COST_FARPIPES,self.cutf2_items,#CUTF2_FARPIPES);
+	str = ConstructMenuItemStr(6,#STR_PLASMAGUN,#COST_PLASMAGUN,self.weapons_carried,#WEAP_PLASMAGUN); // July 2020
 	l3 = strcat(l3,str);
 
-	l4 = ConstructMenuItemStr(7,#STR_NAILGUN,#COST_NAILGUN,self.weapons_carried,#WEAP_NAILGUN);
+	l4 = "\n";
 	l4 = strcat(l4,".. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 
 	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ    More Weapons    œ‹\n\n",l1,l2,l3,l4,temp," dollars left\n");
@@ -903,22 +944,11 @@ void(float inp) Menu_OtherWeapon_Input =
 	{
 
 		if (inp == 1) {
-			if (self.weapons_carried & #WEAP_GRENADE_LAUNCHER) //Already have it
+			if ((self.weapons_carried & #WEAP_GRENADE_LAUNCHER) && (self.cutf2_items & #CUTF2_FARPIPES))
 			{
-				if (self.cutf2_items & #CUTF2_FARPIPES) // Has the Far pipes upgrade?
-				{
-					self.cutf2_items = self.cutf2_items - (self.cutf2_items & #CUTF2_FARPIPES);
-					// STAL backport: CuTF 09's BuyWeapon sells it (max ammo too)
-					BuyWeapon(#COST_GRENADELAUNCHER + #COST_FARPIPES,#WEAP_GRENADE_LAUNCHER);
-				}
-				else if (self.money >= #COST_FARPIPES) // Doesn't have upgrade.. has enough money for it?
-				{
-					self.money = self.money - #COST_FARPIPES;
-					self.cutf2_items = self.cutf2_items | #CUTF2_FARPIPES;
-					PrintMoney();
-				}
-				else // Doesn't have the upgrade nor enough money for upgrading either.. (so sell standard gl)
-					BuyWeapon(#COST_GRENADELAUNCHER,#WEAP_GRENADE_LAUNCHER);
+				// STAL: selling the GL sells the far pipes too
+				self.cutf2_items = self.cutf2_items - #CUTF2_FARPIPES;
+				BuyWeapon(#COST_GRENADELAUNCHER + #COST_FARPIPES,#WEAP_GRENADE_LAUNCHER);
 			}
 			else
 				BuyWeapon(#COST_GRENADELAUNCHER,#WEAP_GRENADE_LAUNCHER);
@@ -948,27 +978,25 @@ void(float inp) Menu_OtherWeapon_Input =
 			Menu_OtherWeapon();
 		}
 		if (inp == 5) {
-			BuyWeapon(#COST_SNG,#WEAP_SNG);
-			HelpString("The standard Super Nailgun.");
-			UpdateWeaponItems();
+			if (!(self.weapons_carried & #WEAP_GRENADE_LAUNCHER) && !(self.cutf2_items & #CUTF2_FARPIPES))
+			{
+				sprint(self,#PRINT_HIGH,"You need to buy a grenade set to use far-range pipes!\n");
+				CuTFMenuSound(#MENUSOUND_WRONG);
+			}
+			else
+				BuyCuTF2(#COST_FARPIPES,#CUTF2_FARPIPES);
 			Menu_OtherWeapon();
 		}
 		if (inp == 6) {
-			BuyWeapon(#COST_RAILGUN,#WEAP_RAILGUN);
-			HelpString("The Railgun fires a projectile that penetrates everything, even walls. Inflicts lightning damage, though it costs nail ammo.");
-			UpdateWeaponItems();
-			Menu_OtherWeapon();
-		}
-		if (inp == 7) {
-			BuyWeapon(#COST_NAILGUN,#WEAP_NAILGUN);
-			HelpString("The standard Nailgun. Honestly, there's no real reason to buy this.");
+			BuyWeapon(#COST_PLASMAGUN,#WEAP_PLASMAGUN);
+			HelpString("Fires energy bolts, doing considerable damage.");
 			UpdateWeaponItems();
 			Menu_OtherWeapon();
 		}
 		if (inp == 8) {
 			CuTFMenuSound(#MENUSOUND_BROWSE);
-				self.current_menu = #MENU_SHOTGUN_WEAPON;
-				Menu_ShotgunWeapon();
+				self.current_menu = #MENU_NAIL_WEAPON;
+				Menu_NailWeapon();
 		}
 		if (inp == 9)
 		{
@@ -1969,12 +1997,92 @@ void(float inp) Menu_Special_Input =
 	}
 	if (inp == 9) {
 		CuTFMenuSound(#MENUSOUND_BROWSE);
-		self.current_menu = #MENU_ENGINEERING;
-		Menu_Engineering(); 	   
+		self.current_menu = #MENU_MORE_SPECIAL;
+		Menu_MoreSpecial(); 	   
 	}
 	if (inp == 10) {
 		DropFromCustomClassGen();
 	}
+	self.impulse = 0;
+};
+
+// STAL: More Special Items page
+void() Menu_MoreSpecial =
+{
+	local string temp;
+	temp = ftos(self.money);
+	if (self.tfstate & #TFSTATE_NOTENOUGHMONEY)
+		temp = colstr(temp,#COLSTR_RED);
+	local string l1,l2,l3,l4,str;
+
+	MenuResetCount();
+
+	l1 = ConstructMenuItemStr(1,#STR_SCANNER,#COST_SCANNER,self.tf_items,#NIT_SCANNER);
+	str = ConstructMenuItemStr(2,#STR_AUTOSCANNER,#COST_AUTOSCANNER,self.tf_items,#NIT_AUTOSCANNER);
+	l1 = strcat(l1,str);
+
+	l2 = ConstructMenuItemStr(3,#STR_JAMMER,#COST_JAMMER,self.cutf_items,#CUTF_JAMMER);
+	l2 = strcat(l2,"\n");
+
+	l3 = "\n\n";
+
+	l4 = "\n.. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n";
+
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ More Special Items œ‹\n\n",l1,l2,l3,l4, temp," dollars left\n");
+};
+
+void(float inp) Menu_MoreSpecial_Input =
+{
+	if (inp == 1)
+	{
+		if (self.tf_items & #NIT_SCANNER)
+		{
+			//Clean up auto-scanner (sync this with Custom.qc)
+			if (self.tf_items & #NIT_AUTOSCANNER)
+				self.money = self.money + #COST_AUTOSCANNER; //Sync this with price below
+			self.tf_items = self.tf_items - (self.tf_items & #NIT_AUTOSCANNER);
+
+			PrintRefund(#COST_SCANNER);
+			self.tf_items = self.tf_items - #NIT_SCANNER;
+			self.tf_items_flags = self.tf_items_flags - (self.tf_items & #NIT_SCANNER_ENEMY);
+		}
+		else if (self.money >= #COST_SCANNER) {
+			self.money = self.money - #COST_SCANNER;
+			self.tf_items = self.tf_items | #NIT_SCANNER;
+			self.tf_items_flags = self.tf_items_flags | #NIT_SCANNER_ENEMY;
+			PrintMoney();
+			HelpString("The scanner allows you to detect enemies at a distance using the 'Óãáî“’', 'Óãáî•’', and 'Óãáî“’’' commands. You can also disarm detpacks by walking over them, and uncover spies by touching them.");
+		}
+		else
+			PrintNotEnoughMoney(#COST_SCANNER);
+		Menu_MoreSpecial();
+	}
+	else if (inp == 2)
+	{
+		BuyItem(#COST_AUTOSCANNER,#NIT_AUTOSCANNER);
+		HelpString("The autoscanner does a power 15 scan every second, letting you track enemies without explicitly having to use one of the scan commands.");
+		Menu_MoreSpecial();
+	}
+	else if (inp == 3)
+	{
+		BuyCuTF(#COST_JAMMER, #CUTF_JAMMER);
+		HelpString("The Scanner Jammer prevents you from being detected by other people's Scanners. Additionally, enemy teslas will take an extra half second to target you.");
+		Menu_MoreSpecial();
+	}
+	else if (inp == 8) {
+		CuTFMenuSound(#MENUSOUND_BROWSE);
+		self.current_menu = #MENU_SPECIAL;
+		Menu_Special();
+	}
+	else if (inp == 9) {
+		CuTFMenuSound(#MENUSOUND_BROWSE);
+		self.current_menu = #MENU_GREN1;
+		Menu_Gren1();
+	}
+	else if (inp == 10) {
+		DropFromCustomClassGen();
+	}
+
 	self.impulse = 0;
 };
 
@@ -2049,8 +2157,8 @@ void(float inp) Menu_Engineering_Input =
 			HelpString("Build sentryguns using the 'Âõéìä' command. Upgrade them using the Spanner. Type 'Óåôéîæï Ğóé Ïî' to let friendly psions move your buildings.");
 
 			// December 2021 XMas
-			if (self.cutf_items & #CUTF_SENTRYGUN)
-				sprint(self,#PRINT_HIGH,"Use the \"buildmini\" and \"delmini\" commands to build and detonate your mini-turret/s.\n");
+			//if (self.cutf_items & #CUTF_SENTRYGUN) // STAL: minis come with the Mini Sentry item
+			//	sprint(self,#PRINT_HIGH,"Use the \"buildmini\" and \"delmini\" commands to build and detonate your mini-turret/s.\n");
 			// End XMas
 		}
 		Menu_Engineering();
@@ -2100,6 +2208,13 @@ void(float inp) Menu_Engineering_Input =
 		Menu_Engineering();
 	}
 	if (inp == 6) {
+		if (neo && !(self.cutf_items & #CUTF_SENSOR)) // STAL: no Motion Sensor in Neo Mode
+		{
+			sprint(self,#PRINT_HIGH,"No Motion Sensor during Neo Mode, buckaroo.\n");
+			CuTFMenuSound(#MENUSOUND_WRONG);
+			self.impulse = 0;
+			return;
+		}
 		BuyCuTF(#COST_SENSOR,#CUTF_SENSOR);
 		HelpString("The Motion Sensor plays a loud alarm when an enemy comes near. It's main use is that, when hacked, it uncovers enemy spies and thieves.");
 		Menu_Engineering();
@@ -2111,8 +2226,8 @@ void(float inp) Menu_Engineering_Input =
 	}
 	if (inp == 8) {
 		CuTFMenuSound(#MENUSOUND_BROWSE);
-		self.current_menu = #MENU_SPECIAL;
-		Menu_Special(); 	   
+		self.current_menu = #MENU_GREN2;
+		Menu_Gren2(); 	   
 	}
 	if (inp == 9) {
 		CuTFMenuSound(#MENUSOUND_BROWSE);
@@ -2138,17 +2253,16 @@ void() Menu_Special2 =
 
 	MenuResetCount();
 
-	l1 = ConstructMenuItemStr(1,#STR_SCANNER,#COST_SCANNER,self.tf_items,#NIT_SCANNER);
-	str = ConstructMenuItemStr(2,#STR_AUTOSCANNER,#COST_AUTOSCANNER,self.tf_items,#NIT_AUTOSCANNER);
+	l1 = "\n";
+	str = ConstructMenuItemStr(2,#STR_DISPENSER,#COST_DISPENSER,self.cutf_items,#CUTF_DISPENSER);
 	l1 = strcat(l1,str);
 
-	l2 = ConstructMenuItemStr(3,#STR_JAMMER,#COST_JAMMER,self.cutf_items,#CUTF_JAMMER);
-	str = ConstructMenuItemStr(4,#STR_DISPENSER,#COST_DISPENSER,self.cutf_items,#CUTF_DISPENSER);
+	l2 = ConstructMenuItemStr(3,#STR_SECURITYCAMERA,#COST_SECURITYCAMERA,self.tf_items,#NIT_SECURITY_CAMERA);
+	str = ConstructMenuItemStr(4,#STR_FIELDGEN,#COST_FIELDGEN,self.cutf_items,#CUTF_FIELDGEN);
 	l2 = strcat(l2,str);
 
-	l3 = ConstructMenuItemStr(5,#STR_SECURITYCAMERA,#COST_SECURITYCAMERA,self.tf_items,#NIT_SECURITY_CAMERA);
-	str = ConstructMenuItemStr(6,#STR_FIELDGEN,#COST_FIELDGEN,self.cutf_items,#CUTF_FIELDGEN);
-	l3 = strcat(l3,str);
+	str = ConstructMenuItemStr(5,#STR_MINISENTRY,#COST_MINISENTRY,self.cutf2_items,#CUTF2_MINI_SENTRY);
+	l3 = strcat(str,"\n");
 
 	l4 = "\n.. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n";
 
@@ -2157,59 +2271,29 @@ void() Menu_Special2 =
 
 void(float inp) Menu_Special2_Input =
 {
-	if (inp == 1)
-	{
-		if (self.tf_items & #NIT_SCANNER)
-		{
-			//Clean up auto-scanner (sync this with Custom.qc)
-			if (self.tf_items & #NIT_AUTOSCANNER)
-				self.money = self.money + #COST_AUTOSCANNER; //Sync this with price below
-			self.tf_items = self.tf_items - (self.tf_items & #NIT_AUTOSCANNER);
-
-			PrintRefund(#COST_SCANNER);
-			self.tf_items = self.tf_items - #NIT_SCANNER;
-			self.tf_items_flags = self.tf_items_flags - (self.tf_items & #NIT_SCANNER_ENEMY);
-		}
-		else if (self.money >= #COST_SCANNER) {
-			self.money = self.money - #COST_SCANNER;
-			self.tf_items = self.tf_items | #NIT_SCANNER;
-			self.tf_items_flags = self.tf_items_flags | #NIT_SCANNER_ENEMY;
-			PrintMoney();
-			HelpString("The scanner allows you to detect enemies at a distance using the 'Óãáî“’', 'Óãáî•’', and 'Óãáî“’’' commands. You can also disarm detpacks by walking over them, and uncover spies by touching them.");
-		}
-		else
-			PrintNotEnoughMoney(#COST_SCANNER);
-		Menu_Special2();
-	}
-	else if (inp == 2)
-	{
-		BuyItem(#COST_AUTOSCANNER,#NIT_AUTOSCANNER);
-		HelpString("The autoscanner does a power 15 scan every second, letting you track enemies without explicitly having to use one of the scan commands.");
-		Menu_Special2();
-	}
-	else if (inp == 3)
-	{
-		BuyCuTF(#COST_JAMMER, #CUTF_JAMMER);
-		HelpString("The Scanner Jammer prevents you from being detected by other people's Scanners. Additionally, enemy teslas will take an extra half second to target you.");
-		Menu_Special2();
-	}
-	else if (inp == 4)
+	if (inp == 2)
 	{
 		BuyCuTF(#COST_DISPENSER,#CUTF_DISPENSER);
 		HelpString("The dispenser is a vending machine for ammo and armor, which it generates on its own. When destroyed, it explodes with the force of all the ammo inside. You can issue the 'Äåôäéóğåîóåò' command to do this manually. It can be hacked to vend health as well.");
 		Menu_Special2();
 
 	}
-	else if (inp == 5)
+	else if (inp == 3)
 	{
 		BuyItem(#COST_SECURITYCAMERA,#NIT_SECURITY_CAMERA);
 		HelpString("The Security Camera sends you a message every time it sees an enemy.");
 		Menu_Special2();
 	}
-	else if (inp == 6)
+	else if (inp == 4)
 	{
 		BuyCuTF(#COST_FIELDGEN,#CUTF_FIELDGEN);
 		HelpString("The field generator creates an impassible, invisible barrier that zaps enemies that try to walk through it. Teammates and Tae Kwon Do Black Belts can walk through it without being hurt.");
+		Menu_Special2();
+	}
+	else if (inp == 5)
+	{
+		BuyCuTF2(#COST_MINISENTRY,#CUTF2_MINI_SENTRY);
+		HelpString("The Mini Sentry is a small turret that fixes itself to the ceiling. Build it from the build menu, or with the \"buildmini\" and \"delmini\" commands. With the Double Sentry upgrade you can build two.");
 		Menu_Special2();
 	}
 	else if (inp == 7)
@@ -2221,10 +2305,19 @@ void(float inp) Menu_Special2_Input =
 		self.current_menu = #MENU_ENGINEERING;
 		Menu_Engineering(); 	
 	}
-	else if (inp == 9) {
+	else if (inp == 9)
+	{
 		CuTFMenuSound(#MENUSOUND_BROWSE);
-		self.current_menu = #MENU_GREN1;
-		Menu_Gren1();		
+		if (custom_mode!=1)
+		{
+			self.current_menu = #MENU_PROFESSION;
+			Menu_Profession();			  
+		}
+		else
+		{
+			self.current_menu = #MENU_PROFICIENCY;
+			Menu_Proficiency(); 	   
+		}	   
 	}
 	else if (inp == 10) {
 		DropFromCustomClassGen();
@@ -2342,8 +2435,8 @@ void(float inp) Menu_Gren1_Input =
 	if (inp == 8)
 	{
 		CuTFMenuSound(#MENUSOUND_BROWSE);
-		self.current_menu = #MENU_SPECIAL2;
-		Menu_Special2();		
+		self.current_menu = #MENU_MORE_SPECIAL;
+		Menu_MoreSpecial();		
 	}
 	if (inp == 9)
 	{
@@ -2462,16 +2555,8 @@ void(float inp) Menu_Gren2_Input =
 	else if (inp == 9)
 	{
 		CuTFMenuSound(#MENUSOUND_BROWSE);
-		if (custom_mode!=1)
-		{
-			self.current_menu = #MENU_PROFESSION;
-			Menu_Profession();			  
-		}
-		else
-		{
-			self.current_menu = #MENU_PROFICIENCY;
-			Menu_Proficiency(); 	   
-		}	   
+		self.current_menu = #MENU_ENGINEERING;
+		Menu_Engineering();
 	}
 	if (inp == 10)
 	{
@@ -2599,8 +2684,8 @@ void(float inp) Menu_Profession_Input =
 	}
 	if (inp == 8) {
 		CuTFMenuSound(#MENUSOUND_BROWSE);
-		self.current_menu = #MENU_GREN2;
-		Menu_Gren2();		 
+		self.current_menu = #MENU_SPECIAL2;
+		Menu_Special2();		 
 	}
 	if (inp == 9) {
 		CuTFMenuSound(#MENUSOUND_BROWSE);
@@ -2822,8 +2907,8 @@ void(float inp) Menu_Proficiency_Input =
 		}
 		else
 		{
-			self.current_menu = #MENU_GREN2;
-			Menu_Gren2();			 
+			self.current_menu = #MENU_SPECIAL2;
+			Menu_Special2();			 
 		}			  
 	}
 	if (inp == 9) {
@@ -3805,150 +3890,4 @@ void(entity player) UpdateArmorItem =
 		player.items = player.items | #IT_ARMOR2;
 	else if (player.armortype >= 0.3)
 		player.items = player.items | #IT_ARMOR1;
-};
-
-// November 2024 - Thanks to Jonan for the idea!
-string(float itemnum, string itemdesc, float cost, string upgradedesc, float upgradecost) ConstructMenuPyroStr =
-{
-    local string result;
-    local float numbought;
-	local string finalstr;
-
-    result = ftos(itemnum);
-    result = colstr(result,#COLSTR_NUMBER);
-    
-    if (!(self.weapons_carried & #WEAP_INCENDIARY))
-    {
-        result = strcat("  ",result);
-		finalstr = #STR_PYROTOYS;
-        numbought = 0;
-    }
-    else
-    {
-    	if (self.cutf2_items & #CUTF2_PYRO_UPGRADE)
-        {
-            result = strcat("2 ",result);
-			finalstr = #STR_PYRO_FULL;
-            numbought = 2;
-			cost = cost + upgradecost;
-        }
-        else
-        {
-            result = strcat("1 ",result);
-			finalstr = #STR_PYRO_UPGRADE;
-            numbought = 1;
-			cost = upgradecost;
-        }
-    }
-
-    if (!CanBuyItem(itemnum))
-    {
-        result = strcat(result,"®® ");
-    	finalstr = colstr(finalstr,#COLSTR_RED);
-    }
-    else if (ItemIsFree(itemnum))
-    {
-        result = strcat(result,"®® ");
-    }
-    else
-    {
-        result = strcat(result,".. ");
-        if (cost > self.money && !numbought)
-    		finalstr = colstr(finalstr,#COLSTR_RED);
-    }
-
-    result = strcat(result,finalstr);
-
-    if (cost < 100)
-        result = strcat(result,"­   ");
-    else if (cost < 1000)
-        result = strcat(result,"­  ");
-    else if (cost < 10000)
-        result = strcat(result,"­ ");
-    else
-        result = strcat(result,"­");
-    
-    itemdesc = ftos(cost);
-
-    if (numbought)
-        itemdesc = colstr(itemdesc,#COLSTR_NUMBER);
-    
-    result = strcat(result,itemdesc);
-
-    result = strcat(result,"\n");
-
-    return result;
-};
-
-// November 2024
-string(float itemnum, string itemdesc, float cost, string upgradedesc, float upgradecost) ConstructMenuGlStr =
-{
-    local string result;
-    local float numbought;
-	local string finalstr;
-
-    result = ftos(itemnum);
-    result = colstr(result,#COLSTR_NUMBER);
-    
-	if (!(self.weapons_carried & #WEAP_GRENADE_LAUNCHER))
-    {
-        result = strcat("  ",result);
-		finalstr = #STR_GRENADELAUNCHER;
-        numbought = 0;
-    }
-    else
-    {
-    	if (self.cutf2_items & #CUTF2_FARPIPES)
-        {
-            result = strcat("2 ",result);
-			finalstr = #STR_FULL_GL;
-            numbought = 2;
-			cost = cost + upgradecost;
-        }
-        else
-        {
-            result = strcat("1 ",result);
-			finalstr = #STR_FARPIPES;
-            numbought = 1;
-			cost = upgradecost;
-        }
-    }
-
-    if (!CanBuyItem(itemnum))
-    {
-        result = strcat(result,"®® ");
-        finalstr = colstr(finalstr,#COLSTR_RED);
-    }
-    else if (ItemIsFree(itemnum))
-    {
-        result = strcat(result,"®® ");
-    }
-    else
-    {
-        result = strcat(result,".. ");
-        if (cost > self.money && !numbought)
-        	finalstr = colstr(finalstr,#COLSTR_RED);
-    }
-
-    result = strcat(result,finalstr);
-
-    if (cost < 100)
-        result = strcat(result,"­   ");
-    else if (cost < 1000)
-        result = strcat(result,"­  ");
-    else if (cost < 10000)
-        result = strcat(result,"­ ");
-    else
-        result = strcat(result,"­");
-    
-    itemdesc = ftos(cost);
-
-    if (numbought)
-        itemdesc = colstr(itemdesc,#COLSTR_NUMBER);
-    
-    result = strcat(result,itemdesc);
-
-    result = strcat(result,"\n");
-
-    return result;
 };

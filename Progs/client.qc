@@ -284,6 +284,8 @@ void() SetChangeParms =
  	//	return;
  	//}
 
+	RestoreOriginalItems(self); // June 2022 - Accounts for gremlin-stolen or map stripped/given weapons and items
+
     // STAL BACKPORT: class-resume save path ===
     // If the player is currently a custom class (and not still building one),
     // pack their loadout into the parms so the next map can resume it.

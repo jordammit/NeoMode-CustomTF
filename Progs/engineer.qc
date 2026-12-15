@@ -302,7 +302,7 @@ void() EMPGrenadeExplode =
 		else if (te.think == TeamFortress_DetpackExplode)
 		{
 			//te.solid = #SOLID_NOT;
-			te.nextthink = time + 225 * random() + 30; //WK Scramble the detpack's timer. :)
+			te.nextthink = time + 100 * random() + 30; //WK Scramble the detpack's timer. :)
 			if (te.oldenemy != world) // prozac 51489ab
 				dremove(te.oldenemy); // Countdown ent
 
@@ -323,7 +323,7 @@ void() EMPGrenadeExplode =
 			te.nextthink = time + 0.1;
 		}
 		// Building?
-		else if (IsBuilding(te)) {
+		else if (IsBuilding(te) && !Teammate(te, self.owner)) { // STAL backport: Teammate takes entities
 			total_exp = total_exp + 120;
 			TF_T_Damage(te,self,self.owner, 120, 0, #TF_TD_EXPLOSION);
 		}

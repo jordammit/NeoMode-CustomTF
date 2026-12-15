@@ -369,8 +369,6 @@ float() ComputeLoadoutCost =
 		total = total + #COST_MASSIVE_ATTACK;
 	if (self.cutf2_items & #CUTF2_BLACK_HOLE_GUN)
 		total = total + #COST_BLACK_HOLE_GUN;
-	if (self.cutf2_items & #CUTF2_PYRO_UPGRADE)
-		total = total + #COST_PYRO_UPGRADE;
 	if (self.cutf2_items & #CUTF2_AIRSTRIKE)
 		total = total + #COST_AIRSTRIKE;
 	if (self.cutf2_items & #CUTF2_DROPS)
@@ -379,6 +377,8 @@ float() ComputeLoadoutCost =
 		total = total + #COST_FARPIPES;
 	if (self.cutf2_items & #CUTF2_POTION)
 		total = total + #COST_POTION;
+	if (self.cutf2_items & #CUTF2_MINI_SENTRY)
+		total = total + #COST_MINISENTRY;
 	if (self.weapons_carried & #WEAP_PLASMAGUN)
 		total = total + #COST_PLASMAGUN;
 
@@ -2688,7 +2688,7 @@ void() DetonateAllGuns =
 	if (!(self.cutf_items & #CUTF_FIELDGEN)) //OfN
 		Find_And_Dmg("building_fieldgen", self, 1,0);
 	// April 2021
-	if (!(self.cutf_items & #CUTF_SENTRYGUN)) 
+	if (!(self.cutf2_items & #CUTF2_MINI_SENTRY)) // STAL backport: was CUTF_SENTRYGUN
 		Find_And_Dmg("building_miniturret", self, 1,0);
 };
 

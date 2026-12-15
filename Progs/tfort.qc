@@ -123,7 +123,7 @@ void() UseSpecialSkill =
 {
 	self.impulse = 0;
 
-	if (self.cutf_items & #CUTF_SENTRYGUN || self.tf_items & #NIT_TESLA || self.tf_items & #NIT_SECURITY_CAMERA || self.tf_items & #NIT_TELEPORTER || self.cutf_items & #CUTF_DISPENSER || self.cutf_items & #CUTF_FIELDGEN)
+	if (self.cutf_items & #CUTF_SENTRYGUN || self.tf_items & #NIT_TESLA || self.tf_items & #NIT_SECURITY_CAMERA || self.tf_items & #NIT_TELEPORTER || self.cutf_items & #CUTF_DISPENSER || self.cutf_items & #CUTF_FIELDGEN || self.cutf2_items & #CUTF2_MINI_SENTRY)
 		self.impulse = #TF_ENGINEER_BUILD;
 	else if (self.cutf_items & #CUTF_SPY_KIT)
 		self.impulse = #TF_SPY_SPY;
@@ -2830,6 +2830,7 @@ void() TeamFortress_SetEquipment =
 		self.current_weapon = #WEAP_RAILGUN;
 		self.items_allowed = #PC_ENGINEER_WEAPONS;
 		self.cutf_items = #PC_ENGINEER_CUTFITEMS;
+		self.cutf2_items = #PC_ENGINEER_CUTF2ITEMS; // STAL: Mini Sentry item
 
 		// set the weapon icons on the status bar
 		self.items = self.items | #IT_SHOTGUN | #IT_SUPER_SHOTGUN;

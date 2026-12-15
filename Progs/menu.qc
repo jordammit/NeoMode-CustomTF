@@ -85,6 +85,8 @@ float() NormalTF; //WK Returns true on a normal 2 team map
 #define MENU_PROFICIENCY			51
 #define MENU_OPTION 				52
 #define MENU_KNOCKTATION			53
+#define MENU_NAIL_WEAPON			54 // STAL: Nail/Rail Weapons page
+#define MENU_MORE_SPECIAL			55 // STAL: More Special Items page
 
 //If we extend this, search for "MENU_KNOCKTATION" below
 //WK ------------------------------------
@@ -220,6 +222,10 @@ void() Menu_Option;
 void(float inp) Menu_Option_Input;
 void() Menu_Knocktation;
 void(float inp) Menu_Knocktation_Input;
+void() Menu_NailWeapon;
+void(float inp) Menu_NailWeapon_Input;
+void() Menu_MoreSpecial;
+void(float inp) Menu_MoreSpecial_Input;
 
 //OFN
 void() Menu_Crusader;
@@ -264,6 +270,7 @@ void (float cost1, float cost2, float kind) BuyExtra;
 void() UpdateWeaponItems;
 float() CheckEnemyDismantle;
 void() SBBuildSensor;
+void() BuildMiniImpulse; // STAL: build menu Mini Sentry
 void() Tesla_Lose_Glow;
 entity(entity OldTesla) TeslaClone;
 float(entity theplayer, float grenslot) GetMaxGrens;
@@ -349,7 +356,7 @@ void() Player_Menu =
 	}
 
 	//Don't flash status bars
-	if (self.current_menu >= #MENU_SNIPER_WEAPON && self.current_menu <= #MENU_KNOCKTATION)
+	if (self.current_menu >= #MENU_SNIPER_WEAPON && self.current_menu <= #MENU_MORE_SPECIAL) // STAL: was MENU_KNOCKTATION
 		self.StatusRefreshTime = time + 1.5;
 
 	if (self.current_menu == #MENU_INTRO)
@@ -526,6 +533,10 @@ void() Player_Menu =
 	{
 		Menu_ShotgunWeapon();
 	}
+	else if (self.current_menu == #MENU_NAIL_WEAPON) // STAL: Nail/Rail Weapons page
+	{
+		Menu_NailWeapon();
+	}
 	else if (self.current_menu == #MENU_OTHER_WEAPON)
 	{
 		Menu_OtherWeapon();
@@ -549,6 +560,10 @@ void() Player_Menu =
 	else if (self.current_menu == #MENU_SPECIAL)
 	{
 		Menu_Special();
+	}
+	else if (self.current_menu == #MENU_MORE_SPECIAL) // STAL: More Special Items page
+	{
+		Menu_MoreSpecial();
 	}
 	else if (self.current_menu == #MENU_SPECIAL2)
 	{
@@ -1031,7 +1046,7 @@ void(float inp) Menu_DoBindings_Input =
 
 void(float inp) Menu_Input =
 {
-	if (self.current_menu >= #MENU_SNIPER_WEAPON && self.current_menu <= #MENU_KNOCKTATION)
+	if (self.current_menu >= #MENU_SNIPER_WEAPON && self.current_menu <= #MENU_MORE_SPECIAL) // STAL: was MENU_KNOCKTATION
 	if (inp >= 1 && inp <= 7)
 	{
 		if (!CanBuyItem(inp))
@@ -1113,6 +1128,8 @@ void(float inp) Menu_Input =
 		Menu_RocketWeapon_Input(inp);
 	else if (self.current_menu == #MENU_SHOTGUN_WEAPON)
 		Menu_ShotgunWeapon_Input(inp);
+	else if (self.current_menu == #MENU_NAIL_WEAPON)
+		Menu_NailWeapon_Input(inp);
 	else if (self.current_menu == #MENU_OTHER_WEAPON)
 		Menu_OtherWeapon_Input(inp);
 	else if (self.current_menu == #MENU_TOOLS)
@@ -1125,6 +1142,8 @@ void(float inp) Menu_Input =
 		Menu_Armor_Input(inp);
 	else if (self.current_menu == #MENU_SPECIAL)
 		Menu_Special_Input(inp);
+	else if (self.current_menu == #MENU_MORE_SPECIAL)
+		Menu_MoreSpecial_Input(inp);
 	else if (self.current_menu == #MENU_SPECIAL2)
 		Menu_Special2_Input(inp);
 	else if (self.current_menu == #MENU_GREN1)
@@ -1525,6 +1544,8 @@ void() Menu_Engineer =
 	else
 		line5 = "                                  \n";
 
+// STAL: Mini Sentry takes the sensor's slot as a test; define MENU_SENSOR for the sensor
+#ifdef MENU_SENSOR
 	if (self.has_sensor==#TRUE)
 	{
 		line6 = "оо Destroy Motion Sensor         \n";
@@ -1537,6 +1558,14 @@ void() Menu_Engineer =
 	{
 		line6 = "                                  \n";
 	}
+#else
+	if (self.cutf2_items & #CUTF2_MINI_SENTRY && self.ammo_cells >= #BUILD_COST_MINITURRET && (self.has_mini & 3) != 3 && (!(self.has_mini & 3) || self.cutf_items & #CUTF_DOUBLESENTRY))
+		line6 = ".. Build Mini Sentry             \n";
+	else if (self.has_mini & 3)
+		line6 = "оо Destroy Mini Sentry           \n";
+	else
+		line6 = "                                  \n";
+#endif
 
 	if (self.has_fieldgen != 0) //CH messy, yes
 	{
@@ -1775,12 +1804,24 @@ void(float inp) Menu_Engineer_Input =
 		ResetMenu();		
 		self.impulse = 0;
 	}
+#ifdef MENU_SENSOR
 	else if (inp == 7 && (self.ammo_cells >= #BUILD_COST_SENSOR || self.has_sensor) && self.cutf_items & #CUTF_SENSOR)
 	{
 		SBBuildSensor();
 		ResetMenu();		
 		self.impulse = 0;
 	}
+#else
+	else if (inp == 7 && self.cutf2_items & #CUTF2_MINI_SENTRY)
+	{
+		if (self.ammo_cells >= #BUILD_COST_MINITURRET && (self.has_mini & 3) != 3 && (!(self.has_mini & 3) || self.cutf_items & #CUTF_DOUBLESENTRY))
+			BuildMiniImpulse();
+		else if (DelMiniTurret(-1))
+			sprint(self, #PRINT_HIGH,"You detonate your mini-turret!\n");
+		ResetMenu();
+		self.impulse = 0;
+	}
+#endif
 	//CH uses 5 and 6 
 	else if (inp == 8) //ch if have one out, can build
 	{
@@ -3443,7 +3484,7 @@ void(float inp) Menu_Dispenser_Input =
 		}
 		else
 		{			 
-			CureAdverseEffects(self,self, self.origin, #FALSE, #TRUE); // STAL backport: CuTF 09 frags kept
+			CureAdverseEffects(self,self, self.origin, #FALSE, #FALSE);
 			
 			am = floor(self.max_health - self.health);
 			

@@ -1913,7 +1913,7 @@ float		rj; 				// Rocket Jump Modifier
 #define CUTF2_OVERCHARGE		4 //+50% max sniper rifle charge
 #define CUTF2_CHARGER			8 //+25% charge speed (charges in 3s instead of 4s, or 4.5s instead of 6s).
 #define CUTF2_INITIALIZER		16 //+33% bonus starting damage
-#define CUTF2_FASTER_ROX		32 //+20% fly speed for rockets
+#define CUTF2_FASTER_ROX		32 //+40% rockets and grenades, changed from +20% 2026-12-14
 #define CUTF2_HEAT_SEEKING		64 //Rockets track targets automagically
 #define CUTF2_LONG_BARREL		128 //Tightens Spread of Shotguns by 30%, Increases Range by 30%
 #define CUTF2_EXPLOSIVE_SHOT		256 //Increases Shot Damage, 20% of damage is AOE
@@ -1927,8 +1927,8 @@ float		rj; 				// Rocket Jump Modifier
 #define CUTF2_DROPS            65536 // December 2023
 #define CUTF2_AIRSTRIKE        131072 // August 2020
 #define CUTF2_FARPIPES         262144 // Almost June 2022
-#define CUTF2_PYRO_UPGRADE     524288 // November 2024
 #define CUTF2_POTION          1048576 // November 2024
+#define CUTF2_MINI_SENTRY     2097152 // STAL: Mini Sentry item
 
 //CUTF2 constants
 #define CUTF2_LONG_BARREL_SPREAD_FACTOR 0.8 //80% normal spread
@@ -2433,6 +2433,7 @@ float		rj; 				// Rocket Jump Modifier
 #define PC_ENGINEER_GRENADE_INIT_2		4	 
 #define PC_ENGINEER_TF_ITEMS			#NIT_TESLA | #NIT_SECURITY_CAMERA | #NIT_TELEPORTER
 #define PC_ENGINEER_CUTFITEMS			#CUTF_SENTRYGUN | #CUTF_DISPENSER | #CUTF_SENSOR | #CUTF_FIELDGEN
+#define PC_ENGINEER_CUTF2ITEMS			#CUTF2_MINI_SENTRY // STAL: stock engineers keep their minis
 #define PC_ENGINEER_JOB 				#JOB_HACKER //#JOB_JUDOKA
 
 // Class Details for CIVILIAN
@@ -3108,6 +3109,7 @@ float(entity player, float bit) BitPresentOnJobs;
 void(entity player, float value) SetWarlockJobFinished;
 void(entity player, float jobkind, float value) SetSpecificJobFinished;
 float(entity player, float jobkind) GetSpecificJobFinished;
+float(entity player) RestoreOriginalItems;
 
 float(float deviceid) DelMiniTurret; // April 2021
 float(entity thing, float army) IsMonsterSpecial;

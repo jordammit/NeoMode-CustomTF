@@ -30,10 +30,8 @@
 #define MINITURRET_LAUNCHSPEED        100//Speed to go up to the ceiling when launched
 
 // New coloured models, thanks Abe for your help, this wouldn't have been possible without your copy of Paint Shop Pro
-//#define MINITURRET_BASE_MDL "progs/cutfmtbs.mdl"
-//#define MINITURRET_TURR_MDL "progs/cutfmttr.mdl"
-#define MINITURRET_BASE_MDL "progs/minibase.mdl" // STAL backport: MegaTF models for now
-#define MINITURRET_TURR_MDL "progs/miniturr.mdl"
+#define MINITURRET_BASE_MDL "progs/cutfmtbs.mdl"
+#define MINITURRET_TURR_MDL "progs/cutfmttr.mdl"
 
 /*===============================================================================================
 
@@ -101,7 +99,8 @@ void() PrecacheMiniTurret =
 
 void() BuildMiniImpulse =
 {
-	if (!(self.cutf_items & #CUTF_SENTRYGUN))
+	//if (!(self.cutf_items & #CUTF_SENTRYGUN))
+	if (!(self.cutf2_items & #CUTF2_MINI_SENTRY)) // STAL backport: Mini Sentry is its own item now
 	{	
 		sprint(self, #PRINT_HIGH,"You can't build any mini-turret!\n");
 		return;

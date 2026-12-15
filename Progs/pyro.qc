@@ -898,7 +898,7 @@ void() W_FireFlame =
 	flame.velocity = flame.velocity * 600;
 
 	// November 2024
-	if (self.cutf2_items & #CUTF2_PYRO_UPGRADE)
+	if (self.cutf2_items & #CUTF2_FASTER_ROX) // STAL: Faster Ammo has the thrower upgrade from modern Prozac
 		flame.velocity = flame.velocity * #PYRO_FLAME_UPGRADED_SPEED_FACTOR;
 	// End November 2024
 

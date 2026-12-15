@@ -3232,7 +3232,7 @@ void() Rocket_Track_Dot =
 			self.velocity = dir * myspeed;
 
 		if (self.owner.cutf2_items & #CUTF2_FASTER_ROX)
-			self.velocity = self.velocity * 1.2;
+			self.velocity = self.velocity * 1.4; // STAL: Faster Ammo, was 1.2
 		
 		self.finalangle = self.angles; //Save angle so swarming doesn't mess up our turn calculations
 		self.angles = vectoangles(self.velocity); //Point the rockets along the direction of their velocity
@@ -3303,7 +3303,7 @@ void(float type, float loops) MakeRocket =
 
 		//WK 6/1/7 Faster Rockets augment speed by +20%
 		if (self.cutf2_items & #CUTF2_FASTER_ROX)
-			newmis.velocity = newmis.velocity * 1.2;
+			newmis.velocity = newmis.velocity * 1.4; // STAL: Faster Ammo, was 1.2
 
 		newmis.angles = vectoangles(newmis.velocity);
 		newmis.finalangle = newmis.angles;
@@ -3312,8 +3312,11 @@ void(float type, float loops) MakeRocket =
 		if (type == #WEAP_DAEDALUS) {
 			newmis.touch = T_DaedalusTouch;
 			newmis.weapon = #DMSG_DAEDALUS;
-			setmodel (newmis, "progs/s_explod.spr");
-			newmis.avelocity = '600 600 600';
+			setmodel (newmis, "progs/flare.mdl"); // STAL: modern Prozac's Daedalus look
+			newmis.skin = 1;
+			newmis.avelocity = '600 600 0';
+			// October 2020
+			newmis.effects = #EF_DIMLIGHT | #EF_RED;
 		}
 		else if (type == #WEAP_INCENDIARY) {
 			newmis.touch = T_IncendiaryTouch;
@@ -3793,7 +3796,7 @@ void() W_FireGrenade =
 
 	//WK 6/1/7 Fast Rockets augment grenade speed by +20%
 	if (self.cutf2_items & #CUTF2_FASTER_ROX)
-		newmis.velocity = newmis.velocity * 1.2;
+		newmis.velocity = newmis.velocity * 1.4; // STAL: Faster Ammo, was 1.2
 
 	newmis.avelocity = '300 300 300';
 	newmis.angles = vectoangles(newmis.velocity);
@@ -6502,7 +6505,7 @@ void() ImpulseCommands =
 	else if (self.impulse == #TF_SPY_DIE2 && (self.cutf_items & #CUTF_SPY_KIT))
 		TeamFortress_SpyFeignDeath(2); //CH special sfeign
 	else if (self.impulse == #TF_ENGINEER_BUILD &&
-			  ((self.cutf_items & #CUTF_SENSOR) || (self.cutf_items & #CUTF_SENTRYGUN) || self.tf_items & #NIT_TESLA || self.tf_items & #NIT_SECURITY_CAMERA || self.tf_items & #NIT_TELEPORTER || self.cutf_items & #CUTF_FIELDGEN || self.cutf_items & #CUTF_DISPENSER)) 
+			  ((self.cutf_items & #CUTF_SENSOR) || (self.cutf_items & #CUTF_SENTRYGUN) || self.tf_items & #NIT_TESLA || self.tf_items & #NIT_SECURITY_CAMERA || self.tf_items & #NIT_TELEPORTER || self.cutf_items & #CUTF_FIELDGEN || self.cutf_items & #CUTF_DISPENSER || self.cutf2_items & #CUTF2_MINI_SENTRY)) 
 		TeamFortress_EngineerBuild();
 
 	// CTF Support Impulses
