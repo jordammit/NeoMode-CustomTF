@@ -60,6 +60,17 @@ Zero-Gravity gun
 
 .vector orig_origin; // January 2024 OfN
 
+// STAL: Neo Mode, Neo's zero gravity gun grabs enemy players
+.entity zg_carrier;    // on a held player: who holds him
+.float zg_holdend;     // he drops then
+.float zg_nograb;      // no grabbing him again before this
+.entity zg_thrower;    // who threw him
+.float zg_thrown;      // when; a fall that kills before landing is the thrower's frag
+#define ZG_HOLD_TIME     3
+#define ZG_REGRAB_TIME   3
+#define ZG_THROW_SPEED   600  // T_DaedalusTouch's jump, 400, times 1.5 for Gymnast
+#define ZG_HEAVY_SPEED   0.3  // carrying a sentry gun or tesla: 70% slower
+
 
 void (entity pickuper, float toss) zg_drop;
 float (entity pickupee) zg_getpickupdist;
@@ -191,8 +202,24 @@ float (entity source, entity targ) zg_infront =
 };
 
 
+// STAL: Neo grabs a living enemy player nobody holds and he didn't just let go
+float (entity grabber, entity test) ZG_CanGrabPlayer =
+{
+	if (!neo || grabber != neoLives || test == grabber)
+		return #FALSE;
+	if (test.classname != "player" || test.health <= 0 || test.deadflag != #DEAD_NO)
+		return #FALSE;
+	if (test.playerclass == #PC_UNDEFINED || test.zg_carrier != world || test.zg_nograb > time)
+		return #FALSE;
+	if (Teammate(grabber, test))
+		return #FALSE;
+	return #TRUE;
+};
+
 float (entity tester_e, entity test) zg_invalidtarget =
 {
+	local float grab;
+
 //	if (test.classname == "detpack")
 //		return FALSE;
 	//if (test.classname == "merchant")
@@ -224,7 +251,12 @@ float (entity tester_e, entity test) zg_invalidtarget =
 		return 3;
 #endif
 	if (test.flags & #FL_CLIENT)
+	{
+		grab = ZG_CanGrabPlayer(tester_e, test); // STAL: Neo Mode
+		if (grab)
+			return #FALSE;
 		return #TRUE;
+	}
 	if (test.health > 0 && IsMonster(test))//test.is_monster == 1)
 		return #TRUE;
 		
@@ -285,6 +317,7 @@ entity (entity source) zg_findtarget =
 void () zg_think =
 {
 	local entity pickuper, pickupee;
+	local float zgreach, zgdist;
 
 	pickuper = self.owner;
 	pickupee = self.owner.pickedupobject_hands;
@@ -298,9 +331,26 @@ void () zg_think =
 		zg_drop (pickuper, #FALSE);
 
 	// OfN - January 2024 - Drop the stuff if no grav gun weapon (judoed for example)
-	if (!(pickuper.weapons_carried & #WEAP_ZG_GUN))
+	if (!(pickuper.cutf2_items & #CUTF2_ZG_GUN)) // STAL: a cutf2 item now
 		zg_drop (pickuper, #FALSE);
 	// End OfN
+
+	// STAL: a held player drops when the hold runs out; ZG_CarriedPreThink moves him
+	if (pickupee.classname == "player")
+	{
+		if (time >= pickupee.zg_holdend || !pickupee.is_connected)
+		{
+			zg_drop (pickuper, 2);
+			return;
+		}
+		zgreach = zg_getpickupdist(pickupee);
+		zgdist = vlen(pickuper.origin - pickupee.origin);
+		if (zgdist > zgreach + 32)
+		{
+			zg_drop (pickuper, 2);
+			return;
+		}
+	}
 
 	makevectors (pickuper.v_angle);
 
@@ -332,6 +382,7 @@ void () zg_think =
 #endif
 	trace_endpos = (pickuper.origin + '0 0 16') + v_forward*zg_getpickupdist(pickupee);
 
+	if (pickupee.classname != "player") // STAL
 	zg_movetowards (pickuper, pickupee, trace_endpos);
 
 	self.nextthink = time + 0.05;
@@ -364,6 +415,28 @@ void () zg_think =
 	}
 };
 
+
+// STAL: lets go of a held player. Fire throws him (toss 0), a hold that runs
+// out or a carrier who can't throw just drops him (2, or no gun)
+void (entity pickuper, entity pickupee, float toss) ZG_ReleasePlayer =
+{
+	pickupee.zg_carrier = world;
+	pickupee.zg_nograb = time + #ZG_REGRAB_TIME;
+	if (pickupee.movetype != #MOVETYPE_FLY)
+		pickupee.oldmovetype = pickupee.movetype; // died while held: keep the death's
+	TeamFortress_SetSpeed(pickupee);
+
+	if (toss == 2 || pickuper.health <= 0 || pickupee.health <= 0)
+		return;
+	if (!(pickuper.cutf2_items & #CUTF2_ZG_GUN))
+		return;
+	pickupee.velocity_z = pickupee.velocity_z / 3;
+	pickupee.velocity = pickupee.velocity + v_forward * #ZG_THROW_SPEED;
+	if (pickupee.velocity_z < 200)
+		pickupee.velocity_z = 200;
+	pickupee.zg_thrower = pickuper;
+	pickupee.zg_thrown = time;
+};
 
 void (entity pickuper, float toss) zg_drop =
 {
@@ -438,7 +511,9 @@ void (entity pickuper, float toss) zg_drop =
 	}
 #endif
 
-	if (toss == 1) {
+	if (pickupee.classname == "player")
+		ZG_ReleasePlayer(pickuper, pickupee, toss); // STAL: Neo's grab
+	else if (toss == 1) {
 		pickupee.velocity = v_forward * 500;
 
 		if (pickupee.oldmovetype != #MOVETYPE_FLY && pickupee.oldmovetype != #MOVETYPE_FLYMISSILE)
@@ -447,6 +522,7 @@ void (entity pickuper, float toss) zg_drop =
 		pickupee.velocity_z = pickupee.velocity_z + 10;	// *
 
 	// before we reset owner, check if we're inside him
+	if (pickupee.classname != "player") // STAL
 	if (InSolid(pickupee)) {
 		oldself = self;
 		self = pickupee;
@@ -465,6 +541,7 @@ void (entity pickuper, float toss) zg_drop =
 
 	// reset weaponmodel
 	if (pickuper.health > 0) {
+		TeamFortress_SetSpeed(pickuper); // STAL: a heavy building put down
 		oldself = self;
 		self = pickuper;
 		W_SetCurrentAmmo ();
@@ -495,6 +572,8 @@ void (entity pickuper) zg_pickup =
 	// make sure we're not already picking something up
 	if (pickuper.pickedupobject_hands != world)
 		return;
+	if (pickuper.zg_carrier != world)
+		return; // STAL: Neo holds us
 
 /*
 	// check if there's nothing within reach
@@ -516,6 +595,13 @@ void (entity pickuper) zg_pickup =
 	}
 	*/
 
+	if (trace_ent.classname == "player") // STAL: Neo's grab
+	{
+		zg_drop (trace_ent, 2); // whatever he was carrying
+		trace_ent.zg_carrier = pickuper;
+		trace_ent.zg_holdend = time + #ZG_HOLD_TIME;
+	}
+
 	// setup pickuper and pickupee
 	pickuper._oldowner = pickuper.owner;			// *
 	pickuper.owner = trace_ent;					// *
@@ -523,6 +609,8 @@ void (entity pickuper) zg_pickup =
 	trace_ent.oldmovetype = trace_ent.movetype;
 	trace_ent.movetype = #MOVETYPE_FLY;
 	trace_ent.pickedupobject_hands = trace_ent;		// * for knowing if it's picked up, FIXME: need to somehow know the pickuper entity
+	if (trace_ent.classname == "player")
+		trace_ent.pickedupobject_hands = world; // STAL: his own gun's slot
 
 	//ORIGINAL CODE -> trace_ent.flags = trace_ent.flags - #FL_ONGROUND;	// *
 	trace_ent.flags = trace_ent.flags - (trace_ent.flags & #FL_ONGROUND); // January 2024
@@ -533,6 +621,9 @@ void (entity pickuper) zg_pickup =
 
 
 	pickuper.pickedupobject_hands = trace_ent;
+	TeamFortress_SetSpeed(pickuper); // STAL: a sentry gun or tesla is heavy
+	if (trace_ent.classname == "player")
+		TeamFortress_SetSpeed(trace_ent); // STAL: no walking while held
 
 	// OfN - January 2024 - Store original angles of the entity being picked up
 	trace_ent.dest1 = trace_ent.angles;
@@ -569,6 +660,63 @@ void (entity pickuper) zg_pickup =
 #endif
 };
 
+
+// STAL: from PlayerPreThink: moves a player Neo holds; a throw ends on landing
+void () ZG_CarriedPreThink =
+{
+	local entity c;
+	local vector zgdest;
+	local float zgreach;
+
+	if (self.zg_thrown)
+	if (self.flags & #FL_ONGROUND)
+	if (time > self.zg_thrown + 0.2)
+		self.zg_thrown = 0;
+
+	c = self.zg_carrier;
+	if (c == world)
+		return;
+	if (c.pickedupobject_hands != self || !c.is_connected)
+	{
+		self.zg_carrier = world; // the hold ended without zg_drop
+		if (self.movetype == #MOVETYPE_FLY)
+			self.movetype = self.oldmovetype;
+		TeamFortress_SetSpeed(self);
+		return;
+	}
+	makevectors (c.v_angle);
+	zgreach = zg_getpickupdist(self);
+	zgdest = (c.origin + '0 0 16') + v_forward * zgreach;
+	self.velocity = c.velocity + (zgdest - self.origin) * 10;
+	self.flags = self.flags - (self.flags & #FL_ONGROUND);
+};
+
+// STAL: TeamFortress_SetSpeed's factor for the zero gravity gun
+float (entity p) ZG_SpeedFactor =
+{
+	local entity held;
+
+	if (p.zg_carrier != world)
+		return 0; // held by Neo
+	if (!skillset_neo)
+		return 1;
+	held = p.pickedupobject_hands;
+	if (held.classname == "building_sentrygun" || held.classname == "building_tesla")
+		return #ZG_HEAVY_SPEED;
+	return 1;
+};
+
+// STAL: a thrown player killed by the fall is the thrower's frag
+entity (entity targ, entity attacker) ZG_ThrowKiller =
+{
+	if (attacker != world || targ.deathtype != "falling")
+		return attacker;
+	if (!targ.zg_thrown || time > targ.zg_thrown + 10 || !targ.zg_thrower.is_connected)
+		return attacker;
+	targ.deathtype = "";
+	deathmsg = #DMSG_ZG_THROW;
+	return targ.zg_thrower;
+};
 
 void (entity pickuper, float toss) zg_togglepickup =
 {

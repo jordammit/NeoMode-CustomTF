@@ -1340,10 +1340,23 @@ void() JobCannibal;
 void(entity p) DivebomberRiseEnd;
 .vector deflect_dir;     // Deflector: direction the shield faces
 float deflector_busy;    // TRUE while a reflected shot is applied
+.entity deflect_holder;  //  the Deflector holding this projectile
+.void() deflect_think;   //  its think, paused while held
+.float deflect_left;     //  time its think had left
+.float deflect_speed;    //  its speed when caught
+.float deflect_mtype;    //  its movetype when caught
+.float deflect_solid;    //  its solid when caught
+.float deflect_dmg;      //  gunfire damage the shield holds
+.float deflect_shots;    //  gunfire hits the shield holds
+.float deflect_dmsg;     //  deathmsg of the last held hit
 void() JobDivebomber;
 void() DivebomberLaunch;
 void() JobDeflector;
 float(entity targ, entity inflictor, entity attacker, float damage) DeflectorReflectShot;
+float(entity targ, entity inflictor, entity attacker, float damage) DeflectorCatchMissile; // STAL
+float deflector_walls; // STAL: shields up with front walls
+void(float on) DeflectorWallsSolid; // STAL
+void(entity wall, entity attacker, float damage, float atype) DeflectorWallHit; // STAL
 float(entity p) HasFavor;
 float(entity p, entity opp, float badchance) FavorBadVs;
 float(entity p, float badchance) FavorBad;
@@ -1833,7 +1846,8 @@ float		rj; 				// Rocket Jump Modifier
 #define WEAP_MAUSER 		1048576
 #define WEAP_AIRF				2097152 //- OfN - airfist
 #define WEAP_LASERCANNON		4194304 //- OfN - LASER CANNON
-#define WEAP_ZG_GUN             4194304 // January 2024- It's either laser cannon or zero-gravity gun
+//#define WEAP_ZG_GUN             4194304 //- OfN January 2024 - It's either laser cannon or zero-gravity gun - STAL commented out December 2026
+#define WEAP_ZG_GUN             16777216 // STAL: no weapon bit, owned as CUTF2_ZG_GUN
 #define WEAP_SNG				8388608 // Last BIT!!!
 //MAX 24 BITS OF PRECISION IN FLOAT!
 
@@ -1914,6 +1928,7 @@ float		rj; 				// Rocket Jump Modifier
 #define CUTF2_CHARGER			8 //+25% charge speed (charges in 3s instead of 4s, or 4.5s instead of 6s).
 #define CUTF2_INITIALIZER		16 //+33% bonus starting damage
 #define CUTF2_FASTER_ROX		32 //+40% rockets and grenades, changed from +20% 2026-12-14
+// STAL: grenades and pipes dropped 2026-12-15
 #define CUTF2_HEAT_SEEKING		64 //Rockets track targets automagically
 #define CUTF2_LONG_BARREL		128 //Tightens Spread of Shotguns by 30%, Increases Range by 30%
 #define CUTF2_EXPLOSIVE_SHOT		256 //Increases Shot Damage, 20% of damage is AOE
@@ -1927,8 +1942,42 @@ float		rj; 				// Rocket Jump Modifier
 #define CUTF2_DROPS            65536 // December 2023
 #define CUTF2_AIRSTRIKE        131072 // August 2020
 #define CUTF2_FARPIPES         262144 // Almost June 2022
+#define CUTF2_ZG_GUN           524288 // STAL: ZG gun item
 #define CUTF2_POTION          1048576 // November 2024
 #define CUTF2_MINI_SENTRY     2097152 // STAL: Mini Sentry item
+
+.float cutf2_flags; // STAL backport: states, not items (no career save)
+#define CUTF2_HELPENABLED       4
+
+.float cutf3_items; // STAL: Nail/Rail upgrades, career parm17
+#define CUTF3_HEAT_NAILS        1 // STAL: Heat Seeking for nails
+#define CUTF3_MTF_RAILS         2 // STAL: MegaTF rail mode
+#define CUTF3_MTF_SUPER_RAILS   4 // STAL: MegaTF super rail mode
+#define CUTF3_JUMP_KIT          8 // STAL: wall running, double jump
+void() JK_Reset; // STAL: jumpkit
+void() Award_Reset; // STAL: awards system
+void() Award_Spawn;
+void(entity targ, entity attacker) Award_Death;
+void(entity targ, entity attacker, float awdmg) Award_Damage;
+void(entity victim, float legs) Award_Legs;
+void(entity p) Award_NeoStart;
+void(entity p) Award_NeoEnd;
+void(entity p, float bad) Award_Chance;
+void() Award_Print;
+.float rail_mode; // STAL: railgun mode in use (RAIL_MODE_*)
+#define RAIL_MODE_CUTF          0 // STAL: CuTF railgun
+#define RAIL_MODE_MTF           1 // STAL: MegaTF regular rails
+#define RAIL_MODE_MTF_SUPER     2 // STAL: MegaTF super rails
+#define HEAT_NAILS_SPEED        0.2  // STAL: heat nails fly at 20% speed, Needler-like (was 40%)
+#define HEAT_NAILS_STICK        3    // STAL: stuck nails fall out this long after the last hit
+#define HEAT_NAILS_DMG_MIN      0.4  // STAL: the first nail in does 40% damage
+#define HEAT_NAILS_DMG_STEP     0.1  // STAL: each nail already in adds 10%
+#define HEAT_NAILS_DMG_MAX      2    // STAL: up to double damage
+#define HEAT_NAILS_SHOWN        8    // STAL: stuck nails drawn per target, the rest still count
+#define HEAT_NAILS_AMMO_NG      10   // STAL: nails a heat nailgun shot takes
+#define HEAT_NAILS_AMMO_SNG     15   // STAL: nails a heat super nailgun shot takes
+.float heatnail_count; // STAL: heat nails stuck in this entity
+.float heatnail_end;   // STAL: when they fall out
 
 //CUTF2 constants
 #define CUTF2_LONG_BARREL_SPREAD_FACTOR 0.8 //80% normal spread
@@ -2195,7 +2244,9 @@ float		rj; 				// Rocket Jump Modifier
 #define PC_SCOUT_GRENADE_TYPE_2 	#GR_TYPE_ANTIGRAV	   //WK Was concs //	<- 2nd Type of Grenade this class has
 #define PC_SCOUT_GRENADE_INIT_1 	2		// Number of grenades of Type 1 this class has when respawned
 #define PC_SCOUT_GRENADE_INIT_2 	4		// Number of grenades of Type 2 this class has when respawned
-#define PC_SCOUT_TF_ITEMS			#NIT_SCANNER | #NIT_AUTOSCANNER | #NIT_HOVER_BOOTS | #NIT_HOVER_BOOTS_UPGRADE  // OfN Now with hover boots
+//#define PC_SCOUT_TF_ITEMS			#NIT_SCANNER | #NIT_AUTOSCANNER | #NIT_HOVER_BOOTS | #NIT_HOVER_BOOTS_UPGRADE  // OfN Now with hover boots - STAL commented out December 2026
+#define PC_SCOUT_TF_ITEMS			#NIT_SCANNER | #NIT_AUTOSCANNER // STAL: Jump Kit instead of hover boots
+#define PC_SCOUT_CUTF3ITEMS			#CUTF3_JUMP_KIT // STAL
 #define PC_SCOUT_CUTFITEMS				#CUTF_HOLO | #CUTF_AIRFISTUPGRADE // | #CUTF_CYBERAUG // OfN Scouts with holo now and cyberaug!
 #define PC_SCOUT_JOB			#JOB_THIEF
 #define PC_SCOUT_CUTF2ITEMS         #CUTF2_DROPS // August 2020
@@ -2923,6 +2974,7 @@ string() GetTimeLeftFormatted;
 #define DMSG_AIRSTRIKE          83 // August 2020
 #define DMSG_ENF_LASER          84 // March 2022
 #define DMSG_PLASMAGUN          86
+#define DMSG_ZG_THROW           87 // STAL: thrown by Neo-owned zg gun
 
 //Defs for objects a spikeshooter can spawn  Misc.qc
 #define SPAWNFLAG_SUPERSPIKE	1 
@@ -2953,6 +3005,12 @@ void(entity client, float ammount) BackFlash;
 .float rtd_cooldown; // STAL: next time `cmd rtd` is allowed for this player - see rtd.qc
 .float rtd_instagib;       // STAL: RTD instagib active until this time - supporting hook in cpstuff.qc (GetDamageOutFactor)
 .float rtd_chainlightning; // STAL: RTD chain lightning active until this time - supporting hook in combat.qc (TF_T_Damage)
+.float rtd_magdump; // STAL: RTD Mag Dump until this time (check hooks in weapons.qc)
+.float rtd_fatal;   // STAL: RTD Fatal Attraction until this time (hook in combat.qc)
+.float rtd_dmgmult; // STAL: RTD Helping Hand grunt damage factor (hook in cpstuff.qc)
+.entity rtd_helper; // STAL: RTD Helping Hand grunt's removal timer
+.float rtd_boomerang; // STAL: RTD Boomerang Shots until this time, hooks in weapons.qc
+.float rtd_boomback;  // STAL: RTD Boomerang Shots, this projectile is coming back
 
 // vote entity types
 #define VOTE_NONE			0
@@ -2963,6 +3021,7 @@ void(entity client, float ammount) BackFlash;
 #define VOTE_SWITCHMAP_NEO	5 // Neo mode
 #define VOTE_NEXTMAP_AGR	6 // PZ - AGR mode
 #define VOTE_SWITCHMAP_AGR	7 // PZ - AGR mode
+#define VOTE_USEOBJECT		8	// Gizmo - similar to admin use - STAL: was 4 in prozac coop, changed to 8 for neo
 
 // punish types
 //WK Not used... #define PUNISH_NONE		 0
@@ -2993,6 +3052,7 @@ void(entity client, float ammount) BackFlash;
 #define VOTESNEEDED_BAN 	0.5
 #define VOTESNEEDED_MAP 	0.5
 #define VOTESNEEDED_NEXTMAP 0.5
+#define VOTESNEEDED_USE		0.5
 
 //#define BAN_VOTED_TIME		0 // permanent ban
 #define BAN_VOTED_TIME		 60 // 60 minutes
@@ -3036,6 +3096,7 @@ float(entity inflictor, entity attacker, float damage, entity ignore, float td_f
 float trd_record;   // set TRUE just before the call; T_RadiusDamage clears it (nested calls don't record)
 float trd_recorded; // damage done (armour + health)
 float trd_didgoal;  // TRUE if it activated a detpack goal
+float trd_addflags; // STAL: TF_TD_ flags added to the next T_RadiusDamage only
 void(entity inflictor, entity attacker, float damage, entity ignore, float deathkind) T_DelayedRadiusDamage;
 
 // STAL Backport (2026-12-08): optimize.qc helpers

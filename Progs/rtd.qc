@@ -17,7 +17,7 @@
 
 // Number of distinct effects available. Update this if
 // you add or remove cases in RTD_DoEffect below.
-#define RTD_NUM_EFFECTS  25
+#define RTD_NUM_EFFECTS  29
 
 // Entity mode tunables. Used when `localinfo rtd_entmode`
 // is "on" - dice spawn around the map and force a roll on
@@ -1840,6 +1840,10 @@ float(float pick) RTD_EffectDuration =
     if (pick == 21) return 7;     // Chain Lightning
     if (pick == 22) return 7;     // Instagib
     if (pick == 23) return 7;     // Slippery
+    if (pick == 25) return 8;     // Helping Hand
+    if (pick == 26) return 10;    // Mag Dump
+    if (pick == 27) return 8;     // Boomerang Shots
+    if (pick == 28) return 8;     // Fatal Attraction
     return 2;                      // pick == 24 Chip damage / fall-through
 };
 
@@ -1856,18 +1860,321 @@ float(float pick) RTD_IsBad =
         return #TRUE;   // need a medic, the cursed, leg head
     if (pick == 23 || pick == 24)
         return #TRUE;   // slippery, ouch
+    if (pick == 27 || pick == 28)
+        return #TRUE;   // boomerang shots, fatal attraction
     return #FALSE;
+};
+
+// out of normal rolls; `cmd admin rtd` still forces them
+float(float pick) RTD_IsDisabled =
+{
+    if (pick == 4 || pick == 5 || pick == 18 || pick == 23)
+        return #TRUE;   // fire in the hole, red armor, leg head, slippery
+    return #FALSE;
+};
+
+float() RTD_RandomPick =
+{
+    local float pick, tries;
+
+    tries = 0;
+    while (tries < 20)
+    {
+        pick = floor(random() * #RTD_NUM_EFFECTS);
+        if (pick >= #RTD_NUM_EFFECTS)
+            pick = #RTD_NUM_EFFECTS - 1;
+        if (pick < 0)
+            pick = 0;
+        if (!RTD_IsDisabled(pick))
+            return pick;
+        tries = tries + 1;
+    }
+    return 0;
+};
+
+// HELPING HAND - Neo gets 2 grunts at 2.5x damage for 5s, Smiths 5 at half for 8s
+// Slot 9 keeps them out of the 3 summon slots
+
+#define RTD_HELP_SLOT  9
+
+void() RTD_HelperThink =
+{
+    local entity g;
+
+    g = self.enemy;
+    if (g != world && g.rtd_helper == self && g.classname == "monster_army")
+    {
+        spawn_tfog(g.origin);
+        RemoveWaypoint(g.martyr_enemy, g);
+        RemoveWaypoint(g.demon_one, g);
+        RemoveWaypoint(g.demon_two, g);
+        dremove(g);
+    }
+    dremove(self);
+};
+
+// Same set-up as TeleSoldier (army.qc), minus the slot
+float(entity p, vector spot, float mult, float life) RTD_HelperSpawn =
+{
+    local entity g, timer;
+
+    g = spawn();
+    g.#allowed_weapons = #WEAP_AXE | #WEAP_SHOTGUN | #WEAP_SUPER_SHOTGUN | #WEAP_NAILGUN | #WEAP_ROCKET_LAUNCHER;
+    g.real_owner = p;
+    g.classname = "monster_army";
+    setmodel(g, "progs/grunty.mdl");
+    setsize(g, '-16 -16 -24', '16 16 32');
+    setorigin(g, spot);
+    g.has_camera = 4;
+    g.increase_team1 = #RTD_HELP_SLOT;
+    g.increase_team2 = GetNameType(p, #RTD_HELP_SLOT, #TRUE);
+    MakeMonsterName(g);
+    g.#monster_type = #MONSTER_ARMY;
+
+    g.owner = p;
+    if (!CheckArea(g, p))
+    {
+        dremove(g);
+        return #FALSE;
+    }
+    g.owner = g;
+    spawn_tfog(g.origin);
+
+    if (neo)
+    {
+        if (p != neoLives)
+            g.skin = 3;
+        else
+            g.skin = 0;
+    }
+    else
+        g.skin = p.team_no - 1;
+
+    g.angles = '0 1 0' * p.v_angle_y;
+    g.movetype = #MOVETYPE_TOSS;
+    g.solid = #SOLID_SLIDEBOX;
+    g.health = #GRUNTY_HP;
+    g.max_health = g.health;
+    g.has_tesla = 1;
+    g.has_sensor = 1;
+    g.has_sentry = 2;
+    grunty_setstartframe(g);
+    g.th_stand = grunty_stand;
+    g.th_run = grunty_run;
+    g.th_missile = GruntyCheckFire;
+    g.th_pain = grunty_pain;
+    g.th_die = custom_grunt_die;
+    g.custom_speed = 10;
+    g.yaw_speed = 55;
+    g.weapons_carried = #WEAP_AXE + #WEAP_SHOTGUN + #WEAP_NAILGUN;
+    g.current_weapon = #WEAP_SHOTGUN;
+    g.tf_items = 0;
+    g.view_ofs = '0 0 22';
+    g.money = 100;
+    g.respawn_time = time + 20;
+    g.suicide_time = time + 20;
+    g.ammo_shells = 25;
+    g.ammo_nails = 50;
+    g.ammo_rockets = 8;
+    g.ammo_cells = 10;
+    g.maxammo_shells = 50;
+    g.maxammo_nails = 200;
+    g.maxammo_rockets = 20;
+    g.maxammo_cells = 100;
+    g.think = walkmonster_start;
+    g.nextthink = time + 0.2;
+    g.armorclass = 0;
+    g.touch = grunty_touch;
+    g.has_holo = time + 2;
+    g.is_detpacking = 1;
+    g.is_toffingadet = 2;
+    g.ltime = time;
+    g.martyr_enemy = world;
+    g.demon_one = world;
+    g.demon_two = world;
+    g.#monsterflag = #STRFLAG_MONSTER;
+    g.team_no = p.team_no;
+    g.aura = 0;
+    g.tfstate = 0;
+    g.all_active = 1;
+    GetRank(g);
+    g.is_connected = #TRUE;
+    g.flags = g.flags | #FL_MONSTER;
+    g.rtd_dmgmult = mult;
+
+    timer = spawn();
+    timer.classname = "rtd_helping_hand";
+    timer.enemy = g;
+    timer.think = RTD_HelperThink;
+    timer.nextthink = time + life;
+    g.rtd_helper = timer;
+    return #TRUE;
+};
+
+void(entity p) RTD_HelpingHandBegin =
+{
+    local float want, made, tries, mult, life;
+    local vector spot;
+
+    if (neo && p == neoLives)
+    {
+        want = 2;
+        mult = 2.5;
+        life = 5;
+    }
+    else
+    {
+        want = 5;
+        mult = 0.5;
+        life = 8;
+    }
+
+    made = 0;
+    tries = 0;
+    while (tries < 8 && made < want)
+    {
+        makevectors('0 1 0' * (p.v_angle_y + tries * 45));
+        spot = p.origin + v_forward * 64;
+        if (RTD_HelperSpawn(p, spot, mult, life))
+            made = made + 1;
+        tries = tries + 1;
+    }
+    if (!made)
+        sprint(p, #PRINT_HIGH, "No room for your helpers!\n");
+};
+
+// BOOMERANG SHOTS - past RTD_BOOM_RANGE projectiles turn back and home on the shooter
+// Pipes and grenades lob back on an arc; hitscan comes back on a chance roll
+#define RTD_BOOM_RANGE        500
+#define RTD_BOOM_TURN         0.25  // rockets and nails, share of the turn per tick
+#define RTD_BOOM_CHANCE       0.35  // hitscan
+#define RTD_BOOM_CHANCE_FAVOR 0.15
+
+float(entity p) RTD_BoomerangRoll =
+{
+    local float chance;
+
+    chance = #RTD_BOOM_CHANCE;
+    if (HasFavor(p))
+        chance = #RTD_BOOM_CHANCE_FAVOR;
+    if (random() < chance)
+        return #TRUE;
+    return #FALSE;
+};
+
+void(entity e, entity p) RTD_BoomerangSteer =
+{
+    local vector to, flat, dir, boomaim;
+    local float dist, spd, t, grav;
+    local entity oself, oother;
+
+    to = p.origin + '0 0 16' - e.origin;
+    dist = vlen(to);
+
+    if (!e.rtd_boomback)
+    {
+        if (dist < #RTD_BOOM_RANGE)
+            return;
+        e.rtd_boomback = #TRUE;
+
+        if (e.classname == "grenade" || e.classname == "pipebomb")
+        {
+            // lob it back at the shooter on the same kind of arc
+            flat = to;
+            flat_z = 0;
+            spd = vlen(e.velocity - '0 0 1' * e.velocity_z);
+            if (spd < 300)
+                spd = 300;
+            t = vlen(flat) / spd;
+            if (t < 0.2)
+                t = 0.2;
+            grav = cvar("sv_gravity");
+            flat = normalize(flat);
+            e.velocity = flat * spd;
+            e.velocity_z = (to_z + 0.5 * grav * t * t) / t;
+            return;
+        }
+
+        // rockets and nails stop guiding or seeking themselves
+        e.think = SUB_Remove;
+        e.nextthink = time + 4;
+    }
+
+    if (e.classname == "pipebomb")
+        return; // lands at the shooter's feet
+    if (e.classname == "grenade")
+    {
+        if (dist < 48)
+        {
+            oself = self;
+            self = e;
+            GrenadeExplode();
+            self = oself;
+        }
+        return;
+    }
+
+    // the engine never lets a missile touch its owner, so hit them here
+    if (dist < 40)
+    {
+        oself = self;
+        oother = other;
+        self = e;
+        other = p;
+        e.touch();
+        self = oself;
+        other = oother;
+        return;
+    }
+
+    spd = vlen(e.velocity);
+    dir = normalize(e.velocity);
+    boomaim = normalize(to);
+    dir = dir * (1 - #RTD_BOOM_TURN) + boomaim * #RTD_BOOM_TURN;
+    dir = normalize(dir);
+    e.velocity = dir * spd;
+    e.angles = vectoangles(e.velocity);
+};
+
+void() RTD_BoomerangThink =
+{
+    local entity p, e;
+
+    p = self.owner;
+    if (p == world || !p.is_connected || p.health <= 0 || time >= p.rtd_boomerang)
+    {
+        dremove(self);
+        return;
+    }
+
+    e = nextent(world);
+    while (e)
+    {
+        if (e.owner == p)
+        if (e.classname == "rocket" || e.classname == "spike" || e.classname == "grenade" || e.classname == "pipebomb")
+            RTD_BoomerangSteer(e, p);
+        e = nextent(e);
+    }
+    self.nextthink = time + 0.05;
+};
+
+void(entity p) RTD_BoomerangBegin =
+{
+    local entity timer;
+
+    p.rtd_boomerang = time + 8;
+    timer = spawn();
+    timer.classname = "rtd_boomerang";
+    timer.owner = p;
+    timer.think = RTD_BoomerangThink;
+    timer.nextthink = time + 0.05;
 };
 
 void(entity p) RTD_ApplyEffect =
 {
     local float pick, bad;
 
-    pick = floor(random() * #RTD_NUM_EFFECTS);
-    if (pick >= #RTD_NUM_EFFECTS)
-        pick = #RTD_NUM_EFFECTS - 1;
-    if (pick < 0)
-        pick = 0;
+    pick = RTD_RandomPick(); // skips disabled effects
 
     // Favor (neo): a bad roll is re-rolled once
     if (HasFavor(p))
@@ -1875,14 +2182,12 @@ void(entity p) RTD_ApplyEffect =
         bad = RTD_IsBad(pick);
         if (bad)
         {
-            pick = floor(random() * #RTD_NUM_EFFECTS);
-            if (pick >= #RTD_NUM_EFFECTS)
-                pick = #RTD_NUM_EFFECTS - 1;
-            if (pick < 0)
-                pick = 0;
+            pick = RTD_RandomPick();
         }
     }
 
+    bad = RTD_IsBad(pick); // luck awards
+    Award_Chance(p, bad);
     RTD_DoEffect(p, pick);
 };
 
@@ -2111,6 +2416,39 @@ void(entity p, float pick) RTD_DoEffect =
         centerprint(p, "You rolled:\n\nSLIPPERY!\n");
         bprint(#PRINT_MEDIUM, p.netname, " just stepped on a banana peel!\n");
         RTD_SlipperyBegin(p);
+        return;
+    }
+
+    if (pick == 25)
+    {
+        // Helping Hand - temporary army grunts
+        centerprint(p, "You rolled:\n\nHELPING HAND!\n");
+        bprint(#PRINT_MEDIUM, p.netname, " calls in some backup!\n");
+        RTD_HelpingHandBegin(p);
+        return;
+    }
+    if (pick == 26)
+    {
+        // Mag Dump - no reloads, 3.5x fire rate for 10s
+        p.rtd_magdump = time + 10;
+        centerprint(p, "You rolled:\n\nMAG DUMP!\n");
+        bprint(#PRINT_MEDIUM, p.netname, " is emptying every magazine!\n");
+        return;
+    }
+    if (pick == 27)
+    {
+        // Boomerang Shots - 8s
+        centerprint(p, "You rolled:\n\nBOOMERANG SHOTS!\n");
+        bprint(#PRINT_MEDIUM, p.netname, "'s shots are coming back!\n");
+        RTD_BoomerangBegin(p);
+        return;
+    }
+    if (pick == 28)
+    {
+        // Fatal Attraction - double Void Body, shots pull you in, 8s
+        p.rtd_fatal = time + 8;
+        centerprint(p, "You rolled:\n\nFATAL ATTRACTION!\n");
+        bprint(#PRINT_MEDIUM, p.netname, " is drawn to every bullet!\n");
         return;
     }
 
@@ -2626,11 +2964,7 @@ void() RTD_Die_Touch =
     bprint(#PRINT_MEDIUM, other.netname, " rolls the dice!\n");
 
     // Roll a random effect.
-    pick = floor(random() * #RTD_NUM_EFFECTS);
-    if (pick >= #RTD_NUM_EFFECTS)
-        pick = #RTD_NUM_EFFECTS - 1;
-    if (pick < 0)
-        pick = 0;
+    pick = RTD_RandomPick(); // skips disabled effects
 
     // Lock the player out of further pickups for as long
     // as their effect runs. RTD_EffectDuration returns
@@ -2643,6 +2977,9 @@ void() RTD_Die_Touch =
     // RTD_Finish does in the normal flow. Some effect
     // helpers read `self` (e.g., the grenade-style ones
     // that swap self for the throw).
+    local float awbad; // luck awards
+    awbad = RTD_IsBad(pick);
+    Award_Chance(other, awbad);
     self = other;
     RTD_DoEffect(other, pick);
 

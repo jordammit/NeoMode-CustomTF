@@ -55,6 +55,7 @@ float(float pc) IsLegalClass;
 void() TeamFortress_SetHealth;
 void() TeamFortress_SetEquipment;
 void(entity p) TeamFortress_SetSpeed;
+float(entity p) ZG_SpeedFactor; // STAL
 void(entity p) TeamFortress_SetSkin;
 void(entity Viewer, float pc, float rpc) TeamFortress_PrintClassName;
 void() TeamFortress_RemoveTimers;
@@ -1950,6 +1951,11 @@ void(entity p) TeamFortress_SetSpeed =
 		p.maxspeed = p.maxspeed / 3;
 	}
 
+	// STAL: zero gravity gun: a heavy building, or held by Neo
+	local float zgf;
+	zgf = ZG_SpeedFactor(p);
+	p.maxspeed = p.maxspeed * zgf;
+
 
 
 	#ifdef QUAKE_WORLD
@@ -2300,6 +2306,7 @@ void() TeamFortress_SetEquipment =
 		self.tf_items_flags = 0;
 		self.cutf_items = 0;
 		self.cutf2_items = 0;
+		self.cutf3_items = 0;
 		self.done_custom = 0;
 
 		//Clear job without losing track of demons, etc.
@@ -2309,6 +2316,7 @@ void() TeamFortress_SetEquipment =
 	}
  //WK ------^
 		
+	JK_Reset(); // STAL: Jump Kit
 	self.hover_time = 0;
 	if (self.tf_items & #NIT_HOVER_BOOTS)
 		self.hover_time = #MAX_HOVER_FUEL; //10 secs of hovering or so
@@ -2509,6 +2517,7 @@ void() TeamFortress_SetEquipment =
 		self.items_allowed = #PC_SCOUT_WEAPONS;
 
 		self.cutf2_items = #PC_SCOUT_CUTF2ITEMS; // STAL backport: no CUTF2_SUSPICIOUS
+		self.cutf3_items = #PC_SCOUT_CUTF3ITEMS; // STAL: Jump Kit
 		//kill_my_demons();
 
 		// set the weapon icons on the status bar
@@ -2802,10 +2811,6 @@ void() TeamFortress_SetEquipment =
 	else if ( self.playerclass == #PC_ENGINEER )
 	{
 		self.weapons_carried = self.weapons_carried | #PC_ENGINEER_WEAPONS;
-
-		#ifdef ZG_GUN
-		self.weapons_carried = self.weapons_carried | #WEAP_ZG_GUN;
-		#endif
 		self.ammo_rockets = #PC_ENGINEER_INITAMMO_ROCKET;
 		self.ammo_nails = #PC_ENGINEER_INITAMMO_NAIL;
 		self.ammo_shells = #PC_ENGINEER_INITAMMO_SHOT;
@@ -2831,6 +2836,9 @@ void() TeamFortress_SetEquipment =
 		self.items_allowed = #PC_ENGINEER_WEAPONS;
 		self.cutf_items = #PC_ENGINEER_CUTFITEMS;
 		self.cutf2_items = #PC_ENGINEER_CUTF2ITEMS; // STAL: Mini Sentry item
+		#ifdef ZG_GUN
+		self.cutf2_items = self.cutf2_items | #CUTF2_ZG_GUN; // STAL 12/2026: moved here as a cutf2 item
+		#endif
 
 		// set the weapon icons on the status bar
 		self.items = self.items | #IT_SHOTGUN | #IT_SUPER_SHOTGUN;

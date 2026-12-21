@@ -427,6 +427,23 @@ void(float inp) Menu_Guerilla_Input =
 	self.impulse = 0;
 };
 
+.entity mine_setter; // STAL: who set this mine off
+
+// STAL: the blast's attacker: a teammate of the owner who set it off, else the owner
+entity(entity mine) GuerillaBlaster =
+{
+	local entity setter;
+	local float mate;
+
+	setter = mine.mine_setter;
+	if (setter == world || setter == mine.owner || setter.classname != "player")
+		return mine.owner;
+	mate = Teammate(setter, mine.owner);
+	if (!mate)
+		return mine.owner;
+	return setter;
+};
+
 //======================================================================
 // A mine blows up
 
@@ -438,6 +455,7 @@ void() GuerillaExplode =
 
 	local string st,st2;
 	local float charged;
+	local entity blaster;
 	
 	if (time < self.heat + #GUERILLA_ACTIVATE_TIME)
 		charged = #FALSE;
@@ -503,11 +521,13 @@ void() GuerillaExplode =
 				sprint(self.owner,#PRINT_HIGH,"Your ",st,st2," mine explodes\n");			 
 		}
 
+		trd_addflags = #TF_TD_NOCURSE; // STAL: mine teamkills don't count toward the curse
+		blaster = GuerillaBlaster(self);
 		if (!charged) //If not charged, do less damage when blowing up
-		   T_RadiusDamage (self, self.owner, #MINE_UNARMED_DMG, world); //- damage was 80
+		   T_RadiusDamage (self, blaster, #MINE_UNARMED_DMG, world); //- damage was 80
 		else 
 		{
-		   T_RadiusDamage (self, self.owner, hitdamage, world); //- damage was 160
+		   T_RadiusDamage (self, blaster, hitdamage, world); //- damage was 160
 		   
 		   // legdamage for lvl2 and lvl3 mines if was hit from below (on ground usually)
 		   if (legdmg)
@@ -662,13 +682,25 @@ void(entity mine_owner) DetonateMines =
 
 void(vector startpos) GuerillaMineSweep =
 {
-	local entity head;
+	local entity head, setter;
+
+	// STAL: the shooter: the player, a projectile's owner, or a building's owner
+	setter = self;
+	if (setter.classname != "player")
+		setter = self.owner;
+	if (setter.classname != "player")
+		setter = self.real_owner;
+	if (setter.classname != "player")
+		setter = self.owner.real_owner;
+	if (setter.classname != "player")
+		setter = world;
 	head = findradius(startpos, 30);	
 	while (head)
 	{
 		if (head.classname == "grenade" && head.netname == "land_mine") {
 				  
 		  head.has_tesla = 2; // "mine is destroyed" message on guerillaexplode()
+		  head.mine_setter = setter;
 		  head.think = GuerillaExplode;
 		  head.nextthink = time + 0.1;				
 				  

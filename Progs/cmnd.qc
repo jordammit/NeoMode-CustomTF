@@ -253,11 +253,11 @@ void(string cmdstr, string helpstr, string cmdlist, string finalstr) CmdHelpPars
 };
 
 #define CMDS "Help Game Vote Admin Special Cheater"
-#define CMDS_ADMIN_ADMIN "LogOut OnLine Get Team Skin Kick Ban Mute Cuff CeaseFire"
+#define CMDS_ADMIN_ADMIN "LogOut OnLine Get Team Skin Kick Ban Mute Cuff CeaseFire Use Rtd"
 #define CMDS_ADMIN_USER "OnLine Tell LogIn LogOut"
 #define CMDS_BUILD "Sentry Tesla MiniTurret Camera Sensor Teleporter Dispenser FieldGen"
 #define CMDS_GAME "Drop SName Build DelMini" // summon
-#define CMDS_VOTE "Map NextMap Kick Ban Mute Curse Cuff"
+#define CMDS_VOTE "Map NextMap Kick Ban Mute Curse Cuff Use"
 #define CMDS_SPECIAL "GetLit GetSky GetHRT"
 
 void(float command) CmdHelp =
@@ -395,6 +395,16 @@ float() HisMapVoteAllowed =
 
 //==============================================================
 // Returns TRUE if self has a "punisheable" valid client
+
+float() IsVoteAllowedGeneric = {
+	if ( current_voteent != world ) {
+		CmdMsg( "Already running a vote!\n" );
+		return #FALSE;
+	}
+	return #TRUE;
+};
+
+//===================================================================
 
 float() HisPunishmentAllowed =
 {	 
@@ -1227,6 +1237,10 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 					return #TRUE;
 				}
 			}
+			else if (!strcasecmp(arg2, "use")) {
+				Admin_Use ();
+				return #TRUE;
+			}
 			else if (!strcasecmp(arg2,"rtd")) // STAL: force a rtd dice roll status on a player
 			{
 				// No effect number argument: print usage.
@@ -1240,9 +1254,9 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 
 				// Validate the effect number.
 				tmpf = stof(arg3);
-				if (tmpf < 0 || tmpf > 24)
+				if (tmpf < 0 || tmpf >= #RTD_NUM_EFFECTS) // STAL: was > 24
 				{
-					CmdBadArg("RTD: Bad effect number ¢",arg3,"¢ passed in!\nValid range is 0-24.\n");
+					CmdBadArg("RTD: Bad effect number ¢",arg3,"¢ passed in!\nValid range is 0-28.\n");
 					return #TRUE;
 				}
 
@@ -1678,6 +1692,12 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 				return #TRUE;
 			}
 
+			else if (!strcasecmp(arg3,"use")) // STAL: help for the ported use vote
+			{
+				CmdMsg("Aim at a door, plat, train or button and type cmd vote use to vote to work it.\n");
+				return #TRUE;
+			}
+
 			// Unknown vote command help request
 			CmdBadArg("Èåìð: Invalid vote command ¢",arg3,"¢ passed in!\nType ¢cmd help vote¢ to see possible commands.\n");
 			return #TRUE;
@@ -1748,6 +1768,12 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 			else if (!strcasecmp(arg3,"cuff"))
 			{
 				CmdHelp(#CMDHELP_ADMIN_CUFF);
+				return #TRUE;
+			}
+
+			else if (!strcasecmp(arg3,"use")) // STAL: help for the ported admin use
+			{
+				CmdMsg("Aim at a door, plat, train or button and type cmd admin use to work it.\n");
 				return #TRUE;
 			}
 
@@ -2086,6 +2112,14 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 				CmdClientErr(arg3);
 				return #TRUE;
 			}
+		}
+
+		else if ( !strcasecmp( arg2, "use" ) ) {
+			if (self.goal_no > time) // STAL backport: the per-user vote delay
+				CmdMsg("You just have ran a vote!\n");
+			else if ( IsVoteAllowedGeneric() )
+				StartUseObjectVote ();
+			return #TRUE;
 		}
 
 		// Unknown vote command

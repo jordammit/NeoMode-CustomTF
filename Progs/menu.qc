@@ -76,7 +76,7 @@ float() NormalTF; //WK Returns true on a normal 2 team map
 #define MENU_HEALTH 				42
 #define MENU_ARMOR				43
 #define MENU_SPECIAL				44
-#define MENU_SPECIAL2				45
+#define MENU_ENGINEERING2			45
 #define MENU_GREN1				46
 #define MENU_GREN2				47
 #define MENU_ENGINEERING			48
@@ -204,8 +204,8 @@ void() Menu_Armor;
 void(float inp) Menu_Armor_Input;
 void() Menu_Special;
 void(float inp) Menu_Special_Input;
-void() Menu_Special2;
-void(float inp) Menu_Special2_Input;
+void() Menu_Engineering2;
+void(float inp) Menu_Engineering2_Input;
 void() Menu_Gren1;
 void(float inp) Menu_Gren1_Input;
 void() Menu_Gren2;
@@ -222,6 +222,7 @@ void() Menu_Option;
 void(float inp) Menu_Option_Input;
 void() Menu_Knocktation;
 void(float inp) Menu_Knocktation_Input;
+void(float inp) PrintCuTF_Menu_Help;
 void() Menu_NailWeapon;
 void(float inp) Menu_NailWeapon_Input;
 void() Menu_MoreSpecial;
@@ -565,9 +566,9 @@ void() Player_Menu =
 	{
 		Menu_MoreSpecial();
 	}
-	else if (self.current_menu == #MENU_SPECIAL2)
+	else if (self.current_menu == #MENU_ENGINEERING2)
 	{
-		Menu_Special2();
+		Menu_Engineering2();
 	}
 	else if (self.current_menu == #MENU_GREN1)
 	{
@@ -899,12 +900,12 @@ void() Menu_Class =
 				if (x - (2 * floor(x / 2)) == 0) // x mod 2 == 0
                 {
                     banner_with_resume = strcat(resume_suffix, "\n\n\n\n Neo Mode - ΒΕΤΑ \n");
-					CenterPrint2(self, " Γθοοσε ωους γμασσ \n\n.. Scout   \n.. Sniper  \n.. Soldier \n.. Demoman \n.. Medic   \n.. Hwguy   \n.. Pyro    \n.. Spy     \n.. Engineer\n\n.. Γυστον! \n", banner_with_resume);
+					Neo_ClassMenu(" Γθοοσε ωους γμασσ \n\n.. Scout   \n.. Sniper  \n.. Soldier \n.. Demoman \n.. Medic   \n.. Hwguy   \n.. Pyro    \n.. Spy     \n.. Engineer\n\n.. Γυστον! \n", banner_with_resume); // STAL: Neo current game info at the top, updates dynamically
                 }
 				else
                 {
                     banner_with_resume = strcat(resume_suffix, "\n\n\n\n Neo Mode - BETA \n");
-					CenterPrint2(self, " Γθοοσε ωους γμασσ \n\n.. Scout   \n.. Sniper  \n.. Soldier \n.. Demoman \n.. Medic   \n.. Hwguy   \n.. Pyro    \n.. Spy     \n.. Engineer\n\n.. Γυστον! \n", banner_with_resume);
+					Neo_ClassMenu(" Γθοοσε ωους γμασσ \n\n.. Scout   \n.. Sniper  \n.. Soldier \n.. Demoman \n.. Medic   \n.. Hwguy   \n.. Pyro    \n.. Spy     \n.. Engineer\n\n.. Γυστον! \n", banner_with_resume); // STAL: Neo current game info at the top, updates dynamically
                 }
 			}
 			else
@@ -1122,6 +1123,12 @@ void(float inp) Menu_Input =
 		Menu_VoteMap_Input(inp);
 	else if (self.current_menu == #MENU_BUILDING_FRAG_UPGRADE)
 		Menu_BuildingFragUpgrade_Input(inp);
+	// May 2022
+	#ifdef ENABLE_CUSTOM_MENU_HELP
+	else if (self.cutf2_flags & #CUTF2_HELPENABLED && inp >= 1 && (inp <= 7 || (inp == 8 && self.current_menu == #MENU_SNIPER_WEAPON)) && self.current_menu >= #MENU_SNIPER_WEAPON && self.current_menu <= #MENU_MORE_SPECIAL) // STAL: A slot 8 item, whatever I guess
+			PrintCuTF_Menu_Help(inp);
+	#endif
+	// End May 2022
 	else if (self.current_menu == #MENU_SNIPER_WEAPON) //WK --
 		Menu_SniperWeapon_Input(inp);
 	else if (self.current_menu == #MENU_ROCKET_WEAPON)
@@ -1144,8 +1151,8 @@ void(float inp) Menu_Input =
 		Menu_Special_Input(inp);
 	else if (self.current_menu == #MENU_MORE_SPECIAL)
 		Menu_MoreSpecial_Input(inp);
-	else if (self.current_menu == #MENU_SPECIAL2)
-		Menu_Special2_Input(inp);
+	else if (self.current_menu == #MENU_ENGINEERING2)
+		Menu_Engineering2_Input(inp);
 	else if (self.current_menu == #MENU_GREN1)
 		Menu_Gren1_Input(inp);
 	else if (self.current_menu == #MENU_GREN2)

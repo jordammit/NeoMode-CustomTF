@@ -654,6 +654,14 @@ void() JudokaRearm =
 		}
 
 		sprint(self.owner,#PRINT_HIGH,"You get your weapon back\n");
+		#ifdef ZG_GUN
+		if (self.current_weapon == #WEAP_ZG_GUN) // STAL: ZG gun is a cutf2 item
+		{
+			self.owner.cutf2_items = self.owner.cutf2_items | #CUTF2_ZG_GUN;
+			self.enemy.cutf2_items = self.enemy.cutf2_items - (self.enemy.cutf2_items & #CUTF2_ZG_GUN);
+		}
+		else
+		#endif
 		self.owner.weapons_carried = self.owner.weapons_carried | self.current_weapon;
 		TeamFortress_SetSpeed(self.owner);	//WK 3/2/7 Judo Speed fix
 
@@ -804,13 +812,19 @@ void() JobJudoka =
 
 		local float judofin;
 		judofin = GetSpecificJobFinished(trace_ent, #JOB_JUDOKA); // 0 if not a judoka
+		local float hasweap; // STAL: ZG gun owned through cutf2_items
+		hasweap = self.weapons_carried & trace_ent.current_weapon;
+		#ifdef ZG_GUN
+		if (trace_ent.current_weapon == #WEAP_ZG_GUN)
+			hasweap = self.cutf2_items & #CUTF2_ZG_GUN;
+		#endif
 		if (judofin > time || trace_ent.current_weapon == 0) {
 			//Hit fellow judoka or chaplan
 			sprint (self, #PRINT_HIGH, "You throw him with a mighty Seoi Otoshi\n");
 			deathmsg = #DMSG_JUDOKA;
 			TF_T_Damage (trace_ent, self, self, 120, #TF_TD_NOTTEAM, #TF_TD_MELEE); //WK 150
 		}
-		else if (self.weapons_carried & trace_ent.current_weapon) {
+		else if (hasweap) {
 			sprint (self, #PRINT_HIGH, "You knock his weapon out of his hands\n");
 			tWeapon.heat = 0; //I.e., we didn't take a weapon
 			trace_ent.attack_finished = time + #DISARM_TIME;			
@@ -852,6 +866,14 @@ void() JobJudoka =
 				self = oself;
 			}
 
+			#ifdef ZG_GUN
+			if (trace_ent.current_weapon == #WEAP_ZG_GUN) // STAL: ZG gun is a cutf2 item
+			{
+				self.cutf2_items = self.cutf2_items | #CUTF2_ZG_GUN;
+				trace_ent.cutf2_items = trace_ent.cutf2_items - (trace_ent.cutf2_items & #CUTF2_ZG_GUN);
+			}
+			else
+			#endif
 			self.weapons_carried = self.weapons_carried | trace_ent.current_weapon;
 			self.current_weapon = trace_ent.current_weapon;
 			W_SetCurrentAmmo();

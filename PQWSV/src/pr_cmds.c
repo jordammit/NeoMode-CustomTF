@@ -3854,7 +3854,9 @@ void PF_getlocaltime(void)
 	strcat(result, ":");
 	sprintf(tstr, "%02d", now->tm_sec);
 	strcat(result, tstr);*/
-	snprintf(result, MAX_BUFFER_STRINGS_LEN, "%d", now->tm_year + 1900);
+	// STAL: date and time; starts with the year, so PZ's stof() still gets it
+	snprintf(result, MAX_BUFFER_STRINGS_LEN, "%d-%02d-%02d %02d:%02d:%02d", now->tm_year + 1900,
+		now->tm_mon + 1, now->tm_mday, now->tm_hour, now->tm_min, now->tm_sec);
 
 	//G_INT(OFS_RETURN) = PR_SetString(result);
 	RETURN_STRING(result);

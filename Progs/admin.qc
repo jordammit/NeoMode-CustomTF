@@ -1267,3 +1267,30 @@ void() Admin_Check =
 	else
 		sprint(self, #PRINT_HIGH, "No target client selected!\n");
 };
+
+//==================================================
+
+// Gizmo
+float( entity object ) IsValidUseObject;
+string( entity object ) GetUseObjectAction;
+string( entity object ) GetUseObjectName;
+void( entity object ) UseObject;
+void() Admin_Use =
+{
+	local string objectName, objectAction;
+
+	makevectors( self.v_angle );
+	traceline( self.origin + '0 0 16', ( self.origin + '0 0 16' ) + v_forward * 4096, #TL_ANY_SOLID, self );
+
+	if ( !IsValidUseObject( trace_ent ) ) {
+		sprint( self, #PRINT_HIGH, trace_ent.classname );
+		sprint( self, #PRINT_HIGH, " is not a valid object to use\n" );
+		return;
+	}
+
+	objectName = GetUseObjectName( trace_ent );
+	objectAction = GetUseObjectAction( trace_ent );
+
+	bprint( #PRINT_HIGH, "The admin ", self.netname, " forces a ", objectName, " to ", objectAction, "\n" );
+	UseObject( trace_ent );
+};

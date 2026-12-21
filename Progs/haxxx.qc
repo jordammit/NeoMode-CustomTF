@@ -1068,6 +1068,7 @@ void(float input) InitiateInterface =
 
 	sound(self.hack_target,#CHAN_MISC,"weapons/cambeep.wav",1, #ATTN_NORM);
 	
+	if (skillset_neo) te.heat = te.heat * 0.5; // STAL: neo mode halfs hack time
 	makeImmune(self,time + te.heat); //- OfN - WORKS? yup
 
 	te.ltime = te.heat;

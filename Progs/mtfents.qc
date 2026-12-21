@@ -836,6 +836,9 @@ void() monster_turret =
 	if (self.respawn_time <= 0)
 		self.respawn_time = #MTF_TURRET_DEFAULT_RESPAWNTIME;
 
+	if (neo) // STAL: in Neo Mode map turrets are always on the Smith team
+		self.team_no = 2;
+
 	// Store original team number for respawn restoration
 	self.has_fieldgen = self.team_no;
 
@@ -1638,6 +1641,43 @@ void() MTF_TurretEngage =
 //========================================================================================================
 // Checks for enemies in range
 
+// STAL: Neo Mode, map turrets only shoot Neo and Neo's summons
+float(float maxrange) MTF_TurretLookForNeo =
+{
+	local entity te;
+
+	if (!neoLives)
+		return #FALSE;
+
+	te = findradius(self.origin, maxrange);
+
+	while (te)
+	{
+		if (te == neoLives)
+		{
+			if (visible4(te,self))
+			if (Pharse_Client(te, self, 0, 0, 0, 0))
+			{
+				self.enemy = te;
+				return #TRUE;
+			}
+		}
+		else if (self.all_active & #IMPROVED_FOUR)
+		if (te.#monsterflag == #STRFLAG_MONSTER)
+		if (te.real_owner == neoLives)
+		if (te.health > 0)
+		if (visible4(te,self))
+		{
+			self.enemy = te;
+			return #TRUE;
+		}
+
+		te = te.chain;
+	}
+
+	return #FALSE;
+};
+
 float() MTF_TurretLookAround =
 {
 	if (ceasefire)
@@ -1647,6 +1687,10 @@ float() MTF_TurretLookAround =
 	local float maxrange;
 
 	maxrange = MTF_GetTurretRange(); // Improved circuits increases range
+
+	if (neo) // STAL: in Neo Mode only Neo, unless Neo hacked this turret
+	if (self.team_no != neoLives.team_no)
+		return MTF_TurretLookForNeo(maxrange);
 	
 	te = findradius(self.origin, maxrange);
 

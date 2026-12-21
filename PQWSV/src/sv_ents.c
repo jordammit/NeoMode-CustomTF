@@ -526,6 +526,7 @@ static void SV_WritePlayersToClient (client_t *client, client_frame_t *frame, by
 	usercmd_t cmd;
 	int hideent = 0;
 	int trackent = 0;
+	int plmodel, plskin; // STAL
 	qbool hide_players = fofs_hide_players && ((eval_t *)((byte *)&(client->edict)->v + fofs_hide_players))->_int;
 
 	if (fofs_hideentity)
@@ -598,14 +599,24 @@ static void SV_WritePlayersToClient (client_t *client, client_frame_t *frame, by
 
 		pflags = PF_MSEC | PF_COMMAND;
 
-		if (ent->v.modelindex != sv_playermodel)
+		// STAL: the mod's plain-model vwep for clients without ZQ_VWEP
+		plmodel = (int)ent->v.modelindex;
+		plskin = (int)ent->v.skin;
+		if (fofs_vw_plainmodel && fofs_vw_plainskin && !(client->extensions & Z_EXT_VWEP)
+			&& plmodel == sv_playermodel && EdictFieldFloat(ent, fofs_vw_plainmodel) > 0)
+		{
+			plmodel = (int)EdictFieldFloat(ent, fofs_vw_plainmodel);
+			plskin = (int)EdictFieldFloat(ent, fofs_vw_plainskin);
+		}
+
+		if (plmodel != sv_playermodel)
 			pflags |= PF_MODEL;
 		for (i=0 ; i<3 ; i++)
 			if (ent->v.velocity[i])
 				pflags |= PF_VELOCITY1<<i;
 		if (ent->v.effects)
 			pflags |= PF_EFFECTS;
-		if (ent->v.skin || ent->v.modelindex >= 256)
+		if (plskin || plmodel >= 256)
 			pflags |= PF_SKINNUM;
 		if (ent->v.health <= 0)
 			pflags |= PF_DEAD;
@@ -731,13 +742,20 @@ static void SV_WritePlayersToClient (client_t *client, client_frame_t *frame, by
 				MSG_WriteShort (msg, ent->v.velocity[i]);
 
 		if (pflags & PF_MODEL)
-			MSG_WriteByte (msg, ent->v.modelindex);
+			MSG_WriteByte (msg, plmodel);
 
 		if (pflags & PF_SKINNUM)
-			MSG_WriteByte (msg, (int)ent->v.skin | (((pflags & PF_MODEL)&&(ent->v.modelindex >= 256))<<7));
+			MSG_WriteByte (msg, plskin | (((pflags & PF_MODEL)&&(plmodel >= 256))<<7));
 
 		if (pflags & PF_EFFECTS)
-			MSG_WriteByte (msg, TranslateEffects(ent));
+		{
+			int fx = TranslateEffects(ent);
+
+			// STAL: the mod flags viewers whose client has no EF_GREEN glow (FTE)
+			if (fofs_fx_greenblue && (fx & EF_GREEN) && EdictFieldFloat(client->edict, fofs_fx_greenblue))
+				fx = (fx & ~EF_GREEN) | EF_BLUE;
+			MSG_WriteByte (msg, fx);
+		}
 
 		if (pflags & PF_WEAPONFRAME)
 			MSG_WriteByte (msg, ent->v.weaponframe);
@@ -900,6 +918,8 @@ void SV_WriteEntitiesToClient (client_t *client, sizebuf_t *msg, qbool recorder)
 		}
 
 		pvs = CM_FatPVS (org); // search some PVS
+		if (fofs_vw_plainview) // STAL: tells the mod this client can't draw vweps
+			EdictFieldFloat(clent, fofs_vw_plainview) = !(client->extensions & Z_EXT_VWEP);
 		max_packet_entities = (client->fteprotocolextensions & FTE_PEXT_256PACKETENTITIES) ? MAX_PEXT256_PACKET_ENTITIES : MAX_PACKET_ENTITIES;
 
 		if (client->disable_updates_stop > realtime)

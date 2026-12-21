@@ -1084,8 +1084,12 @@ float(entity p, entity opp, float badchance) FavorBadRoll =
 	r = random();
 
 	if (r < c)
+	{
+		Award_Chance(p, #TRUE); // STAL: luck awards
 		return #TRUE;
+	}
 
+	Award_Chance(p, #FALSE);
 	return #FALSE;
 };
 

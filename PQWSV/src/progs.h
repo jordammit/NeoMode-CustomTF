@@ -196,6 +196,8 @@ extern int fofs_visibility;
 extern int fofs_hide_players;
 extern int fofs_teleported;
 extern int fofs_customize;	// STAL: DP_SV_CUSTOMIZEENTITYFORCLIENT
+extern int fofs_vw_plainmodel, fofs_vw_plainskin, fofs_vw_plainview; // STAL: vweps without ZQ_VWEP
+extern int fofs_fx_greenblue; // STAL: EF_GREEN as EF_BLUE for supported clients
 
 #define EdictFieldFloat(ed, fieldoffset) ((eval_t *)((byte *)&(ed)->v + (fieldoffset)))->_float
 #define EdictFieldVector(ed, fieldoffset) ((eval_t *)((byte *)&(ed)->v + (fieldoffset)))->vector

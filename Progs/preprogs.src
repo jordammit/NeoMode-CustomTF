@@ -122,5 +122,7 @@ fraglog.qc
 colortxt.qc
 zg_gun.qc
 aagun.qc
+jumpkit.qc
+awards.qc
 
 #endlist

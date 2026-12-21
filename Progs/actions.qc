@@ -798,7 +798,7 @@ void() TeamFortress_ReloadCurrentWeapon =
 		else if (self.current_weapon == #WEAP_LASERCANNON)
 		{
 			// January 2024
-            #ifdef ZG_GUN
+            #ifdef ZG_REPLACES_LASER // STAL: laser cannon kept
 			return;
 			#endif
 			if (self.reload_laser_cannon == 0)
@@ -1107,7 +1107,7 @@ void() TeamFortress_ReloadCurrentWeapon =
 		else if (self.current_weapon == #WEAP_LASERCANNON)
 		{
             // January 2024
-            #ifdef ZG_GUN
+            #ifdef ZG_REPLACES_LASER // STAL: laser cannon kept
 			return;
 			#endif
 			if (self.reload_laser_cannon == 0)

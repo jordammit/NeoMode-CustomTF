@@ -88,7 +88,10 @@ float() TeamFortress_TeamPutPlayerInTeam =
 float(float tno) TeamFortress_TeamGetColor =
 {
 	if (tno == 1)
+	{
+		if (neo) return #DARKGREEN; // STAL: make Neo show green, but keep on team 1
 		return #DARKBLUE;
+	}
 	if (tno == 2)
 	{
 		// Neo mode
@@ -111,6 +114,7 @@ void(float tno) TeamFortress_TeamSetColor =
 	if (tno == 1)
 	{
 		team1col = #DARKBLUE;
+		if (neo) team1col = #DARKGREEN; // STAL: Neo Mode
 		return;
 	}
 	if (tno == 2)
@@ -211,6 +215,14 @@ string(float tno) GetTeamName =
 //returns only the team color
 string(float tno) GetTrueTeamName =
 {
+	if (neo) // STAL: Neo Mode team names
+	{
+		if (tno == 1)
+			return "Îåï";
+		else if (tno == 2)
+			return "Óíôè";
+	}
+
 	if (tno == 1)
 		return "Âìõå";
 	else if (tno == 2)

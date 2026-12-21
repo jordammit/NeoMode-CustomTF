@@ -9,6 +9,8 @@ called when a player dies
 void(entity targ, entity attacker) AAGun_Obits;
 #endif
 
+entity(entity targ, entity attacker) ZG_ThrowKiller; // STAL
+
 void(entity targ, entity attacker) ClientObituary =
 {
 	local float rnum;
@@ -21,6 +23,9 @@ void(entity targ, entity attacker) ClientObituary =
 	if (prematch >= time)
 		return;
 	
+	attacker = ZG_ThrowKiller(targ, attacker); // STAL: Neo's zero gravity gun throw
+	Award_Death(targ, attacker); // STAL: Neo Mode awards, before Neo changes hands
+
 	// Neo mode: handles death events
 	if (neo) Neo_deathThink(targ, attacker);
 	
@@ -1390,7 +1395,12 @@ void(entity targ, entity attacker) ClientObituary =
 					}
 				}
 
-				if (deathmsg == #DMSG_CLUSTER_ROCKET)
+				if (deathmsg == #DMSG_ZG_THROW) // STAL
+				{
+					deathstring = " died of blunt-force trauma thanks to ";
+					deathstring2 = "\n";
+				}
+				else if (deathmsg == #DMSG_CLUSTER_ROCKET)
 				{
 					if (rnum < 0.5)
 					{

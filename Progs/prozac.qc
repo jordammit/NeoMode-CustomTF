@@ -26,6 +26,11 @@
 //     Going back to 242. There might be a faster tick/frame rate in MVDSV, or something.
 #define MOTD_FINISHED 242 //WK 1/7/7 420 //242		//Delay in 1/10th seconds for motd to show
 
+#ifdef ENABLE_CUSTOM_MENU_HELP
+.float lastjumped;
+#define MENUHELP_JUMPDELAY 1.25 // Seconds to trigger another jump and switch mode again
+#endif
+
 void() PrintProzacMOTD =
 {
 	local string st;

@@ -15,6 +15,7 @@ void(float in) PrintNotEnoughMoney;
 void(float cost, float type) BuyWeapon;
 void(float cost, float type) BuyCuTF;
 void(float cost, float type) BuyCuTF2;
+void(float cost, float type) BuyCuTF3; // STAL: Nail/Rail upgrades
 void(float cost, float type) BuyItem;
 void(float cost, float type) BuyJob;
 void(entity tif, float pain) RevealThief;
@@ -209,11 +210,10 @@ float() ComputeLoadoutCost =
 		total = total + #COST_GRENADELAUNCHER;
 	if (self.weapons_carried & #WEAP_LIGHTNING)
 		total = total + #COST_LIGHTNING;
-	#ifndef ZG_GUN
 	if (self.weapons_carried & #WEAP_LASERCANNON)
 		total = total + #COST_LASERCANNON;
-	#else
-	if (self.weapons_carried & #WEAP_ZG_GUN)
+	#ifdef ZG_GUN
+	if (self.cutf2_items & #CUTF2_ZG_GUN) // STAL: ZG gun item
 		total = total + #COST_ZG_GUN;
 	#endif
 	if (self.weapons_carried & #WEAP_MAUSER)
@@ -382,6 +382,16 @@ float() ComputeLoadoutCost =
 	if (self.weapons_carried & #WEAP_PLASMAGUN)
 		total = total + #COST_PLASMAGUN;
 
+	// === cutf3_items (CUTF3_*) === STAL: Nail/Rail upgrades
+	if (self.cutf3_items & #CUTF3_HEAT_NAILS)
+		total = total + #COST_HEAT_NAILS;
+	if (self.cutf3_items & #CUTF3_MTF_RAILS)
+		total = total + #COST_MTF_RAILS;
+	if (self.cutf3_items & #CUTF3_MTF_SUPER_RAILS)
+		total = total + #COST_MTF_SUPER_RAILS;
+	if (self.cutf3_items & #CUTF3_JUMP_KIT)
+		total = total + #COST_JUMPKIT;
+
 	// === Jobs (identity + extras), every profession slot ===
 	total = total + JobValueCost(self.job);
 	total = total + JobValueCost(self.job2);
@@ -505,6 +515,11 @@ void() DropToCustomClassGen =
 	//local string st;
 	sell_no = 0;
 
+	#ifdef ENABLE_CUSTOM_MENU_HELP
+	self.lastjumped = time + #MENUHELP_JUMPDELAY; // May 2022 - Intentionally doubled by addition, when the most usual thing would be to simply assign time alone
+	self.cutf2_flags = self.cutf2_flags - (self.cutf2_flags & #CUTF2_HELPENABLED); // STAL: was the cutf2_items reset
+	#endif
+
 	// STAL BACKPORT: preserve mode fires in two cases:
 	//
 	// 1. Re-customize after a finished custom build: done_custom & CUSTOM_FINISHED.
@@ -614,6 +629,7 @@ void() DropToCustomClassGen =
 			self.tf_items_flags = 0;
 			self.cutf_items = 0;
 			self.cutf2_items = 0;
+			self.cutf3_items = 0;
 			self.job = self.job - (self.job & (#JOB_ALL | #JOB_EXTRA1 | #JOB_EXTRA2));
 			self.job2 = 0; // multiple professions: the stock class has one
 			self.job3 = 0;
@@ -624,6 +640,7 @@ void() DropToCustomClassGen =
 				self.weapons_carried = #PC_SCOUT_WEAPONS;
 				self.tf_items = #PC_SCOUT_TF_ITEMS;
 				self.cutf_items = #PC_SCOUT_CUTFITEMS;
+				self.cutf3_items = #PC_SCOUT_CUTF3ITEMS; // STAL: Jump Kit
 				self.job = self.job | #PC_SCOUT_JOB;
 				self.tp_grenades_1 = #PC_SCOUT_GRENADE_TYPE_1;
 				self.tp_grenades_2 = #PC_SCOUT_GRENADE_TYPE_2;
@@ -936,6 +953,7 @@ void() DropToCustomClassGen =
 		self.tf_items = 0;
 		self.cutf_items = 0;
 		self.cutf2_items = 0;
+		self.cutf3_items = 0;
 		self.tf_items_flags = 0;
 		self.items = 0;
 		self.ammo_rockets = 0;
@@ -1474,6 +1492,29 @@ void(float cost, float item) BuyCuTF2 =
 	if (item & #CUTF2_SHINIGAMI) self.maxammo_shells = self.maxammo_shells + 75;
 
 	self.cutf2_items = self.cutf2_items | item;
+	self.money = self.money - cost;
+	PrintMoney();
+};
+
+// STAL: Nail/Rail upgrades
+void(float cost, float item) BuyCuTF3 =
+{
+	if (item == 0)
+		return;
+
+	if (self.cutf3_items & item) //We are selling
+	{
+		PrintRefund(cost);
+		self.cutf3_items = self.cutf3_items - item;
+		return;
+	}
+	if (cost > self.money)
+	{
+		PrintNotEnoughMoney(cost);
+		return;
+	}
+
+	self.cutf3_items = self.cutf3_items | item;
 	self.money = self.money - cost;
 	PrintMoney();
 };

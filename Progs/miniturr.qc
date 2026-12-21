@@ -188,6 +188,7 @@ void() BuildMiniImpulse =
 		newmis.classname = "timer";
 		newmis.netname = "build_timer";
 		newmis.ltime = time + #BUILD_TIME_MINITURRET;//btime; // April 2021
+		if (skillset_neo) newmis.ltime = time + #BUILD_TIME_MINITURRET * 0.5; // STAL: neo mode quickbuild
 		newmis.nextthink = time + 0.1; // April 2021
 		//newmis.nextthink = btime; // Commented out in April 2021
 		//newmis.think = TeamFortress_FinishedBuilding; // Commented out in April 2021

@@ -243,7 +243,7 @@ void(float type) TeamFortress_SpyFeignDeath =
 		#endif
 
 			// Check .weapon, because .current_weapon has been reset
-			if (self.weapon <= #WEAP_AXE)
+			if (self.weapon <= #WEAP_AXE && self.weapon != #WEAP_PLASMAGUN) // STAL: the plasma gun bit is below the axe
 			{
 				spy_upaxe1 ();
 				return;
@@ -376,7 +376,7 @@ void(float type) TeamFortress_SpyFeignDeath =
 		self.angles_z = 0;
 
 		// Check .weapon, because .current_weapon has been reset
-		if (self.weapon <= #WEAP_AXE)
+		if (self.weapon <= #WEAP_AXE && self.weapon != #WEAP_PLASMAGUN) // STAL: the plasma gun bit is below the axe
 		{
 			spy_die_ax1 ();
 			return;

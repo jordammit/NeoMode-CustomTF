@@ -114,6 +114,7 @@ void (entity targ, float pain) RevealThief;
 void(vector startpos) GuerillaMineSweep;
 void(entity foo,float bar) makeImmune;
 float() CheckForReload;
+float(entity p) RTD_BoomerangRoll; // STAL: rtd
 void() SBBuildSensor;
 void() SBFireInterface;
 //void() SBInitiateInterface;
@@ -159,6 +160,9 @@ void() W_FireFlame;
 void() W_FireIncendiaryCannon;
 void() W_FireTranq;
 void() W_FireLaser;
+void(float chargeDmg) MTF_W_FireLaser; // STAL: MegaTF's W_FireLaser
+float() MTF_RailMode;
+float() MTF_NextRailMode;
 
 // Timer Functions
 void() HallucinationTimer;
@@ -217,6 +221,10 @@ void(entity targetent, vector where, float spiketype, float bloodtype, float blo
 void(vector src, vector endpos) BulletTraceline;
 
 void() FirePlasmaGun;
+void(entity nail) HeatNailLaunch; // STAL: Heat Seeking nails
+float(float ndmg) HeatNailDamage;
+float() HeatNailStick;
+float(float ncost, float hcost) HeatNailAmmo;
 
 // called by worldspawn
 void() W_Precache =
@@ -254,6 +262,9 @@ void() W_Precache =
 	precache_sound ("weapons/asscan3.wav"); // Assault Cannon Powerdown
 	precache_sound ("weapons/asscan4.wav"); // Assault Cannon Idle Spin //WK 8/4/7
 	precache_sound ("weapons/railgun.wav"); // Railgun
+	precache_sound ("weapons/railgr1a.wav"); // STAL: MegaTF rail mode switch
+	precache_model ("progs/xrail.mdl"); // STAL: MegaTF super rail bolt
+	precache_model ("progs/beam.mdl"); // STAL: MegaTF rail bolt
 	precache_sound ("weapons/dartgun.wav"); // Spy's dart gun
 	  //precache_sound ("ambience/thunder1.wav");	// Connect sound
 	
@@ -328,6 +339,13 @@ void(float att_delay) Attack_Finished =
 			att_delay = att_delay * 0.7;
 	}
 	
+	if (self.rtd_magdump > time) // STAL: RTD Mag Dump status; 3.5x fire rate
+	{
+		att_delay = att_delay / 3.5;
+		if (self.nextthink > time) // nailguns fire from animation frames
+			self.nextthink = time + (self.nextthink - time) / 3.5;
+	}
+
 	self.attack_finished = time + att_delay;
 };
 
@@ -1613,6 +1631,18 @@ void(float shotcount, vector dir, vector spread, float dist) FireBullets =
 	damage = 0;
 	orig_shotcount = shotcount;
 
+	if (self.rtd_boomerang > time) // STAL: RTD Boomerang Shots, fired ammo routes back to the guy that shot it
+	if (RTD_BoomerangRoll(self))
+	{
+		damage = #SHOTGUN_DAMAGE;
+		if (self.current_weapon & #WEAP_ASSAULT_CANNON)
+			damage = #ASS_CANNON_DAMAGE;
+		else if (self.current_weapon & #WEAP_LIGHT_ASSAULT)
+			damage = #LAC_DAMAGE;
+		TF_T_Damage(self, self, self, damage * shotcount, 0, #TF_TD_SHOT);
+		return;
+	}
+
 	makevectors(self.v_angle);
 
 	src = self.origin + v_forward*10;
@@ -2187,6 +2217,13 @@ void() W_FireSniperRifle =
 		self.currentammo = self.ammo_shells = self.ammo_shells - 1;
 
 	damg = floor(damg); //WK Don't do partial damage
+
+	if (self.rtd_boomerang > time) // STAL: RTD Boomerang Shots, bullet comes back
+	if (RTD_BoomerangRoll(self))
+	{
+		TF_T_Damage(self, self, self, damg, 0, #TF_TD_SHOT);
+		return;
+	}
 
 /*
 	st = ftos(damg);
@@ -3232,6 +3269,7 @@ void() Rocket_Track_Dot =
 			self.velocity = dir * myspeed;
 
 		if (self.owner.cutf2_items & #CUTF2_FASTER_ROX)
+		if (self.weapon != #DMSG_EXPLOSIVE_SHOT) // STAL: Faster Ammo is for rocket page weapons
 			self.velocity = self.velocity * 1.4; // STAL: Faster Ammo, was 1.2
 		
 		self.finalangle = self.angles; //Save angle so swarming doesn't mess up our turn calculations
@@ -3303,6 +3341,7 @@ void(float type, float loops) MakeRocket =
 
 		//WK 6/1/7 Faster Rockets augment speed by +20%
 		if (self.cutf2_items & #CUTF2_FASTER_ROX)
+		if (type != #WEAP_SHOTGUN) // STAL: not Explosive Shot
 			newmis.velocity = newmis.velocity * 1.4; // STAL: Faster Ammo, was 1.2
 
 		newmis.angles = vectoangles(newmis.velocity);
@@ -3795,8 +3834,9 @@ void() W_FireGrenade =
 	// End June 2022
 
 	//WK 6/1/7 Fast Rockets augment grenade speed by +20%
-	if (self.cutf2_items & #CUTF2_FASTER_ROX)
-		newmis.velocity = newmis.velocity * 1.4; // STAL: Faster Ammo, was 1.2
+	// STAL: not any more, too far with Far-range Pipes
+	//if (self.cutf2_items & #CUTF2_FASTER_ROX)
+	//	newmis.velocity = newmis.velocity * 1.4; // STAL: Faster Ammo, was 1.2
 
 	newmis.avelocity = '300 300 300';
 	newmis.angles = vectoangles(newmis.velocity);
@@ -3906,6 +3946,7 @@ void() superspike_touch =
 		deathmsg = self.weapon;
 
 		ndmg = 13;
+		ndmg = HeatNailDamage(ndmg); // STAL: Heat Seeking nails
 
 		if (self.weapon == #DMSG_SHINIGAMI)
 			TF_T_Damage (other, self, self.owner, self.heat, #TF_TD_NOTTEAM, #TF_TD_SHOT);
@@ -3931,6 +3972,9 @@ void() superspike_touch =
 		}
 	}
 
+	if (HeatNailStick()) // STAL: heat nails stick in enemies
+		return;
+
 	dremove(self);
 };
 
@@ -3942,13 +3986,14 @@ void() W_FireSuperSpikes =
 	
 	sound (self, #CHAN_WEAPON, "weapons/spike2.wav", 1, #ATTN_NORM);
 	Attack_Finished(0.2);
-	self.currentammo = self.ammo_nails = self.ammo_nails - 2;
+	self.currentammo = self.ammo_nails = self.ammo_nails - HeatNailAmmo(2, #HEAT_NAILS_AMMO_SNG); // STAL: heat nails
 	dir = aim (self, 1000);
 	launch_spike (self.origin + '0 0 16', dir);
 	newmis.touch = superspike_touch;
 	newmis.weapon = #DMSG_SNG;
 	setmodel (newmis, "progs/s_spike.mdl");
 	setsize (newmis, #VEC_ORIGIN, #VEC_ORIGIN); 	
+	HeatNailLaunch(newmis);
 
 	KickPlayer(-2, self);
 };
@@ -3980,11 +4025,12 @@ void(float ox) W_FireSpikes =
 
 	sound (self, #CHAN_WEAPON, "weapons/rocket1i.wav", 1, #ATTN_NORM);
 	Attack_Finished(0.2);
-	self.currentammo = self.ammo_nails = self.ammo_nails - 1;
+	self.currentammo = self.ammo_nails = self.ammo_nails - HeatNailAmmo(1, #HEAT_NAILS_AMMO_NG); // STAL: heat nails
 	if (self.classname == "player")
 	{
 		dir = aim (self, 1000);
 		launch_spike (self.origin + '0 0 16' + v_right*ox, dir);
+		HeatNailLaunch(newmis);
 		KickPlayer(-2, self);
 	}
 	else if (self.classname == "monster_army") //- OfN -
@@ -4036,7 +4082,11 @@ void() spike_touch =
 		if (self.owner.classname == "grenade")
 			TF_T_Damage (other, self, self.owner.owner, #NAILGREN_DMG, #TF_TD_NOTTEAM, #TF_TD_NAIL);
 		else 
-			TF_T_Damage (other, self, self.owner, 12, #TF_TD_NOTTEAM, #TF_TD_NAIL);
+		{
+			local float ndmg; // STAL: Heat nails
+			ndmg = HeatNailDamage(12);
+			TF_T_Damage (other, self, self.owner, ndmg, #TF_TD_NOTTEAM, #TF_TD_NAIL);
+		}
 	}
 	else
 	{
@@ -4059,6 +4109,8 @@ void() spike_touch =
 		#endif
 		}
 	}
+	if (HeatNailStick()) // STAL: heat nails stick in enemies
+		return;
 	dremove(self);
 };
 
@@ -4371,8 +4423,8 @@ void() W_SetCurrentAmmo =
 		self.items = self.items | #IT_CELLS;
 		self.weapon = #IT_LIGHTNING;
 	}
-	#else
-	else if (self.current_weapon == #WEAP_LASERCANNON)
+	#endif
+	else if (self.current_weapon == #WEAP_LASERCANNON) // STAL backport: kept with the ZG gun
 	{
 		self.currentammo = self.ammo_cells;
 		if (!(self.tfstate & #TFSTATE_RELOADING))
@@ -4384,7 +4436,6 @@ void() W_SetCurrentAmmo =
 		self.items = self.items | #IT_CELLS;
 		self.weapon = #WEAP_LASERCANNON;
 	}
-	#endif
 	else
 	{
 		self.currentammo = 0;
@@ -4571,6 +4622,18 @@ float() CheckForReload =
 	local float speedmult;
 	speedmult = 1;
 
+	if (self.rtd_magdump > time) // STAL: RTD Mag Dump, no reloading
+	{
+		self.reload_shotgun = 0;
+		self.reload_super_shotgun = 0;
+		self.reload_grenade_launcher = 0;
+		self.reload_rocket_launcher = 0;
+		self.reload_daedalus = 0;
+		self.reload_light_assault = 0;
+		self.reload_laser_cannon = 0;
+		return #FALSE;
+	}
+
 	if (self.#runes & #RUNE_SPEED)
 		speedmult = #SPEEDRUNE_RELOADMULT;
 
@@ -4663,7 +4726,7 @@ float() CheckForReload =
 		}
 		else if (self.current_weapon == #WEAP_LASERCANNON)
 		{
-            #ifdef ZG_GUN
+            #ifdef ZG_REPLACES_LASER // STAL backport: laser cannon kept
 			return #FALSE;
 			#endif
 
@@ -4864,7 +4927,7 @@ float() CheckForReload =
 	}
 	else if (self.current_weapon == #WEAP_LASERCANNON)
 	{
-		#ifdef ZG_GUN
+		#ifdef ZG_REPLACES_LASER // STAL backport: laser cannon kept
 		return #FALSE;
 		#endif
 
@@ -5284,6 +5347,20 @@ void() W_Attack =
 		W_FireTranq ();
 			Attack_Finished(1.5);
 	}
+	else if (self.current_weapon == #WEAP_RAILGUN && MTF_RailMode() == #RAIL_MODE_MTF)
+	{
+		sound (self, #CHAN_WEAPON, "enforcer/enfire.wav", 1, #ATTN_NORM);
+		player_shot1();
+		MTF_W_FireLaser(0); // STAL: MegaTF rails
+		Attack_Finished(0.4);
+	}
+	else if (self.current_weapon == #WEAP_RAILGUN && MTF_RailMode() == #RAIL_MODE_MTF_SUPER)
+	{
+		sound (self, #CHAN_WEAPON, "weapons/railgun.wav", 1, #ATTN_NORM);
+		player_shot1();
+		MTF_W_FireLaser(65); // STAL: MegaTF super rails
+		Attack_Finished(1.5);
+	}
 	else if (self.current_weapon == #WEAP_RAILGUN)
 	{
 		sound (self, #CHAN_WEAPON, "weapons/railgun.wav", 1, #ATTN_NORM);
@@ -5302,7 +5379,7 @@ void() W_Attack =
 	{
 		launch_horn();
 	}
-	#ifndef ZG_GUN
+	// STAL: laser cannon kept with the ZG gun
 	if (self.current_weapon == #WEAP_LASERCANNON)
 	{
 		if (CheckForReload() == #TRUE)
@@ -5311,7 +5388,7 @@ void() W_Attack =
 		player_laser1();
 		CheckForReload();
 	}
-	#else
+	#ifdef ZG_GUN
 	else if (self.current_weapon == #WEAP_ZG_GUN) // January 2024 Zero Grav gun
 	{
 		zg_togglepickup(self, #FALSE);//#TRUE);
@@ -5406,10 +5483,10 @@ void() W_PrintWeaponMessage =
 	else if (self.current_weapon == #WEAP_AIRF)
 		sprint(self, #PRINT_MEDIUM, "Airfist prepared\n");
 	else if (self.current_weapon == #WEAP_LASERCANNON)
-    #ifdef ZG_GUN
-		sprint(self, #PRINT_MEDIUM, "Gravity Gun selected\n");
-	#else
 		sprint(self, #PRINT_MEDIUM, "Laser Cannon selected\n");
+    #ifdef ZG_GUN
+	else if (self.current_weapon == #WEAP_ZG_GUN) // STAL: laser cannon kept
+		sprint(self, #PRINT_MEDIUM, "Gravity Gun selected\n");
 	#endif
 	else if (self.current_weapon == #WEAP_SNG)
 		sprint(self, #PRINT_MEDIUM, "Super Nailgun selected\n");
@@ -5421,6 +5498,10 @@ void() W_PrintWeaponMessage =
 		sprint(self, #PRINT_MEDIUM, "Shotgun selected\n");
 	else if (self.current_weapon == #WEAP_SUPER_SHOTGUN)
 		sprint(self, #PRINT_MEDIUM, "Super Shotgun selected\n");
+	else if (self.current_weapon == #WEAP_RAILGUN && MTF_RailMode() == #RAIL_MODE_MTF_SUPER)
+		sprint(self, #PRINT_MEDIUM, "Super Railgun mode\n"); // STAL: MegaTF mode
+	else if (self.current_weapon == #WEAP_RAILGUN && MTF_RailMode() == #RAIL_MODE_MTF)
+		sprint(self, #PRINT_MEDIUM, "Regular Railgun mode\n"); // STAL: MegaTF mode
 	else if (self.current_weapon == #WEAP_RAILGUN)
 		sprint(self, #PRINT_MEDIUM, "Railgun selected\n");
 };
@@ -5548,8 +5629,23 @@ void() W_ChangeWeapon =
 			else if (fl == #WEAP_TRANQ)
 			{
 				fl = #WEAP_RAILGUN;
+				self.rail_mode = #RAIL_MODE_CUTF; // STAL: start at CuTF's railgun
 				if (it & #WEAP_RAILGUN && self.ammo_nails > 0)
 					usable = 1;
+			}
+			else if (fl == #WEAP_RAILGUN) // STAL: MegaTF rail modes
+			{
+				if (MTF_NextRailMode())
+				{
+					if (it & #WEAP_RAILGUN && self.ammo_nails > 0)
+						usable = 1;
+				}
+				else
+				{
+					fl = #WEAP_SNIPER_RIFLE;
+					if (it & #WEAP_SNIPER_RIFLE && self.ammo_shells > 0)
+						usable = 1;
+				}
 			}
 			else
 			{
@@ -5611,6 +5707,10 @@ void() W_ChangeWeapon =
 
 		if (!(it & #WEAP_LASERCANNON || it & #WEAP_NAILGUN))
 			have_weapon = #FALSE;
+		#ifdef ZG_GUN
+		if (self.cutf2_items & #CUTF2_ZG_GUN) // STAL: ZG gun on key 4
+			have_weapon = #TRUE;
+		#endif
 		loopck = 0;
 		while (!usable && have_weapon)
 		{
@@ -5623,6 +5723,14 @@ void() W_ChangeWeapon =
 				if (it & #WEAP_NAILGUN)
 					usable = 1;
 			}
+			#ifdef ZG_GUN
+			else if (fl == #WEAP_NAILGUN) // STAL: then the ZG gun
+			{
+				fl = #WEAP_ZG_GUN;
+				if (self.cutf2_items & #CUTF2_ZG_GUN)
+					usable = 1;
+			}
+			#endif
 			else
 			{
 				fl = #WEAP_LASERCANNON;
@@ -5637,7 +5745,7 @@ void() W_ChangeWeapon =
 		}
 		else if (fl == #WEAP_LASERCANNON)
 		{
-			#ifndef ZG_GUN
+			#ifndef ZG_REPLACES_LASER // STAL: laser cannon kept
 			if (self.ammo_cells < 1)
 				am = 1;
 			#else
@@ -5911,6 +6019,11 @@ void() W_ChangeWeapon =
 
 	self.impulse = 0;
 	
+	#ifdef ZG_GUN
+	if (fl == #WEAP_ZG_GUN && (self.cutf2_items & #CUTF2_ZG_GUN))
+		it = #WEAP_ZG_GUN; // STAL: owned through cutf2_items
+	#endif
+
 	// don't have the weapon
 	if (!have_weapon || (!(it & fl)))
 	{	
@@ -5991,12 +6104,16 @@ void() CycleWeaponCommand =
 		else if (self.current_weapon == #WEAP_SHOTGUN)
 		{
 			self.current_weapon = #WEAP_RAILGUN;
+			self.rail_mode = #RAIL_MODE_CUTF; // STAL: start at CuTF's railgun
 			if (self.ammo_nails < 1)
 				am = 1;
 		}		
 		else if (self.current_weapon == #WEAP_RAILGUN)
 		{
-			self.current_weapon = #WEAP_TRANQ;
+			if (MTF_NextRailMode()) // STAL: MegaTF rail modes
+				self.current_weapon = #WEAP_RAILGUN;
+			else
+				self.current_weapon = #WEAP_TRANQ;
 			if (self.ammo_nails < 1)
 				am = 1;
 		}		
@@ -6050,6 +6167,14 @@ void() CycleWeaponCommand =
 				am = 1;
 			#endif
 		}
+		#ifdef ZG_GUN
+		else if (self.current_weapon == #WEAP_ZG_GUN) // STAL: laser cannon after the ZG gun
+		{
+			self.current_weapon = #WEAP_LASERCANNON;
+			if (self.ammo_cells < 1)
+				am = 1;
+		}
+		#endif
 		//-
 		
 		else if (self.current_weapon == #WEAP_LASERCANNON) // was WEAP_NAILGUN
@@ -6219,7 +6344,12 @@ void() CycleWeaponCommand =
 
 		// check if player actually has the weapon
 		// if not, loop again
-		if ((self.weapons_carried & self.current_weapon) && (am == 0))
+		it = self.weapons_carried;
+		#ifdef ZG_GUN
+		if (self.current_weapon == #WEAP_ZG_GUN && (self.cutf2_items & #CUTF2_ZG_GUN))
+			it = #WEAP_ZG_GUN; // STAL backport: owned through cutf2_items
+		#endif
+		if ((it & self.current_weapon) && (am == 0))
 		{
 			if (self.current_weapon != #WEAP_GRENADE_LAUNCHER)
 				self.weaponmode = #GL_NORMAL;	// reset the pipebombs

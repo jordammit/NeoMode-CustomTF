@@ -372,6 +372,7 @@ void() worldspawn =
 	Indicator_Precache();	// STAL: Neo-mode friend/foe indicators
 
 	precache_model ("progs/s_bubble.spr");	// drowning bubbles
+	precache_model ("progs/bubble.mdl");	// STAL: Deflector shield bubble
 	precache_model ("progs/s_explod.spr");	// sprite explosion
 	precache_model ("progs/s_light.spr");
 
@@ -632,6 +633,8 @@ void() StartFrame =
 	timelimit = cvar("timelimit") * 60;
 	fraglimit = cvar("fraglimit");
 	deathmatch = cvar("deathmatch");
+
+	DeflectorWallsSolid(#FALSE); // STAL: in case a move left them solid
 
 	// Attackers Go Red mode -PZ
 	if (agr) AGR_think();

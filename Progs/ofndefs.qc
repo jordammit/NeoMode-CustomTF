@@ -96,6 +96,7 @@
 #define TEAM_FINALCROWD_REACTION // <-- If defined players get a sample played depending if their team won or lost at matches ending
 #define AGENT_SCORE_STUFF        // <-- Adds a damage dealt to enemy sorted list at the end of match, thanks to Agent for the idea! 
 #define CLIENT_TEXTCOLORS        // <-- Disable this if you don't want the mod to use client coloured text features at all
+#define ENABLE_CUSTOM_MENU_HELP  // <-- Allows users to enter "help-mode" on class customizing menus
 #define MULTIFRAG_ENABLED        // <-- Enables the multifrag scoring sounds and messages, if defined
 #define STATUSBAR_TEAMSCORE_FLASH  // <-- Makes the status bar team scores flash when increased
 #define STATUS_BAR_APPENDIX        // <-- Enables the status bar appendix, which shows extra information on sbar
@@ -112,11 +113,13 @@
 // Tweakable settings from here...  //
 //==================================//
 
+#define HOMING_INFRONT_THRESHOLD 0.3 // Dot product result to be considered target-able by homing missiles firing
+
 #define FARPIPES_RATE 0.8 // Rate of far pipes, attackfinished, Normal pipes check W_FireGrenade() call is 0.6
 
 #define PYRO_FLAME_UPGRADED_SPEED_FACTOR   1.7 // Factor to be applied to upgraded pyro flame thrower flame speed - November 2024
 
-//#define ZG_GUN // Enables The Gizmo's ZERO Gravity gun
+#define ZG_GUN // Enables The Gizmo's ZERO Gravity gun
 
 #define MOTD_REFRESHRATE        1
 

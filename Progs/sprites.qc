@@ -66,6 +66,7 @@ entity(float num, float type, vector org, vector direction, float animtype, floa
 	local entity sprite, oself;
 	local float counter;
 	local vector originaldir; // STAL backport: zone for SPRITEMOVE_RNDORG
+	local vector rndorg; // STAL: nested call in setorigin was crashing the server
 
 	originaldir = direction;
 
@@ -84,7 +85,10 @@ entity(float num, float type, vector org, vector direction, float animtype, floa
 			
 			setmodel(sprite, "progs/s_ablast.spr");
 			if (animtype == #SPRITEMOVE_RNDORG)
-				setorigin(sprite, GetRandomOrigin(org, originaldir));
+			{
+				rndorg = GetRandomOrigin(org, originaldir);
+				setorigin(sprite, rndorg);
+			}
 			else
 				setorigin(sprite, org);
 
@@ -126,7 +130,10 @@ entity(float num, float type, vector org, vector direction, float animtype, floa
 			
 			setmodel (sprite, "progs/s_explod.spr");
 			if (animtype == #SPRITEMOVE_RNDORG)
-				setorigin(sprite, GetRandomOrigin(org, originaldir));
+			{
+				rndorg = GetRandomOrigin(org, originaldir);
+				setorigin(sprite, rndorg);
+			}
 			else
 				setorigin(sprite, org);
 			

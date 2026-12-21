@@ -426,8 +426,14 @@ float (string skin_str) Is_TF_Skin =
 
 string (float tno) TeamGetNiceColor =
 {
+	local float tc;
+
 	// Neo mode
-	if (neo) return "";
+	if (neo)
+	{
+		tc = TeamFortress_TeamGetColor(tno) - 1; // STAL: Neo Mode's team colors, was none
+		return ftos(tc);
+	}
 
 	if (tno == 1)
 		return "2 13";
@@ -1440,6 +1446,10 @@ void() PrintPlayerStats =
 			
 			bprint(#PRINT_HIGH,"º ", sort.netname);
 
+			if (neo) // STAL: no team in Neo Mode
+				bprint(#PRINT_HIGH, "\n");
+			else
+			{
 			tmps = GetTrueTeamName(sort.team_no);
 
 			#ifdef CLIENT_TEXTCOLORS
@@ -1456,6 +1466,7 @@ void() PrintPlayerStats =
 			bprint(#PRINT_HIGH," (",tmps,")\n");
 			
 			#endif
+			}
 		}
 
 		sort = sort.chain;
@@ -1486,6 +1497,7 @@ void() PrintResults =
     local entity bp, km, mu;    
 
     local string tmps;
+    local string tname; // STAL: team name, tmps holds the score
     local float tmpf;//,tmpf2;
 	
     bprint(#PRINT_HIGH,"\nžžžžžžžžžŸ Åîä Ïæ Çáíå! žžžžžžžžžŸ\n\n");
@@ -1525,6 +1537,17 @@ void() PrintResults =
 		PrintPlayerStats();
 	#endif
 
+	if (neo) // STAL: Neo Mode awards instead of the results
+	{
+		bprint(#PRINT_HIGH,"\nžžžžžžžžžžžžŸ Á÷áòäó žžžžžžžžžžžžŸ\n\n");
+		Award_Print();
+		bprint(#PRINT_HIGH,"\n");
+		bprintline();
+		tmpf = TeamFortress_TeamGetWinner();
+		PlayFinalCrowdReactions(tmpf);
+		return;
+	}
+
     bprint(#PRINT_HIGH,"\nžžžžžžžžžžŸ Òåóõìôó: žžžžžžžžžžžžŸ\n\n");
         
     winteam = GetTrueTeamName(TeamFortress_TeamGetWinner());
@@ -1555,7 +1578,8 @@ void() PrintResults =
         
         bprint(#PRINT_HIGH,bp.netname);
         bprint(#PRINT_HIGH," (");
-        bprint(#PRINT_HIGH,GetTrueTeamName(bp.team_no));
+        tname = GetTrueTeamName(bp.team_no); // STAL: cpqccx weirdness, call into a local first
+        bprint(#PRINT_HIGH,tname);
         bprint(#PRINT_HIGH,") with ");
         bprint(#PRINT_HIGH,tmps);
         bprint(#PRINT_HIGH," frags");
@@ -1578,7 +1602,8 @@ void() PrintResults =
 
         bprint(#PRINT_HIGH,km.netname);
         bprint(#PRINT_HIGH," (");
-        bprint(#PRINT_HIGH,GetTrueTeamName(km.team_no));
+        tname = GetTrueTeamName(km.team_no); // STAL: same cpqccx weirdness as above
+        bprint(#PRINT_HIGH,tname);
         bprint(#PRINT_HIGH,") with ");
         bprint(#PRINT_HIGH,tmps);
         bprint(#PRINT_HIGH," kills");
@@ -1598,7 +1623,8 @@ void() PrintResults =
 
         bprint(#PRINT_HIGH,mu.netname);
         bprint(#PRINT_HIGH," (");
-        bprint(#PRINT_HIGH,GetTrueTeamName(mu.team_no));
+        tname = GetTrueTeamName(mu.team_no); // STAL: cpqccx again
+        bprint(#PRINT_HIGH,tname);
         bprint(#PRINT_HIGH,") with ");
         bprint(#PRINT_HIGH,tmps);
         bprint(#PRINT_HIGH," caps");
@@ -2271,6 +2297,9 @@ float(entity attacker, entity targ) GetDamageOutFactor =
 		factor = factor * neoDamageFactor;
 	// end Neo mod
 
+	if (attacker.rtd_dmgmult) // STAL: RTD Helping Hand grunts
+		factor = factor * attacker.rtd_dmgmult;
+
 	return factor;
 };
 
@@ -2345,6 +2374,7 @@ float(entity player, float damage) HurtLegs =
 		player.leg_damage = 8;
 	}
 
+	Award_Legs(player, damage - excess); // STAL: Kneecapper award
 	TeamFortress_SetSpeed(player);
 
 	return damage-excess;
@@ -2413,6 +2443,7 @@ void(entity player, string st, float action, float predefined) PlayerFinal =
 	player.weapons_carried = 0;
 	player.cutf_items = 0;
 	player.cutf2_items = 0;
+	player.cutf3_items = 0;
 	player.tf_items = 0;
 	player.aura = 0;
 	player.takedamage = 0;
@@ -4830,10 +4861,14 @@ void() Player_ClassInfo =
 		if (self.weapons_carried & #WEAP_DAEDALUS)
 			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Impulse Rifle");   firstPrint = #FALSE; }
 		if (self.weapons_carried & #WEAP_LASERCANNON)
-		#ifdef ZG_GUN
+		#ifdef ZG_REPLACES_LASER // STAL: laser cannon kept
 			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Gravity-Gun");     firstPrint = #FALSE; }
 		#else
 			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Laser-Cannon");    firstPrint = #FALSE; }
+		#endif
+		#ifdef ZG_GUN
+		if (self.cutf2_items & #CUTF2_ZG_GUN) // STAL: ZG gun item
+			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Gravity-Gun");     firstPrint = #FALSE; }
 		#endif
 		if (self.weapons_carried & #WEAP_PLASMAGUN)
 			{ if (!firstPrint) sprint(self, #PRINT_HIGH,", "); PrintClassItem("Plasma-Gun");      firstPrint = #FALSE; }
@@ -5169,7 +5204,7 @@ void() Player_ClassInfo =
 	if (self.tf_items & #NIT_CLUSTER_ROCKETS)
 		sprint(self,#PRINT_HIGH,"Cluster rockets mode\n");
 
-	// STAL: CuTF 09 items, which modern prozac doesn't have (WK's 2007-2009 upgrades; Favor is the skillset neo proficiency)
+	// STAL: CuTF 09 items, which modern prozac doesn't have (WK's 2007-2009 upgrades; Favor is a neo-specific proficiency)
 	if (self.cutf2_items & #CUTF2_SHINIGAMI)
 		sprint(self,#PRINT_HIGH,"Shinigami projectile sniper rifle\n");
 	if (self.cutf2_items & #CUTF2_CRIPPLER)
@@ -5203,6 +5238,14 @@ void() Player_ClassInfo =
 	if (self.cutf2_items & #CUTF2_FAVOR)
 		sprint(self,#PRINT_HIGH,"Favor (chance rolls go your way)\n");
 
+	// STAL: Nail/Rail upgrades
+	if (self.cutf3_items & #CUTF3_HEAT_NAILS)
+		sprint(self,#PRINT_HIGH,"Heat-seeking nails\n");
+	if (self.cutf3_items & #CUTF3_MTF_RAILS)
+		sprint(self,#PRINT_HIGH,"MTF railgun mode\n");
+	if (self.cutf3_items & #CUTF3_MTF_SUPER_RAILS)
+		sprint(self,#PRINT_HIGH,"MTF super railgun mode\n");
+
 	self.impulse = 0;
 };
 
@@ -5214,6 +5257,257 @@ void(string itemdesc) PrintClassItem =
 	itemdesc = colstr(itemdesc, #COLSTR_NUMBERV);
 	itemdesc = colstr(itemdesc, #COLSTR_RED);
 	sprint(self, #PRINT_HIGH, itemdesc);
+};
+
+//=================================================================================================================
+// Modified infront() to give it more arguments
+
+float(entity targ, float strict, entity checker) infront_cutf =
+{
+	local vector	vec;
+	local float		dot;
+	
+	makevectors (checker.v_angle);
+	vec = normalize (targ.origin - checker.origin);
+	dot = vec * v_forward;
+	
+	if (dot > strict) // original strictness in infront() is 0.3
+		return #TRUE;
+	
+	return #FALSE;
+};
+
+//==============================================================================================================
+// same thing but returns the actual dot product
+
+float(entity targ, entity checker) infront_dot =
+{
+	local vector	vec;
+	local float		dot;
+	
+	makevectors (checker.v_angle);
+	vec = normalize (targ.origin - checker.origin);
+	dot = vec * v_forward;
+	
+	return dot;
+};
+
+//==============================================================================================================
+// Modified vore homing missile (the purple spike ball) for impulse rifle homing projectiles
+
+void() HeatNailThink = // STAL backport: UpdateHoming for heat nails
+{
+	local vector	dir, vtemp;
+	local float	nspeed;
+	vtemp = self.enemy.origin + '0 0 10';
+
+	if (time >= self.heat)
+	{
+		dremove(self);
+		return;
+	}
+
+	// STAL: target dead, or the nail got reflected: fly on
+	if (self.enemy.health < 1 || self.enemy == self.owner || Teammate(self.enemy, self.owner))
+	{
+		self.think = SUB_Remove;
+		self.nextthink = self.heat;
+		return;
+	}
+
+	dir = normalize(vtemp - self.origin);
+
+	nspeed = vlen(self.velocity); // STAL backport: keeps the nail's speed
+	self.velocity = dir * nspeed;
+	self.angles = vectoangles(self.velocity);
+
+	self.nextthink = time + 0.2;
+	self.think = HeatNailThink;
+};
+
+entity() GetSuitableForHoming =
+{
+	local entity head, candidate;
+	local float validtarg, bestfrontal, tmp;
+	
+	bestfrontal = 0;
+	candidate = world;
+
+	head = findradius(self.origin, 8192);
+
+	while(head)
+	{
+		validtarg = #FALSE;
+
+		if (head.classname == "player")
+		{
+			if (!Teammate(head, self))
+			if (head.health > 0)
+			if (head.takedamage)
+			if (head.is_connected)
+			if (!(head.done_custom & #CUSTOM_BUILDING))
+			if (head.playerclass != #PC_UNDEFINED)
+			if (!UndercoverTeammate(head, self)) // Spies check
+			if (!HasJobAndBits(head, #JOB_THIEF, #JOB_ACTIVE | #JOB_FULL_HIDE))
+			if (!head.is_feigning) // Players feigning, ignored
+			//if (!head.is_cameraviewing) // STAL backport: no is_cameraviewing field
+			if (visible(head))
+				validtarg = #TRUE;
+		}
+		else if (IsMonster(head))
+		{
+			if (!Teammate(head, self))
+			if (head.health > 0)
+			if (head.takedamage)
+			if (visible(head))
+				validtarg = #TRUE;
+		}
+		else if (head.classname == "drone")
+		{
+			if (!Teammate(head, self))
+			if (head.health > 0)
+			if (head.takedamage)
+			if (visible(head))
+				validtarg = #TRUE;
+		}
+		// STAL backport: no camlook.qc yet
+		#ifndef CAMLOOK_DISABLED
+		else if (IsEnemyDummie(head, self))
+		{
+			if (visible(head))
+				validtarg = #TRUE;
+		}
+		#endif
+
+		if (validtarg)
+		if (infront_cutf(head, #HOMING_INFRONT_THRESHOLD, self))
+		{
+			tmp = infront_dot(head, self);
+
+			if (!candidate)
+			{
+				candidate = head;
+				bestfrontal = tmp;
+			}
+			else
+			{
+				if (tmp > bestfrontal)
+				{
+					candidate = head;
+					bestfrontal = tmp;
+				}
+			}
+		}
+
+		head = head.chain;
+	}
+
+	return candidate;
+};
+
+//==============================================================================================================
+// STAL: Heat Seeking nails, one target search per nail (self = the shooter)
+
+void(entity nail) HeatNailLaunch =
+{
+	local entity	seek;
+
+	if (!(self.cutf3_items & #CUTF3_HEAT_NAILS))
+		return;
+	if (self.classname != "player")
+		return;
+
+	nail.velocity = nail.velocity * #HEAT_NAILS_SPEED;
+	nail.heat = nail.nextthink; // STAL: marks a heat nail, and when it goes
+	nail.effects = nail.effects | #EF_PURPLE; // STAL: glows
+
+	seek = GetSuitableForHoming();
+	if (seek)
+	{
+		nail.enemy = seek;
+		nail.think = HeatNailThink;
+		nail.nextthink = time + 0.1;
+	}
+};
+
+// STAL: nails a shot takes: normal without heat nails, else heat, or what is left (self = shooter)
+float(float ncost, float hcost) HeatNailAmmo =
+{
+	if (!(self.cutf3_items & #CUTF3_HEAT_NAILS))
+		return ncost;
+	if (self.classname != "player")
+		return ncost;
+	if (self.ammo_nails < hcost)
+		return self.ammo_nails; // one last shot takes the rest
+	return hcost;
+};
+
+// STAL: heat nails hurt more the more are stuck in it (self = nail, other = what it hit)
+float(float ndmg) HeatNailDamage =
+{
+	local float mult;
+
+	if (!self.heat)
+		return ndmg;
+	if (Teammate(other, self.owner))
+		return ndmg;
+
+	if (time >= other.heatnail_end)
+		other.heatnail_count = 0; // the old ones fell out
+
+	mult = #HEAT_NAILS_DMG_MIN + other.heatnail_count * #HEAT_NAILS_DMG_STEP;
+	if (mult > #HEAT_NAILS_DMG_MAX)
+		mult = #HEAT_NAILS_DMG_MAX;
+
+	other.heatnail_count = other.heatnail_count + 1;
+	other.heatnail_end = time + #HEAT_NAILS_STICK;
+
+	return ndmg * mult;
+};
+
+// STAL: a stuck heat nail rides along until they fall out
+void() HeatNailStuckThink =
+{
+	if (time >= self.enemy.heatnail_end || self.enemy.health < 1)
+	{
+		dremove(self);
+		return;
+	}
+
+	setorigin(self, self.enemy.origin + self.view_ofs);
+	self.nextthink = time + 0.02; // every server frame
+};
+
+// STAL: a heat nail that hit an enemy sticks in it (self = nail, other = what it hit)
+float() HeatNailStick =
+{
+	if (!self.heat)
+		return #FALSE;
+	if (!other.takedamage)
+		return #FALSE;
+	if (other.health < 1)
+	{
+		other.heatnail_end = 0; // a kill pulls them all out
+		return #FALSE;
+	}
+	if (Teammate(other, self.owner))
+		return #FALSE;
+	if (HasJobAndActive(other, #JOB_DEFLECTOR))
+		return #FALSE; // the shield took it
+	if (other.heatnail_count > #HEAT_NAILS_SHOWN)
+		return #FALSE;
+
+	self.touch = SUB_Null;
+	self.solid = #SOLID_NOT;
+	self.movetype = #MOVETYPE_NONE;
+	self.velocity = '0 0 0';
+	self.effects = self.effects - (self.effects & #EF_PURPLE);
+	self.enemy = other;
+	self.view_ofs = self.origin - other.origin;
+	self.think = HeatNailStuckThink;
+	self.nextthink = time + 0.02;
+
+	return #TRUE;
 };
 
 //======================================================================================================
@@ -5398,5 +5692,93 @@ void() Player_DrinkPotion =
 		}
 		else
 			sprint(self,#PRINT_HIGH,"You waste your healing potion unnecessarily!\n");
+	}
+};
+
+//=======================================================================
+// Gizmo - use object stuff (ported from 2008 prozac coop -STALLION)
+
+float( entity object ) IsValidUseObject = {
+	if ( object.classname == "door" && object.use != fd_secret_use )
+		return #TRUE;
+	else if ( object.classname == "plat" )
+		return #TRUE;
+	else if ( object.classname == "train" )
+		return #TRUE;
+	else if ( object.classname == "func_button" )
+		return #TRUE;
+
+	return #FALSE;
+};
+
+string( entity object ) GetUseObjectAction = {
+	if ( object.classname == "door" && object.use != fd_secret_use )
+		return "open/close";
+	else if ( object.classname == "plat" )
+		return "move up/down";
+	else if ( object.classname == "train" )
+		return "goto the next waypoint";
+	else if ( object.classname == "func_button" )
+		return "be pushed";
+
+	return "do nothing";
+};
+
+string( entity object ) GetUseObjectName = {
+	// for now, everything uses .classname as the name
+	return object.classname;
+};
+
+void() door_go_down;
+void() door_go_up;
+void() door_killed;
+void() fd_secret_use;
+void() plat_go_up;
+void() plat_go_down;
+void( entity object ) UseObject = {
+	local entity	oself;
+
+	if ( object == world ) {
+		makevectors( self.v_angle );
+		traceline( self.origin + '0 0 16', ( self.origin + '0 0 16' ) + v_forward * 4096, #TL_ANY_SOLID, self );
+	} else
+		trace_ent = object;
+
+	if ( trace_ent.classname == "door" && trace_ent.use != fd_secret_use ) {
+		oself = self;
+		self = trace_ent;
+
+		if ( self.state == #STATE_DOWN || self.state == #STATE_BOTTOM )
+			door_go_up ();
+		else
+			door_go_down ();
+
+		self = oself;
+	} else if ( trace_ent.classname == "plat" ) {
+		oself = self;
+		self = trace_ent;
+
+		if ( self.state == #STATE_DOWN || self.state == #STATE_BOTTOM )
+			plat_go_up ();
+		else
+			plat_go_down ();
+
+		self = oself;
+	} else if ( trace_ent.classname == "train" ) {
+		oself = self;
+		self = trace_ent;
+
+		train_next ();
+
+		self = oself;
+	} else if ( trace_ent.classname == "func_button" ) {
+		trace_ent.enemy = self;
+
+		oself = self;
+		self = trace_ent;
+
+		button_fire();
+
+		self = oself;
 	}
 };

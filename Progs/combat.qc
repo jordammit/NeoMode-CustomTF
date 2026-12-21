@@ -327,6 +327,7 @@ float(entity targ, entity inflictor, entity attacker, float damage, float T_flag
 	//local string output; (?)
 	local float knockem;
 	local float damageToArmor, prevhealth, dmgdone; // STAL backport: damage done, for TF_TD_RETURNDMG
+	local vector fatalvel; // STAL: RTD Fatal Attraction
 
 	//WK -- For LPB calculation
 	local string st;
@@ -342,16 +343,31 @@ float(entity targ, entity inflictor, entity attacker, float damage, float T_flag
 	if (!targ.takedamage)
 		return #THDIE_NOT_DEAD;
 
+	// STAL: a hit on the Deflector shield's front
+	if (targ.classname == "deflector_wall")
+	{
+		DeflectorWallHit(targ, attacker, damage, T_AttackType);
+		return #THDIE_NOT_DEAD;
+	}
+
 	// STAL: Deflector gunfire hits the shield side is reflected
 	if (HasJobAndActive(targ, #JOB_DEFLECTOR))
 	if (inflictor == attacker)
-	if (T_AttackType == #TF_TD_SHOT || T_AttackType == #TF_TD_NAIL)
+	if (T_AttackType == #TF_TD_SHOT || T_AttackType == #TF_TD_NAIL || T_AttackType == #TF_TD_MELEE || T_AttackType == #TF_TD_ELECTRICITY) // STAL dec 2026: added melee and lightning too
 	if (DeflectorReflectShot(targ, inflictor, attacker, damage))
+		return #THDIE_NOT_DEAD;
+
+	// STAL: or a fast missile that flew past the shield into them
+	if (HasJobAndActive(targ, #JOB_DEFLECTOR))
+	if (inflictor != attacker)
+	if (self == inflictor && other == targ) // its own touch: a direct hit
+	if (DeflectorCatchMissile(targ, inflictor, attacker, damage))
 		return #THDIE_NOT_DEAD;
 
 	//WK Set off land mines
 	if (targ.classname == "grenade" && targ.netname == "land_mine")
 	{
+		targ.mine_setter = attacker; // STAL: person who sets mine off before proximity can will get the frag
 		targ.think = GuerillaExplode;
 		targ.nextthink = time + 0.1;
 		return #THDIE_NOT_DEAD;
@@ -668,6 +684,7 @@ float(entity targ, entity inflictor, entity attacker, float damage, float T_flag
 			// Nail Gren doesn't knock ppl
 			if (deathmsg == #DMSG_GREN_NAIL) knockem = 0;
 			if (deathmsg == #DMSG_CLUSTER_ROCKET) knockem = 0; //WK 1/7/7 Clusters are ineffective since they push people away
+			if (HasJobAndActive(targ, #JOB_DEFLECTOR)) knockem = 0; // STAL: the Deflector stays planted in place
 			if (knockem)
 			{
 				// give them some immunity to cheat check
@@ -682,6 +699,9 @@ float(entity targ, entity inflictor, entity attacker, float damage, float T_flag
 					dir = dir * -1; //Negative knockation
 					if (targ.flags & #FL_ONGROUND) dir_z = 0; //Don't pull people off the ground
 				}
+				fatalvel = targ.velocity;
+				if (targ.rtd_fatal > time) // STAL: RTD Fatal Attraction, always pulled toward the shot
+					dir = normalize((inflictor.absmin + inflictor.absmax) * 0.5 - targ.origin);
 
 				// Increase kickback for smaller weapons
 				if ( (damage < 60) & ((attacker.classname == "player") & (targ.classname == "player")) & ( attacker.netname != targ.netname)) 
@@ -696,6 +716,8 @@ float(entity targ, entity inflictor, entity attacker, float damage, float T_flag
 					targ.velocity = targ.velocity + dir * damage * 2;
 				if (targ.classname == "player" && targ.cutf_items & #CUTF_GYMNAST)
 					targ.velocity = targ.velocity + dir * damage * 2; //WK 1/7/7 Was x8
+				if (targ.rtd_fatal > time) // STAL: twice the pull
+					targ.velocity = fatalvel + (targ.velocity - fatalvel) * 2;
 		}
 	}
 
@@ -736,6 +758,7 @@ float(entity targ, entity inflictor, entity attacker, float damage, float T_flag
 		dmgdone = damageToArmor + take;
 	if (dmgdone < 0)
 		dmgdone = 0;
+	Award_Damage(targ, attacker, dmgdone); // STAL: Neo Mode awards
 
 	// For the stats at the end of match ---//
 	#ifdef AGENT_SCORE_STUFF
@@ -931,6 +954,7 @@ float(vector place, entity inflictor, entity attacker, float damage, float firep
 		//WK Set off all land mines in blast radius
 		if (head.classname == "grenade" && head.netname == "land_mine")
 		{
+			head.mine_setter = attacker; // STAL
 			head.think = GuerillaExplode;
 			head.nextthink = time + 0.1;
 		}
@@ -979,9 +1003,12 @@ void(entity inflictor, entity attacker, float damage, entity ignore) T_RadiusDam
 	local	entity	head, te; 
 	local	vector	org;
 	local	float	recording, tmpf; // STAL: damage report (see trd_record in defs.qc)
+	local	float	addflags; // STAL: see trd_addflags in defs.qc
 
 	recording = trd_record;
 	trd_record = #FALSE;
+	addflags = trd_addflags;
+	trd_addflags = 0;
 
 	head = findradius(inflictor.origin, damage+40);
 	
@@ -994,6 +1021,7 @@ void(entity inflictor, entity attacker, float damage, entity ignore) T_RadiusDam
 			{
 				if (deathmsg != #DMSG_LAND_MINE) { 
 					//head.has_tesla = 2; //- ofn - ur mine explodes better than is destroyed
+					head.mine_setter = attacker; // STAL
 					head.think = GuerillaExplode;
 					head.nextthink = time + 0.1;
 				}
@@ -1052,11 +1080,11 @@ void(entity inflictor, entity attacker, float damage, entity ignore) T_RadiusDam
 					{
 						if (recording)
 						{
-							tmpf = TF_T_Damage (head, inflictor, attacker, points, #TF_TD_NOTTEAM | #TF_TD_RETURNDMG, #TF_TD_EXPLOSION);
+							tmpf = TF_T_Damage (head, inflictor, attacker, points, #TF_TD_NOTTEAM | #TF_TD_RETURNDMG | addflags, #TF_TD_EXPLOSION);
 							trd_recorded = trd_recorded + tmpf;
 						}
 						else
-						TF_T_Damage (head, inflictor, attacker, points, #TF_TD_NOTTEAM, #TF_TD_EXPLOSION);						  
+						TF_T_Damage (head, inflictor, attacker, points, #TF_TD_NOTTEAM | addflags, #TF_TD_EXPLOSION);						  
 					}
 					//Turrets have fucked up bounding boxes due to their natures
 					//So we have to make them susceptible to blast damage here
@@ -1065,11 +1093,11 @@ void(entity inflictor, entity attacker, float damage, entity ignore) T_RadiusDam
 							points = rint(points / 2);
 							if (recording)
 							{
-								tmpf = TF_T_Damage (head, inflictor, attacker, points, #TF_TD_NOTTEAM | #TF_TD_RETURNDMG, #TF_TD_EXPLOSION);
+								tmpf = TF_T_Damage (head, inflictor, attacker, points, #TF_TD_NOTTEAM | #TF_TD_RETURNDMG | addflags, #TF_TD_EXPLOSION);
 								trd_recorded = trd_recorded + tmpf;
 							}
 							else
-							TF_T_Damage (head, inflictor, attacker, points, #TF_TD_NOTTEAM, #TF_TD_EXPLOSION);						
+							TF_T_Damage (head, inflictor, attacker, points, #TF_TD_NOTTEAM | addflags, #TF_TD_EXPLOSION);						
 					}					 
 				}
 			}			 
@@ -1112,6 +1140,7 @@ float(entity inflictor, entity attacker, float damage, entity ignore, float td_f
 				{
 					if (deathmsg != #DMSG_LAND_MINE) { 
 						//head.has_tesla = 2; //- ofn - ur mine explodes better than is destroyed
+						head.mine_setter = attacker; // STAL
 						head.think = GuerillaExplode;
 						head.nextthink = time + 0.1;
 					}

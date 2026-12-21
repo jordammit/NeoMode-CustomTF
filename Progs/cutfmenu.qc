@@ -22,6 +22,7 @@ float() SpentOnLegs;
 float() SpentOnHP;
 void(entity player) UpdateArmorItem;
 void(float cost, float type) BuyCuTF2;
+void(float cost, float type) BuyCuTF3; // STAL: so far only Nail/Rail upgrades
 
 //WK 6/1/7 Complete Revamp of this entire file
 //Put costs with the menu strings, redid all the menus
@@ -91,6 +92,9 @@ void(float cost, float type) BuyCuTF2;
 #define STR_SNG 				"Super Nailgun   "
 #define STR_RAILGUN 			"Rail Gun        "
 #define STR_NAILGUN 			"Nail Gun        "
+#define STR_HEAT_NAILS         "«Heat Seeking   " // STAL December 2026
+#define STR_MTF_RAILS          "«MTF Rails      "
+#define STR_MTF_SUPER_RAILS    "«MTF Super Rails"
 
 #define COST_GRENADELAUNCHER		2200
   #define COST_FARPIPES          900 // June 2022
@@ -102,6 +106,9 @@ void(float cost, float type) BuyCuTF2;
 #define COST_SNG				 600
 #define COST_RAILGUN			 500
 #define COST_NAILGUN			 225
+#define COST_HEAT_NAILS         1900 // STAL December 2026
+#define COST_MTF_RAILS           600
+#define COST_MTF_SUPER_RAILS    1000
 
 //Page 5 - Tools
 #define STR_TRANQ			   "Tranquilizer    "
@@ -298,7 +305,7 @@ void(float cost, float type) BuyCuTF2;
 #define STR_CANNIBAL_JOB	   "Cannibal ¨Gorge©" // skillset neo: Cannibal profession
 #define COST_CANNIBAL_JOB		1400
 #define STR_DIVEBOMBER		   "Divebomber¨Slam©" // skillset neo: Divebomber
-#define COST_DIVEBOMBER			1200
+#define COST_DIVEBOMBER			3500
 #define STR_DEFLECTOR		   "Deflector¨Repel©" // skillset neo
 #define COST_DEFLECTOR			1400
 #define STR_FAVOR			   "Favor           " // skillset neo proficiency
@@ -338,6 +345,7 @@ void(float cost, float type) BuyCuTF2;
 #define STR_AMMOBACKPACK	   "Ammo Backpack   "
 #define STR_AMMOBANDOLIER	   "Ammo Bandolier  "
 #define STR_POTION             "Healing Potion  "
+#define STR_JUMPKIT            "Jump Kit        " // STAL December 2026
 
 #define COST_AUTOID 			  25
 #define COST_RESPAWNGUARD		  25
@@ -346,6 +354,7 @@ void(float cost, float type) BuyCuTF2;
 #define COST_AMMOBACKPACK		 300
 #define COST_AMMOBANDOLIER		 200
 #define COST_POTION              250 // November 2024
+#define COST_JUMPKIT            1250 // STAL December 2026
 
 //PAGE 18 - Knocktation Menu
 #define STR_HWGUY			"Aspect of HWGuy "
@@ -431,6 +440,487 @@ string(float v1,float v2,float m1,float m2,string s1,string s2,string s3,string 
 //----------------------------------------------------------------------
 //----------------------------------------------------------------------
 
+//==================================================================================
+// HELP SYSTEM
+
+string(string item, string place, string desc) ConstructCuTF_Menu_ItemDesc =
+{
+	local string result;
+
+	item = colstr(item, #COLSTR_RED);
+
+	result = "[";
+	result = strcat(result,item);
+	result = strcat(result,"] ");
+
+	result = strcat(result,place);
+	result = strcat(result,"\n");
+
+	result = strcat(result,desc);
+
+	return result;
+};
+
+#define MENUHELP_NOHELP "No help for this item yet.\n" // STAL: for CuTF 09 items until they have a description written
+
+void(float inp) PrintCuTF_Menu_Help =
+{
+	local string st, place, item;
+
+	st = ""; // STAL backport: empty slots print nothing
+
+	item = ftos(inp);
+	item = colstr(item, #COLSTR_NUMBERV);
+	item = strcat("Item ", item);
+
+	if (self.current_menu == #MENU_SNIPER_WEAPON)
+	{
+		place = "Sniper Weapons ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("Sniper Rifle",place,"Powerful sniping weapon, with normal massive damage and automatic modes. Upgradeable.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("Shinigami Rifle",place,#MENUHELP_NOHELP);
+		else if (inp == 3)
+			st = ConstructCuTF_Menu_ItemDesc("OTR Bullets",place,#MENUHELP_NOHELP);
+		else if (inp == 4)
+			st = ConstructCuTF_Menu_ItemDesc("Crippling Shots",place,#MENUHELP_NOHELP);
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("Max Charge",place,#MENUHELP_NOHELP);
+		else if (inp == 6)
+			st = ConstructCuTF_Menu_ItemDesc("Charge Speed",place,#MENUHELP_NOHELP);
+		else if (inp == 7)
+			st = ConstructCuTF_Menu_ItemDesc("Initial Damage",place,#MENUHELP_NOHELP);
+		else if (inp == 8)
+			st = ConstructCuTF_Menu_ItemDesc("Airforce member",place,"Allows to call massive bombing air-raids, requires sniper rifle.\n");
+	}
+	else if (self.current_menu == #MENU_ROCKET_WEAPON)
+	{
+		place = "Rocket Weapons ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("Rocket Launcher",place,"Fires rockets, does blast damage and on impact. Rockets' speed upgradeable.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("Pyro Toys",place,"Double item, includes a close range flame-thrower and an incendiary-cannon. FlameThrower upgradeable.\n");
+		else if (inp == 3)
+			st = ConstructCuTF_Menu_ItemDesc("Impulse Rifle",place,"Special combined-effect projectile weapon.\n"); // STAL backport: no modern prozac homing
+		else if (inp == 4)
+			st = ConstructCuTF_Menu_ItemDesc("Laser Guided",place,"Allows rockets to be laser guided, by holding the attack button.\n");
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("Cluster Shots",place,"Adds a rocket launcher mode, allowing group of rockets firing at once.\n");
+		else if (inp == 6)
+			st = ConstructCuTF_Menu_ItemDesc("Faster Ammo",place,#MENUHELP_NOHELP);
+		else if (inp == 7)
+			st = ConstructCuTF_Menu_ItemDesc("Heat Seeking",place,#MENUHELP_NOHELP);
+	}
+	else if (self.current_menu == #MENU_SHOTGUN_WEAPON)
+	{
+		place = "Shotgun Weapons ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("Assault Cannon",place,"Broad-spreading bullet weapon, player walks slower while firing.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("Light Assault",place,"Fast bullet weapon, uses a clip that must be reloaded.\n");
+		else if (inp == 3)
+			st = ConstructCuTF_Menu_ItemDesc("Double Barrel",place,"Double shell firing shotgun, wide spread.\n");
+		else if (inp == 4)
+			st = ConstructCuTF_Menu_ItemDesc("Single Barrel",place,"General purpose standard shotgun.\n");
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("Long Barrel",place,#MENUHELP_NOHELP);
+		else if (inp == 6)
+			st = ConstructCuTF_Menu_ItemDesc("Explosive Shots",place,#MENUHELP_NOHELP);
+	}
+	else if (self.current_menu == #MENU_NAIL_WEAPON)
+	{
+		place = "Nail/Rail Weapons ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("Nailgun",place,"Fires regular nails.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("Super Nailgun",place,"Heavy nails firing weapon, medium rate.\n");
+		else if (inp == 3) // STAL: Nail/Rail upgrades
+			st = ConstructCuTF_Menu_ItemDesc("Heat Seeking",place,"Slow nails home in and stick in enemies; each one in makes the next hit harder. Needs a nailgun.\n");
+		else if (inp == 4)
+			st = ConstructCuTF_Menu_ItemDesc("Railgun",place,"Launches beams that go beyond/through solids.\n");
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("MTF Rails",place,"Adds the MegaTF railgun mode. Needs the railgun.\n");
+		else if (inp == 6)
+			st = ConstructCuTF_Menu_ItemDesc("MTF Super Rails",place,"Adds the MegaTF super railgun mode: slow, heavy bolts. Needs the railgun.\n");
+	}
+	else if (self.current_menu == #MENU_OTHER_WEAPON)
+	{
+		place = "More Weapons ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("Grenade Set",place,"Launches normal grenades and detonable pipe-bombs. Range upgradeable.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("Far-range Pipes",place,#MENUHELP_NOHELP);
+		else if (inp == 3)
+			st = ConstructCuTF_Menu_ItemDesc("Thunderbolt",place,"Fires a lightning beam, causing massive damage.\n");
+		else if (inp == 4)
+		{
+		#ifndef ZG_REPLACES_LASER
+			st = ConstructCuTF_Menu_ItemDesc("Laser Cannon",place,"Launches laser-bolts that bounce on surfaces. Extra damage to monsters.\n");
+		#else
+			st = ConstructCuTF_Menu_ItemDesc("Gravity Gun",place,"Allows lifting objects and manipulate their location.\n");
+		#endif
+		}
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("Mauser",place,"Close range deadly weapon, deaths by it are silent.\n");
+		else if (inp == 6)
+			st = ConstructCuTF_Menu_ItemDesc("Plasma Gun",place,"Fires energy bolts, doing considerable damage.\n");
+	}
+	else if (self.current_menu == #MENU_TOOLS)
+	{
+		place = "Tools and Mobility ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("Tranquilizer",place,"Fires darts that slow down players temporarily.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("Medikit",place,"Gives the ability to infect enemies and heal teammates.\n");
+		else if (inp == 3)
+			st = ConstructCuTF_Menu_ItemDesc("Knife",place,"Strong melee weapon, required for the warlock profession.\n");
+		else if (inp == 4)
+			st = ConstructCuTF_Menu_ItemDesc("Scuba Gear",place,"Improves underwater skills, and gives protection about it.\n");
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("Air-Fist",place,"Air pushing weapon, does extra damage under water. Upgradeable.\n");
+		else if (inp == 6)
+			st = ConstructCuTF_Menu_ItemDesc("Airfist Upgrade",place,#MENUHELP_NOHELP);
+		else if (inp == 7)
+			st = ConstructCuTF_Menu_ItemDesc("Grappling Hook",place,"Allows to climb to any place, can be used as a sticky weapon.\n");
+	}
+	else if (self.current_menu == #MENU_LEGS)
+	{
+		place = "Leg Enhancements ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("Cheetah",place,"Fastest possible walking speed, expensive.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("Cougar",place,"Fast walking speed.\n");
+		else if (inp == 3)
+			st = ConstructCuTF_Menu_ItemDesc("White Rhino",place,"Medium walking speed.\n");
+		else if (inp == 4)
+			st = ConstructCuTF_Menu_ItemDesc("Scrub Jay",place,"Medium walking speed.\n");
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("KGB Officer",place,"Mainly slow walking speed.\n");
+		else if (inp == 6)
+			st = ConstructCuTF_Menu_ItemDesc("Black Mamba",place,"Slow walking speed upgrade, cheap.\n");
+		else if (inp == 7)
+			st = ConstructCuTF_Menu_ItemDesc("Imperial Penguin",place,"Slowest walking speed, default, no cost.\n");
+	}
+	else if (self.current_menu == #MENU_HEALTH)
+	{
+		place = "Armor and Health ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("50/75 Green",place,"Lesser health/armor setting, green armor, low protection.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("50/90 Green",place,"Low protection, green armor.\n");
+		else if (inp == 3)
+			st = ConstructCuTF_Menu_ItemDesc("100/80 Yellow",place,"Medium to low protection. Yellow armor.\n");
+		else if (inp == 4)
+			st = ConstructCuTF_Menu_ItemDesc("120/90 Yellow",place,"Medium protection, yellow armor.\n");
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("150/100 Yellow",place,"Decent protection and health, yellow armor.\n");
+		else if (inp == 6)
+			st = ConstructCuTF_Menu_ItemDesc("200/100 Red",place,"Strong protection, red armor.\n");
+		else if (inp == 7)
+			st = ConstructCuTF_Menu_ItemDesc("300/100 Red",place,"Strongest protection, red armor.\n");
+	}
+	else if (self.current_menu == #MENU_ARMOR)
+	{
+		place = "Special Armor ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("Ceramic Armor",place,"Protects from electric and nails damage.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("Impact Armor",place,"Protects from melee damage.\n");
+		else if (inp == 3)
+			st = ConstructCuTF_Menu_ItemDesc("Asbestos Armor",place,"Protects from fire damage.\n");
+		else if (inp == 4)
+			st = ConstructCuTF_Menu_ItemDesc("Kevlar Armor",place,"Protects from bullet damage.\n");
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("Blast Armor",place,"Protects from explosions damage.\n");
+		else if (inp == 6)
+			st = ConstructCuTF_Menu_ItemDesc("Full Armour",place,"Start with full armor since respawn.\n");
+		else if (inp == 7)
+			st = ConstructCuTF_Menu_ItemDesc("Armor Piercing",place,#MENUHELP_NOHELP);
+	}
+	else if (self.current_menu == #MENU_SPECIAL)
+	{
+		place = "Special Items ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("Detpack",place,"Massive blast damage placeable bomb.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("C4 Tossable Det",place,"Same as detpack, but can be thrown.\n");
+		else if (inp == 3)
+			st = ConstructCuTF_Menu_ItemDesc("Holo Device",place,"Hologram projector, confuses sentries and other players.\n");
+		else if (inp == 4)
+			st = ConstructCuTF_Menu_ItemDesc("CyberAug Unit",place,"Regenerates, consumes cells. Player must be stopped to work.\n");
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("Spy Kit",place,"Allows to disguise to any team color and class.\n");
+		else if (inp == 6)
+			st = ConstructCuTF_Menu_ItemDesc("Clip Extender",place,"Increases the clip-size for all reloadable weapons.\n");
+		else if (inp == 7)
+			st = ConstructCuTF_Menu_ItemDesc("Drops Kit",place,"Allows setting spike traps, the throwing of toasters and setting sticky caltrops.\n");
+	}
+	else if (self.current_menu == #MENU_MORE_SPECIAL)
+	{
+		place = "More Special Items ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("Scanner",place,"Allows scanning for enemy or friendly items, and gives ability to defuse detpacks. Upgradeable to auto.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("Auto-Scanner",place,#MENUHELP_NOHELP);
+		else if (inp == 3)
+			st = ConstructCuTF_Menu_ItemDesc("Scanner Jammer",place,"Disrupts enemy scanners.\n");
+		else if (inp == 4)
+			st = ConstructCuTF_Menu_ItemDesc("Ammo Backpack",place,"Increases ammo carrying capacity.\n");
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("Ammo Bandolier",place,"Increases ammo carrying capacity and grenades.\n");
+	}
+	else if (self.current_menu == #MENU_ENGINEERING)
+	{
+		place = "Engineering Items ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("Spanner",place,"Engineer tool, allows tweaking and to repair machines.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("Sentry Gun",place,"Deployable Sentry, upgradeable.\n"); // STAL backport: minis are Mini Sentry's
+		else if (inp == 3)
+			st = ConstructCuTF_Menu_ItemDesc("Sentry Upgrade",place,"Gives the ability to launch the sentry guns to the ceiling surface.\n");
+		else if (inp == 4)
+			st = ConstructCuTF_Menu_ItemDesc("Tesla Coil",place,"Electric damage sentry, very customizable with a spanner.\n");
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("Tesla Upgrade",place,"Gives 2 extra regular upgrades and 1 additional special upgrade.\n");
+		else if (inp == 6)
+			st = ConstructCuTF_Menu_ItemDesc("Motion Sensor",place,"Sensor that detects motion of enemies, can be upgraded by hacking it.\n");
+		else if (inp == 7)
+			st = ConstructCuTF_Menu_ItemDesc("Teleporter Pads",place,"Ability to place teleporting platforms.\n");
+	}
+	else if (self.current_menu == #MENU_ENGINEERING2)
+	{
+		place = "Engineering Items2 ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+		{
+		#ifdef ZG_GUN
+			st = ConstructCuTF_Menu_ItemDesc("Gravity Gun",place,"Allows lifting objects and manipulate their location.\n");
+		#endif
+		}
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("Dispenser",place,"Buildable ammo/armor supply item.\n");
+		else if (inp == 3)
+			st = ConstructCuTF_Menu_ItemDesc("Security Camera",place,"Deployable camera, can be looked from.\n"); // STAL: no Command Center
+		else if (inp == 4)
+			st = ConstructCuTF_Menu_ItemDesc("Field Generator",place,"Placeable force field generators.\n");
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("Mini Sentry",place,"Small turret that fixes itself to the ceiling. Two with Double Sentry.\n"); // STAL: Mini Sentry item
+	}
+	else if (self.current_menu == #MENU_GREN1)
+	{
+		place = "Combat Grenades ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("Normal",place,"Regular general-purpose basic grenade.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("Napalm",place,"Burning grenade, does fire damage during a period of time.\n");
+		else if (inp == 3)
+			st = ConstructCuTF_Menu_ItemDesc("Gas",place,"Grenade that spawns toxic gasses, during some time.\n");
+		else if (inp == 4)
+			st = ConstructCuTF_Menu_ItemDesc("EMP",place,"Electro-Magnetic-Pulse grenade, damages based on target ammo's. Disables machines.\n");
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("Frag",place,"Fragmentation grenade, spawns pieces of massive damage shrapnel.\n");
+		else if (inp == 6)
+			st = ConstructCuTF_Menu_ItemDesc("Nail",place,"Rotatory nails-firing grenade.\n");
+		else if (inp == 7)
+			st = ConstructCuTF_Menu_ItemDesc("MIRV",place,"Grenade that splits itself into several blast damage exploding pieces.\n");
+	}
+	else if (self.current_menu == #MENU_GREN2)
+	{
+		place = "Utility Grenades ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("Flare",place,"Launchable flare that lits temporarily the area it hits.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("Caltrop",place,"Canister of spike-like metals that slows down players when walked over.\n");
+		else if (inp == 3)
+			st = ConstructCuTF_Menu_ItemDesc("Concussion",place,"Generates confusing view on targets and pushes them away, on explosion.\n");
+		else if (inp == 4)
+			st = ConstructCuTF_Menu_ItemDesc("Psionic",place,"Disables temporarily player targets in radius.\n");
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("AntiGrav",place,"Alters/lowers the gravity of the players in radius.\n");
+		else if (inp == 6)
+			st = ConstructCuTF_Menu_ItemDesc("Biological",place,"Infects anyone inside the radius of effect of the grenade.\n");
+		else if (inp == 7)
+			st = ConstructCuTF_Menu_ItemDesc("Krac",place,"Explodes on touch, damages machines and other devices.\n");
+	}
+	else if (self.current_menu == #MENU_PROFESSION)
+	{
+		place = "Skilled Profession ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("Thief",place,"When triggered, makes player partially invisible when moving and totally when stopped.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("Runner",place,"Increases walking speed temporarily, when triggered.\n");
+		else if (inp == 3)
+			st = ConstructCuTF_Menu_ItemDesc("Warlock",place,"Allows to summon several kind of creatures. Upgradeable upto 3 souls.\n");
+		else if (inp == 4)
+		{
+			if (skillset_neo)
+				st = ConstructCuTF_Menu_ItemDesc("Divebomber",place,#MENUHELP_NOHELP);
+			else
+				st = ConstructCuTF_Menu_ItemDesc("Chaplan",place,"Buffs friendly players in range, when active.\n");
+		}
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("Berserker",place,"Sacrifices some health for extra damage, when triggered.\n");
+		else if (inp == 6)
+			st = ConstructCuTF_Menu_ItemDesc("Guerilla",place,"Ability to set self-detonable land mines. Upgradeable.\n");
+		else if (inp == 7)
+			st = ConstructCuTF_Menu_ItemDesc("Judoka",place,"Performs damage and temporarily steals the enemy weapon.\n");
+	}
+	else if (self.current_menu == #MENU_PROFESSION2)
+	{
+		place = "More Professions ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("Army",place,"Teleportation of mercenary soldiers. Upgradeable upto 3 reserves.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("CyberNet",place,"Hacking of enemy devices and improvement of friendly machines.\n");
+		else if (inp == 3)
+		{
+			if (skillset_neo)
+				st = ConstructCuTF_Menu_ItemDesc("Cannibal",place,#MENUHELP_NOHELP);
+			else
+				st = ConstructCuTF_Menu_ItemDesc("Martyr",place,"Gives invulnerability for a few seconds before dying.\n");
+		}
+		else if (inp == 4)
+		{
+			if (skillset_neo)
+				st = ConstructCuTF_Menu_ItemDesc("Deflector",place,#MENUHELP_NOHELP);
+			else
+				st = ConstructCuTF_Menu_ItemDesc("Crusader",place,"Brings several buffing auras to players.\n");
+		}
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("Taekwondo",place,"Kicks players doing speed-based damage, also allows for movement tricks.\n");
+		else if (inp == 6)
+			st = ConstructCuTF_Menu_ItemDesc("Psion",place,#MENUHELP_NOHELP);
+	}
+	else if (self.current_menu == #MENU_PROFICIENCY)
+	{
+		place = "Proficiencies ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("Stealth",place,"Makes all movement silent.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("Highjump",place,"Increases jump height.\n");
+		else if (inp == 3)
+		{
+			if (skillset_neo)
+				st = ConstructCuTF_Menu_ItemDesc("Favor",place,#MENUHELP_NOHELP);
+			else
+				st = ConstructCuTF_Menu_ItemDesc("Cannibal",place,#MENUHELP_NOHELP);
+		}
+		else if (inp == 4)
+			st = ConstructCuTF_Menu_ItemDesc("Exp. Body",place,"Causes own body to explode on death, performing blast damage.\n");
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("Close Combat",place,"Improves melee abilities.\n");
+		else if (inp == 6)
+			st = ConstructCuTF_Menu_ItemDesc("Demon Lore",place,"Gives several advantadges related to warlock summons.\n");
+	}
+	else if (self.current_menu == #MENU_OPTION)
+	{
+		place = "Optional Equipment ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("Auto-ID",place,"Fires the identification feature periodically.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("Respawn Guard",place,"Gives invulnerability for a short time after spawning.\n");
+		else if (inp == 3)
+			st = ConstructCuTF_Menu_ItemDesc("Hover Boots",place,"Boots allowing the user to float while holding jump. Upgradeable.\n");
+		else if (inp == 4)
+			st = ConstructCuTF_Menu_ItemDesc("Boot Upgrade",place,#MENUHELP_NOHELP);
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("Healing Potion",place,"Restores your health to maximum and heals your legs too. Single-use per life.\n");
+		else if (inp == 6)
+			st = ConstructCuTF_Menu_ItemDesc("Jump Kit",place,"Run along walls, jump off them, and double jump.\n"); // STAL
+	}
+	else if (self.current_menu == #MENU_KNOCKTATION)
+	{
+		place = "Knocktation Options ÿ ";
+		place = strcat(place, item);
+
+		if (inp == 1)
+			st = ConstructCuTF_Menu_ItemDesc("Aspect of HWGuy",place,"Makes the user weight more intense.\n");
+		else if (inp == 2)
+			st = ConstructCuTF_Menu_ItemDesc("Gymnast",place,"Makes the user weight much lighter.\n");
+		else if (inp == 3)
+			st = ConstructCuTF_Menu_ItemDesc("Void Body",place,#MENUHELP_NOHELP);
+		else if (inp == 4)
+			st = ConstructCuTF_Menu_ItemDesc("Recoilless Shots",place,#MENUHELP_NOHELP);
+		else if (inp == 5)
+			st = ConstructCuTF_Menu_ItemDesc("Massive Attacks",place,#MENUHELP_NOHELP);
+		else if (inp == 6)
+			st = ConstructCuTF_Menu_ItemDesc("Black Hole Guns",place,#MENUHELP_NOHELP);
+	}
+
+	// Exclude empty items from making sound
+	if (st != "")
+	{
+		sprint(self, #PRINT_HIGH, st);
+		CuTFMenuSound(#MENUSOUND_BUY);
+	}
+
+	self.impulse = 0;
+};
+
+//====================================================================================================
+// Returns the string to be centerprinted-added about getting help or restoring normal-buy state
+
+string() MakeCuTF_Menu_HelpString =
+{
+	#ifdef ENABLE_CUSTOM_MENU_HELP
+
+	if (self.lastjumped + #MENUHELP_JUMPDELAY > time)
+		return "";
+	
+	if (self.cutf2_flags & #CUTF2_HELPENABLED) // STAL: the flag is in cutf2_flags
+	{
+		return "\nÉôåí-èåìğ enabled¡\n\nPress [êõíğ] again to be able to buy";
+	}
+	else
+	{
+		//return "\n\nIn buying mode currently\nPress [êõíğ] to enable help!";
+		return "\nPress [êõíğ] to enable éôåí-èåìğ!";
+	}
+
+	#else
+
+	return "";
+
+	#endif
+};
+
 //WK =====================================================================
 //	Prints Menu for all our Sniper Needs
 //	 =====================================================================
@@ -478,6 +968,8 @@ void() Menu_SniperWeapon =
 	else
 		msg_custom = strcat(msg_custom,"Type 'Óåôéîæï è Ïææ' to disable help\n");
 
+	str = MakeCuTF_Menu_HelpString();
+	msg_custom = strcat(msg_custom,str);
 	centerprint(self,"œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Sniper Weapon Menu œ‹\n\n",l1,l2,l3,l4,temp,msg_custom);
 };													   
 
@@ -640,7 +1132,9 @@ void() Menu_RocketWeapon =
 	l4 = ConstructMenuItemStr(7,#STR_HEAT_SEEKING,#COST_HEAT_SEEKING,self.cutf2_items,#CUTF2_HEAT_SEEKING);
 	l4 = strcat(l4,".. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ   Rocket Weapons   œ‹\n\n",l1,l2,l3,l4,temp," dollars left\n");
+	str = MakeCuTF_Menu_HelpString();
+	str = strcat(" dollars left\n",str);
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ   Rocket Weapons   œ‹\n\n",l1,l2,l3,l4,temp,str);
 };
 
 void(float inp) Menu_RocketWeapon_Input =
@@ -710,7 +1204,7 @@ void(float inp) Menu_RocketWeapon_Input =
 	}
 	if (inp == 6) {
 		BuyCuTF2(#COST_FASTER_ROX,#CUTF2_FASTER_ROX);
-		HelpString("The Faster Ammo Augment increases your Rocket Launcher, Incendiary Cannon, Daedalus Impulse Rifle and Grenade Launcher projectile speed by «40%, and your Flamethrower's flame speed by «70%.");
+		HelpString("The Faster Ammo Augment increases your Rocket Launcher, Incendiary Cannon and Daedalus Impulse Rifle projectile speed by «40%, and your Flamethrower's flame speed by «70%.");
 		Menu_RocketWeapon();
 	}
 	if (inp == 7) {
@@ -770,7 +1264,9 @@ void() Menu_ShotgunWeapon =
 	l4 = "\n";
 	l4 = strcat(l4,".. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ  Shotgun Weapons   œ‹\n\n",l1,l2,l3,l4,temp," dollars left\n");
+	str = MakeCuTF_Menu_HelpString();
+	str = strcat(" dollars left\n",str);
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ  Shotgun Weapons   œ‹\n\n",l1,l2,l3,l4,temp,str);
 };
 
 void(float inp) Menu_ShotgunWeapon_Input =
@@ -847,38 +1343,94 @@ void() Menu_NailWeapon =
 	str = ConstructMenuItemStr(2,#STR_SNG,#COST_SNG,self.weapons_carried,#WEAP_SNG);
 	l1 = strcat(l1,str);
 
-	l2 = ConstructMenuItemStr(3,#STR_RAILGUN,#COST_RAILGUN,self.weapons_carried,#WEAP_RAILGUN);
-	l2 = strcat(l2,"\n");
+	l2 = ConstructMenuItemStr(3,#STR_HEAT_NAILS,#COST_HEAT_NAILS,self.cutf3_items,#CUTF3_HEAT_NAILS);
+	str = ConstructMenuItemStr(4,#STR_RAILGUN,#COST_RAILGUN,self.weapons_carried,#WEAP_RAILGUN);
+	l2 = strcat(l2,str);
 
-	l3 = "\n\n";
+	l3 = ConstructMenuItemStr(5,#STR_MTF_RAILS,#COST_MTF_RAILS,self.cutf3_items,#CUTF3_MTF_RAILS);
+	str = ConstructMenuItemStr(6,#STR_MTF_SUPER_RAILS,#COST_MTF_SUPER_RAILS,self.cutf3_items,#CUTF3_MTF_SUPER_RAILS);
+	l3 = strcat(l3,str);
 
 	l4 = "\n";
 	l4 = strcat(l4,".. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Nail/Rail Weapons  œ‹\n\n",l1,l2,l3,l4,temp," dollars left\n");
+	str = MakeCuTF_Menu_HelpString();
+	str = strcat(" dollars left\n",str);
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Nail/Rail Weapons  œ‹\n\n",l1,l2,l3,l4,temp,str);
 };
 
 void(float inp) Menu_NailWeapon_Input =
 { 
+	local float sellcost, upg;
+
 	if (inp <= 10 && inp >= 1)
 	{
 
 		if (inp == 1) {
-			BuyWeapon(#COST_NAILGUN,#WEAP_NAILGUN);
+			sellcost = #COST_NAILGUN;
+			// STAL: selling the last nail weapon sells Heat Seeking too
+			if ((self.weapons_carried & #WEAP_NAILGUN) && !(self.weapons_carried & #WEAP_SNG) && (self.cutf3_items & #CUTF3_HEAT_NAILS))
+			{
+				self.cutf3_items = self.cutf3_items - #CUTF3_HEAT_NAILS;
+				sellcost = sellcost + #COST_HEAT_NAILS;
+			}
+			BuyWeapon(sellcost,#WEAP_NAILGUN);
 			HelpString("The standard Nailgun. Honestly, there's no real reason to buy this.");
 			UpdateWeaponItems();
 			Menu_NailWeapon();
 		}
 		if (inp == 2) {
-			BuyWeapon(#COST_SNG,#WEAP_SNG);
+			sellcost = #COST_SNG;
+			if ((self.weapons_carried & #WEAP_SNG) && !(self.weapons_carried & #WEAP_NAILGUN) && (self.cutf3_items & #CUTF3_HEAT_NAILS))
+			{
+				self.cutf3_items = self.cutf3_items - #CUTF3_HEAT_NAILS;
+				sellcost = sellcost + #COST_HEAT_NAILS;
+			}
+			BuyWeapon(sellcost,#WEAP_SNG);
 			HelpString("The standard Super Nailgun.");
 			UpdateWeaponItems();
 			Menu_NailWeapon();
 		}
 		if (inp == 3) {
-			BuyWeapon(#COST_RAILGUN,#WEAP_RAILGUN);
+			if (!(self.weapons_carried & (#WEAP_NAILGUN | #WEAP_SNG)) && !(self.cutf3_items & #CUTF3_HEAT_NAILS))
+			{
+				sprint(self,#PRINT_HIGH,"You need a nailgun or super nailgun to use heat seeking nails!\n");
+				CuTFMenuSound(#MENUSOUND_WRONG);
+			}
+			else
+				BuyCuTF3(#COST_HEAT_NAILS,#CUTF3_HEAT_NAILS);
+			Menu_NailWeapon();
+		}
+		if (inp == 4) {
+			sellcost = #COST_RAILGUN;
+			if (self.weapons_carried & #WEAP_RAILGUN)
+			{
+				// STAL: selling the railgun sells its MegaTF modes too
+				if (self.cutf3_items & #CUTF3_MTF_RAILS)
+					sellcost = sellcost + #COST_MTF_RAILS;
+				if (self.cutf3_items & #CUTF3_MTF_SUPER_RAILS)
+					sellcost = sellcost + #COST_MTF_SUPER_RAILS;
+				self.cutf3_items = self.cutf3_items - (self.cutf3_items & (#CUTF3_MTF_RAILS | #CUTF3_MTF_SUPER_RAILS));
+			}
+			BuyWeapon(sellcost,#WEAP_RAILGUN);
 			HelpString("The Railgun fires a projectile that penetrates everything, even walls. Inflicts lightning damage, though it costs nail ammo.");
 			UpdateWeaponItems();
+			Menu_NailWeapon();
+		}
+		if (inp == 5 || inp == 6) {
+			if (inp == 5)
+				upg = #CUTF3_MTF_RAILS;
+			else
+				upg = #CUTF3_MTF_SUPER_RAILS;
+			if (!(self.weapons_carried & #WEAP_RAILGUN) && !(self.cutf3_items & upg))
+			{
+				sprint(self,#PRINT_HIGH,"You need to buy a railgun to use MegaTF railguns!\n");
+				CuTFMenuSound(#MENUSOUND_WRONG);
+			}
+			else if (inp == 5)
+				BuyCuTF3(#COST_MTF_RAILS,#CUTF3_MTF_RAILS);
+			else
+				BuyCuTF3(#COST_MTF_SUPER_RAILS,#CUTF3_MTF_SUPER_RAILS);
 			Menu_NailWeapon();
 		}
 		if (inp == 8) {
@@ -917,25 +1469,27 @@ void() Menu_OtherWeapon =
 	MenuResetCount();
 
 	l1 = ConstructMenuItemStr(1,#STR_GRENADELAUNCHER,#COST_GRENADELAUNCHER,self.weapons_carried,#WEAP_GRENADE_LAUNCHER);
-	str = ConstructMenuItemStr(2,#STR_LIGHTNING,#COST_LIGHTNING,self.weapons_carried,#WEAP_LIGHTNING);
+	str = ConstructMenuItemStr(2,#STR_FARPIPES,#COST_FARPIPES,self.cutf2_items,#CUTF2_FARPIPES);
 	l1 = strcat(l1,str);
 
-#ifndef ZG_GUN
-	l2 = ConstructMenuItemStr(3,#STR_LASERCANNON,#COST_LASERCANNON,self.weapons_carried,#WEAP_LASERCANNON);
+	l2 = ConstructMenuItemStr(3,#STR_LIGHTNING,#COST_LIGHTNING,self.weapons_carried,#WEAP_LIGHTNING);
+#ifndef ZG_REPLACES_LASER // STAL: ZG gun on Engineering Items2
+	str = ConstructMenuItemStr(4,#STR_LASERCANNON,#COST_LASERCANNON,self.weapons_carried,#WEAP_LASERCANNON);
 #else
-	l2 = ConstructMenuItemStr(3,#STR_ZG_GUN,#COST_ZG_GUN,self.weapons_carried,#WEAP_ZG_GUN);
+	str = ConstructMenuItemStr(4,#STR_ZG_GUN,#COST_ZG_GUN,self.weapons_carried,#WEAP_ZG_GUN);
 #endif
-	str = ConstructMenuItemStr(4,#STR_MAUSER,#COST_MAUSER,self.weapons_carried,#WEAP_MAUSER);
 	l2 = strcat(l2,str);
 
-	l3 = ConstructMenuItemStr(5,#STR_FARPIPES,#COST_FARPIPES,self.cutf2_items,#CUTF2_FARPIPES);
+	l3 = ConstructMenuItemStr(5,#STR_MAUSER,#COST_MAUSER,self.weapons_carried,#WEAP_MAUSER);
 	str = ConstructMenuItemStr(6,#STR_PLASMAGUN,#COST_PLASMAGUN,self.weapons_carried,#WEAP_PLASMAGUN); // July 2020
 	l3 = strcat(l3,str);
 
 	l4 = "\n";
 	l4 = strcat(l4,".. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ    More Weapons    œ‹\n\n",l1,l2,l3,l4,temp," dollars left\n");
+	str = MakeCuTF_Menu_HelpString();
+	str = strcat(" dollars left\n",str);
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ    More Weapons    œ‹\n\n",l1,l2,l3,l4,temp,str);
 };
 
 void(float inp) Menu_OtherWeapon_Input =
@@ -956,13 +1510,23 @@ void(float inp) Menu_OtherWeapon_Input =
 			Menu_OtherWeapon();
 		}
 		if (inp == 2) {
+			if (!(self.weapons_carried & #WEAP_GRENADE_LAUNCHER) && !(self.cutf2_items & #CUTF2_FARPIPES))
+			{
+				sprint(self,#PRINT_HIGH,"You need to buy a grenade set to use far-range pipes!\n");
+				CuTFMenuSound(#MENUSOUND_WRONG);
+			}
+			else
+				BuyCuTF2(#COST_FARPIPES,#CUTF2_FARPIPES);
+			Menu_OtherWeapon();
+		}
+		if (inp == 3) {
 			BuyWeapon(#COST_LIGHTNING,#WEAP_LIGHTNING);
 			HelpString("The Thunderbolt Lightning Gun will discharge all cells above 100 into one mighty bolt, and then function normally between 100 and 0 cells.");
 			UpdateWeaponItems();
 			Menu_OtherWeapon();
 		}
-		if (inp == 3) {
-			#ifndef ZG_GUN
+		if (inp == 4) {
+			#ifndef ZG_REPLACES_LASER // STAL: ZG gun on Engineering Items2
 			BuyWeapon(#COST_LASERCANNON,#WEAP_LASERCANNON);
 			HelpString("The Laser Cannon shoots high speed projectiles that reflect off of walls and ceilings 50% of the time.");
 			#else
@@ -971,20 +1535,10 @@ void(float inp) Menu_OtherWeapon_Input =
 			UpdateWeaponItems();
 				Menu_OtherWeapon();
 		}
-		if (inp == 4) {
+		if (inp == 5) {
 			BuyWeapon(#COST_MAUSER, #WEAP_MAUSER);
 			HelpString("The WK-77 Mauser deals extreme nail damage at point blank range. It does not uncover you if you are a spy currently in disguise.");
 			UpdateWeaponItems();
-			Menu_OtherWeapon();
-		}
-		if (inp == 5) {
-			if (!(self.weapons_carried & #WEAP_GRENADE_LAUNCHER) && !(self.cutf2_items & #CUTF2_FARPIPES))
-			{
-				sprint(self,#PRINT_HIGH,"You need to buy a grenade set to use far-range pipes!\n");
-				CuTFMenuSound(#MENUSOUND_WRONG);
-			}
-			else
-				BuyCuTF2(#COST_FARPIPES,#CUTF2_FARPIPES);
 			Menu_OtherWeapon();
 		}
 		if (inp == 6) {
@@ -1043,7 +1597,9 @@ void() Menu_Tools =
 	l4 = ConstructMenuItemStr(7,#STR_HOOK,#COST_HOOK,self.weapons_carried,#WEAP_HOOK);
 	l4 = strcat(l4,".. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Tools and Mobility œ‹\n\n",l1,l2,l3,l4,temp," dollars left\n");
+	str = MakeCuTF_Menu_HelpString();
+	str = strcat(" dollars left\n",str);
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Tools and Mobility œ‹\n\n",l1,l2,l3,l4,temp,str);
 };
 
 void(float inp) Menu_Tools_Input =
@@ -1202,7 +1758,9 @@ void() Menu_Legs =
 	l4 = ConstructMenuSpeedStr(7,#STR_SPEED7,0);
 	l4 = strcat(l4,".. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Leg Enhancements   œ‹\n\n", l1,l2,l3,l4, temp," dollars left\n");
+	str = MakeCuTF_Menu_HelpString();
+	str = strcat(" dollars left\n",str);
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Leg Enhancements   œ‹\n\n", l1,l2,l3,l4, temp,str);
 };							  
 
 void(float inp) Menu_Legs_Input =
@@ -1373,7 +1931,9 @@ l3 =	"* .. 300 Red         ­ 4600\n";
 
 l4 =	"  .. +50 Health      ­ 1000\n  .. +5 Health       ­  100\n.. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n";
 
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Armor and Health   œ‹\n\n", l1,l2,l3,l4, temp," dollars left\n");
+	str = MakeCuTF_Menu_HelpString();
+	str = strcat(" dollars left\n",str);
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Armor and Health   œ‹\n\n", l1,l2,l3,l4, temp,str);
 };
 
 void(float inp) Menu_Health_Input =
@@ -1612,7 +2172,9 @@ void() Menu_Health =
 	l4 = ConstructMenuHPStr(7,#STR_HP7,#COST_HP7);
 	l4 = strcat(l4,".. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Armor and Health   œ‹\n\n", l1,l2,l3,l4, temp," dollars left\n");
+	str = MakeCuTF_Menu_HelpString();
+	str = strcat(" dollars left\n",str);
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Armor and Health   œ‹\n\n", l1,l2,l3,l4, temp,str);
 };
 
 float(float numitem) GetHPCost =
@@ -1827,7 +2389,9 @@ void() Menu_Armor  =
 	l4 = ConstructMenuItemStr(7,#STR_ARMOR_PIERCING,#COST_ARMOR_PIERCING,self.cutf2_items,#CUTF2_ARMOR_PIERCING);
 	l4 = strcat(l4,".. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Special Armor Menu œ‹\n\n", l1,l2,l3,l4, temp," dollars left\n");
+	str = MakeCuTF_Menu_HelpString();
+	str = strcat(" dollars left\n",str);
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Special Armor Menu œ‹\n\n", l1,l2,l3,l4, temp,str);
 };
 
 void(float inp) Menu_Armor_Input =
@@ -1920,7 +2484,9 @@ void() Menu_Special =
 	l4 = ConstructMenuItemStr(7,#STR_DROPS,#COST_DROPS,self.cutf2_items,#CUTF2_DROPS); // STAL backport: slot 7
 	l4 = strcat(l4,".. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Special Items      œ‹\n\n",l1,l2,l3,l4, temp," dollars left\n");
+	str = MakeCuTF_Menu_HelpString();
+	str = strcat(" dollars left\n",str);
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Special Items      œ‹\n\n",l1,l2,l3,l4, temp,str);
 };
 
 void(float inp) Menu_Special_Input =
@@ -2022,13 +2588,17 @@ void() Menu_MoreSpecial =
 	l1 = strcat(l1,str);
 
 	l2 = ConstructMenuItemStr(3,#STR_JAMMER,#COST_JAMMER,self.cutf_items,#CUTF_JAMMER);
-	l2 = strcat(l2,"\n");
+	str = ConstructMenuItemStr(4,#STR_AMMOBACKPACK,#COST_AMMOBACKPACK,self.tf_items,#NIT_AMMO_BACKPACK); // STAL: was Optional Equipment 6
+	l2 = strcat(l2,str);
 
-	l3 = "\n\n";
+	l3 = ConstructMenuItemStr(5,#STR_AMMOBANDOLIER,#COST_AMMOBANDOLIER,self.tf_items,#NIT_AMMO_BANDOLIER); // STAL: was Optional Equipment 7
+	l3 = strcat(l3,"\n");
 
 	l4 = "\n.. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n";
 
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ More Special Items œ‹\n\n",l1,l2,l3,l4, temp," dollars left\n");
+	str = MakeCuTF_Menu_HelpString();
+	str = strcat(" dollars left\n",str);
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ More Special Items œ‹\n\n",l1,l2,l3,l4, temp,str);
 };
 
 void(float inp) Menu_MoreSpecial_Input =
@@ -2067,6 +2637,18 @@ void(float inp) Menu_MoreSpecial_Input =
 	{
 		BuyCuTF(#COST_JAMMER, #CUTF_JAMMER);
 		HelpString("The Scanner Jammer prevents you from being detected by other people's Scanners. Additionally, enemy teslas will take an extra half second to target you.");
+		Menu_MoreSpecial();
+	}
+	else if (inp == 4)
+	{
+		BuyItem(#COST_AMMOBACKPACK,#NIT_AMMO_BACKPACK);
+		HelpString("Greatly increases your ammo carrying capacity. If you buy both the backpack and bandolier, you get an extra detpack of each type you own.");
+		Menu_MoreSpecial();
+	}
+	else if (inp == 5)
+	{
+		BuyItem(#COST_AMMOBANDOLIER,#NIT_AMMO_BANDOLIER);
+		HelpString("Slightly increass your ammo carrying capacity, but greatly increases your starting ammo. Also gives you one extra grenade of each type you carry.");
 		Menu_MoreSpecial();
 	}
 	else if (inp == 8) {
@@ -2114,7 +2696,9 @@ void() Menu_Engineering =
 	l4 = ConstructMenuItemStr(7,#STR_TELEPORTER,#COST_TELEPORTER,self.tf_items,#NIT_TELEPORTER);
 	l4 = strcat(l4,".. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Engineering Items  œ‹\n\n", l1,l2,l3,l4, temp," dollars left\n");
+	str = MakeCuTF_Menu_HelpString();
+	str = strcat(" dollars left\n",str);
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Engineering Items  œ‹\n\n", l1,l2,l3,l4, temp,str);
 };
 void(float inp) Menu_Engineering_Input =
 {
@@ -2231,8 +2815,8 @@ void(float inp) Menu_Engineering_Input =
 	}
 	if (inp == 9) {
 		CuTFMenuSound(#MENUSOUND_BROWSE);
-		self.current_menu = #MENU_SPECIAL2;
-		Menu_Special2();		
+		self.current_menu = #MENU_ENGINEERING2;
+		Menu_Engineering2();		
 	}
 	if (inp == 10) {
 		DropFromCustomClassGen();
@@ -2243,7 +2827,7 @@ void(float inp) Menu_Engineering_Input =
 // ============================================//
 // Prints 2nd Menu of Engineering Items 	   //
 // ============================================//
-void() Menu_Special2 =
+void() Menu_Engineering2 =
 {
 	local string temp;
 	temp = ftos(self.money);
@@ -2253,7 +2837,11 @@ void() Menu_Special2 =
 
 	MenuResetCount();
 
+	#ifdef ZG_GUN // STAL: ZG gun item
+	l1 = ConstructMenuItemStr(1,#STR_ZG_GUN,#COST_ZG_GUN,self.cutf2_items,#CUTF2_ZG_GUN);
+	#else
 	l1 = "\n";
+	#endif
 	str = ConstructMenuItemStr(2,#STR_DISPENSER,#COST_DISPENSER,self.cutf_items,#CUTF_DISPENSER);
 	l1 = strcat(l1,str);
 
@@ -2266,39 +2854,50 @@ void() Menu_Special2 =
 
 	l4 = "\n.. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n";
 
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Engineering Items2 œ‹\n\n",l1,l2,l3,l4, temp," dollars left\n");
+	str = MakeCuTF_Menu_HelpString();
+	str = strcat(" dollars left\n",str);
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Engineering Items2 œ‹\n\n",l1,l2,l3,l4, temp,str);
 };
 
-void(float inp) Menu_Special2_Input =
+void(float inp) Menu_Engineering2_Input =
 {
+	#ifdef ZG_GUN
+	if (inp == 1) // STAL: ZG gun item
+	{
+		BuyCuTF2(#COST_ZG_GUN,#CUTF2_ZG_GUN);
+		HelpString("The Gravity Gun lifts objects and buildings so you can move them. It shares weapon key 4 with the nailgun and the laser cannon.");
+		Menu_Engineering2();
+	}
+	else
+	#endif
 	if (inp == 2)
 	{
 		BuyCuTF(#COST_DISPENSER,#CUTF_DISPENSER);
 		HelpString("The dispenser is a vending machine for ammo and armor, which it generates on its own. When destroyed, it explodes with the force of all the ammo inside. You can issue the 'Äåôäéóğåîóåò' command to do this manually. It can be hacked to vend health as well.");
-		Menu_Special2();
+		Menu_Engineering2();
 
 	}
 	else if (inp == 3)
 	{
 		BuyItem(#COST_SECURITYCAMERA,#NIT_SECURITY_CAMERA);
 		HelpString("The Security Camera sends you a message every time it sees an enemy.");
-		Menu_Special2();
+		Menu_Engineering2();
 	}
 	else if (inp == 4)
 	{
 		BuyCuTF(#COST_FIELDGEN,#CUTF_FIELDGEN);
 		HelpString("The field generator creates an impassible, invisible barrier that zaps enemies that try to walk through it. Teammates and Tae Kwon Do Black Belts can walk through it without being hurt.");
-		Menu_Special2();
+		Menu_Engineering2();
 	}
 	else if (inp == 5)
 	{
 		BuyCuTF2(#COST_MINISENTRY,#CUTF2_MINI_SENTRY);
 		HelpString("The Mini Sentry is a small turret that fixes itself to the ceiling. Build it from the build menu, or with the \"buildmini\" and \"delmini\" commands. With the Double Sentry upgrade you can build two.");
-		Menu_Special2();
+		Menu_Engineering2();
 	}
 	else if (inp == 7)
 	{
-		Menu_Special2();
+		Menu_Engineering2();
 	}
 	else if (inp == 8) {
 		CuTFMenuSound(#MENUSOUND_BROWSE);
@@ -2355,7 +2954,9 @@ void() Menu_Gren1 =
 	l4 = ConstructMenuGrenStr(7,#STR_GR_MIRV,#COST_GR_MIRV,#GR_TYPE_MIRV);
 	l4 = strcat(l4,".. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 	
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Grenades ­ Combat  œ‹\n\n",l1,l2,l3,l4, temp," dollars left\n");
+	str = MakeCuTF_Menu_HelpString();
+	str = strcat(" dollars left\n",str);
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Grenades ­ Combat  œ‹\n\n",l1,l2,l3,l4, temp,str);
 };
 
 void(float inp) Menu_Gren1_Input =
@@ -2478,7 +3079,9 @@ void() Menu_Gren2 =
 	l4 = ConstructMenuGrenStr(7,#STR_GR_KRAC,#COST_GR_KRAC,#GR_TYPE_KRAC);
 	l4 = strcat(l4,".. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Grenades ­ Utility œ‹\n\n",l1,l2,l3,l4, temp," dollars left\n");
+	str = MakeCuTF_Menu_HelpString();
+	str = strcat(" dollars left\n",str);
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Grenades ­ Utility œ‹\n\n",l1,l2,l3,l4, temp,str);
 };
 
 void(float inp) Menu_Gren2_Input =
@@ -2604,6 +3207,8 @@ void() Menu_Profession =
 	l4 = ConstructMenuJobStr(7,#STR_JUDOKA,#JOB_JUDOKA,#COST_JUDOKA,0,0,"","");
 	l4 = strcat(l4,".. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 	
+	str = MakeCuTF_Menu_HelpString();
+	jobfoot = strcat(jobfoot,str);
 	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Skilled Profession œ‹\n\n", l1,l2,l3,l4, temp,jobfoot);
 
 };
@@ -2684,8 +3289,8 @@ void(float inp) Menu_Profession_Input =
 	}
 	if (inp == 8) {
 		CuTFMenuSound(#MENUSOUND_BROWSE);
-		self.current_menu = #MENU_SPECIAL2;
-		Menu_Special2();		 
+		self.current_menu = #MENU_ENGINEERING2;
+		Menu_Engineering2();		 
 	}
 	if (inp == 9) {
 		CuTFMenuSound(#MENUSOUND_BROWSE);
@@ -2743,6 +3348,8 @@ void() Menu_Profession2 =
 
 	l4 = "\n.. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n";
 
+	str = MakeCuTF_Menu_HelpString();
+	jobfoot = strcat(jobfoot,str);
 	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ More Professions   œ‹\n\n", l1,l2,l3,l4, temp,jobfoot);
 };
 
@@ -2858,7 +3465,9 @@ void() Menu_Proficiency =
 	l4 = "\n";
 	l4 = strcat(l4,".. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Proficiencies      œ‹\n\n", l1,l2,l3,l4, temp," dollars left\n");
+	str = MakeCuTF_Menu_HelpString();
+	str = strcat(" dollars left\n",str);
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Proficiencies      œ‹\n\n", l1,l2,l3,l4, temp,str);
 }; 
 
 void(float inp) Menu_Proficiency_Input =
@@ -2907,8 +3516,8 @@ void(float inp) Menu_Proficiency_Input =
 		}
 		else
 		{
-			self.current_menu = #MENU_SPECIAL2;
-			Menu_Special2();			 
+			self.current_menu = #MENU_ENGINEERING2;
+			Menu_Engineering2();			 
 		}			  
 	}
 	if (inp == 9) {
@@ -2944,14 +3553,16 @@ void() Menu_Option =
 	str = ConstructMenuItemStr(4,#STR_BOOTUPGRADE,#COST_BOOTUPGRADE,self.tf_items,#NIT_HOVER_BOOTS_UPGRADE);
 	l2 = strcat(l2,str);
 
-	l3 = ConstructMenuItemStr(5,#STR_AMMOBACKPACK,#COST_AMMOBACKPACK,self.tf_items,#NIT_AMMO_BACKPACK);
-	str = ConstructMenuItemStr(6,#STR_AMMOBANDOLIER,#COST_AMMOBANDOLIER,self.tf_items,#NIT_AMMO_BANDOLIER);
+	l3 = ConstructMenuItemStr(5,#STR_POTION,#COST_POTION,self.cutf2_items,#CUTF2_POTION); // STAL backport: slot 5
+	str = ConstructMenuItemStr(6,#STR_JUMPKIT,#COST_JUMPKIT,self.cutf3_items,#CUTF3_JUMP_KIT); // STAL Dec 2026
 	l3 = strcat(l3,str);
 
-	l4 = ConstructMenuItemStr(7,#STR_POTION,#COST_POTION,self.cutf2_items,#CUTF2_POTION); // STAL backport: slot 7
+	l4 = "\n";
 	l4 = strcat(l4,".. Ğòåö    \n.. Îåøô    \n.. Äïîå!   \n");
 
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Optional Equipment œ‹\n\n", l1,l2,l3,l4, temp," dollars left\n");
+	str = MakeCuTF_Menu_HelpString();
+	str = strcat(" dollars left\n",str);
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Optional Equipment œ‹\n\n", l1,l2,l3,l4, temp,str);
 };
 void(float inp) Menu_Option_Input =
 {
@@ -2961,7 +3572,7 @@ void(float inp) Menu_Option_Input =
 		Menu_Option();
 	}
 	if (inp == 2) {
-        if (neo) //STAL 26/05/06: Disallow purchase of RG when Neo Mode is enabled
+        if (neo) //STAL 2026-05-06: Disallow purchase of RG when Neo Mode is enabled
         {
             sprint(self,#PRINT_HIGH,"No Respawn Guard during Neo Mode, buckaroo.\n");
             CuTFMenuSound(#MENUSOUND_WRONG);
@@ -2972,6 +3583,12 @@ void(float inp) Menu_Option_Input =
         }
 	}
 	if (inp == 3) {
+		if (!(self.tf_items & #NIT_HOVER_BOOTS)) if (self.cutf3_items & #CUTF3_JUMP_KIT) // STAL: using both of these together is finnicky, player can have one or the other
+		{
+			sprint(self, #PRINT_HIGH, "You can't have Hover Boots and the Jump Kit.\n");
+			CuTFMenuSound(#MENUSOUND_WRONG);
+			return;
+		}
 		BuyItem(#COST_HOVERBOOTS,#NIT_HOVER_BOOTS);
 		HelpString("When you are in the air, if you hold down jump, you will hover in place, allowing you to cross chasms or dodge attacks. Has limited fuel (enough for #MAX_HOVER_FUEL seconds) which recharges over time.");
 		Menu_Option();
@@ -2982,20 +3599,21 @@ void(float inp) Menu_Option_Input =
 		Menu_Option();
 	}
 	if (inp == 5) {
-		BuyItem(#COST_AMMOBACKPACK,#NIT_AMMO_BACKPACK);
-		HelpString("Greatly increases your ammo carrying capacity. If you buy both the backpack and bandolier, you get an extra detpack of each type you own.");
-		Menu_Option();
-	}
-	if (inp == 6) {
-		BuyItem(#COST_AMMOBANDOLIER,#NIT_AMMO_BANDOLIER);
-		HelpString("Slightly increass your ammo carrying capacity, but greatly increases your starting ammo. Also gives you one extra grenade of each type you carry.");
-		Menu_Option();
-	}
-	if (inp == 7) {
 		// November 2024
 		BuyCuTF2(#COST_POTION, #CUTF2_POTION);
 		if (self.cutf2_items & #CUTF2_POTION)
 			sprint(self,#PRINT_HIGH,"Use the ĞÏÔÉÏÎ command to drink and heal your wounds\n");
+		Menu_Option();
+	}
+	if (inp == 6) { // STAL: Jump Kit
+		if (!(self.cutf3_items & #CUTF3_JUMP_KIT)) if (self.tf_items & #NIT_HOVER_BOOTS) // STAL: one or the other
+		{
+			sprint(self, #PRINT_HIGH, "You can't have the Jump Kit and Hover Boots.\n");
+			CuTFMenuSound(#MENUSOUND_WRONG);
+			return;
+		}
+		BuyCuTF3(#COST_JUMPKIT, #CUTF3_JUMP_KIT);
+		HelpString("Hold forward in the air beside a wall to run along it. Jump off the wall, or jump once more in mid-air.");
 		Menu_Option();
 	}
 	if (inp == 8) {
@@ -3045,7 +3663,9 @@ void() Menu_Knocktation =
 	l4 = "\n";
 	l4 = strcat(l4,".. Ğòåö    \n..         \n.. Äïîå!   \n");
 
-	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Knocktation Optionsœ‹\n\n", l1,l2,l3,l4, temp," dollars left\n");
+	str = MakeCuTF_Menu_HelpString();
+	str = strcat(" dollars left\n",str);
+	centerprint(self, "œ‹ Cõsôoíiúe Ùïõòóåìæ ‹œ\n‹œ Knocktation Optionsœ‹\n\n", l1,l2,l3,l4, temp,str);
 };
 void(float inp) Menu_Knocktation_Input =
 {

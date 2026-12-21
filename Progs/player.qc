@@ -470,7 +470,7 @@ void()	player_stand1 =[	$axstnd1,	player_stand1	]
 		return;
 	}
 
-	if (self.current_weapon <= #WEAP_AXE)
+	if (self.current_weapon <= #WEAP_AXE && self.current_weapon != #WEAP_PLASMAGUN) // STAL: the plasma gun bit is below the axe
 	{
 		if (self.walkframe >= 12)
 			self.walkframe = 0;
@@ -495,7 +495,7 @@ void()	player_run =[	$rockrun1,	player_run	]
 		return;
 	}
 
-	if (self.current_weapon <= #WEAP_AXE)
+	if (self.current_weapon <= #WEAP_AXE && self.current_weapon != #WEAP_PLASMAGUN) // STAL: the plasma gun bit is below the axe
 	{
 		if (self.walkframe >= 6)
 			self.walkframe = 0;
@@ -1242,7 +1242,7 @@ void() player_pain =
 	self.painframes_running = RandomFutureRange(0.3, 0.6);
 	// End April 2021
 
-	if (self.current_weapon <= #WEAP_AXE)
+	if (self.current_weapon <= #WEAP_AXE && self.current_weapon != #WEAP_PLASMAGUN) // STAL: the plasma gun bit is below the axe
 		player_axpain1 ();
 	else
 		player_pain1 ();
@@ -1894,7 +1894,7 @@ void() GibPlayer =
 					
 		newmis.think = Headless_Think;
 		newmis.nextthink = time + 0.1;
-		if (self.current_weapon <= #WEAP_AXE)
+		if (self.current_weapon <= #WEAP_AXE && self.current_weapon != #WEAP_PLASMAGUN) // STAL: the plasma gun bit is below the axe
 			newmis.frame = 0;
 		else
 			newmis.frame = 8;
@@ -2065,7 +2065,7 @@ void() PlayerDie =
 	self.angles_x = 0;
 	self.angles_z = 0;
 
-	if (self.current_weapon <= #WEAP_AXE)
+	if (self.current_weapon <= #WEAP_AXE && self.current_weapon != #WEAP_PLASMAGUN) // STAL: the plasma gun bit is below the axe
 	{
 		player_die_ax1 ();
 		TeamFortress_SetupRespawn(#FALSE);

@@ -296,7 +296,7 @@ void() Field_touch_SUB =
 		else
 		{
 			if (Field_ShouldDamage(self,other))
-				TF_T_Damage (other, self, self.real_owner, self.dmg, #TF_TD_NOTTEAM, #TF_TD_ELECTRICITY);
+				TF_T_Damage (other, self, self.real_owner, self.dmg, #TF_TD_DIRECT | #TF_TD_NOCURSE, #TF_TD_ELECTRICITY);
 		}
 	}
 	else // non player entities (or player heads)
@@ -309,7 +309,7 @@ void() Field_touch_SUB =
 				return;
 			}
 			else if (Field_ShouldDamage(self,other))
-				TF_T_Damage (other, self, self.real_owner, self.dmg, #TF_TD_NOTTEAM, #TF_TD_ELECTRICITY);
+				TF_T_Damage (other, self, self.real_owner, self.dmg, #TF_TD_DIRECT | #TF_TD_NOCURSE, #TF_TD_ELECTRICITY);
 		}
 		else // non-monsters non-alive-players entities (EVERYTHING ELSE)
 		{

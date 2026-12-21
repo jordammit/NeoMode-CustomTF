@@ -80,6 +80,23 @@ float neoRegenFactor;    // final regen factor
 
 #define CUTF_URL discord.gg/fp9sSZ5
 
+// STAL December 2026: ezQuake's TF scoreboard colors teams by their slot in
+// serverinfo team1-team4, so Neo's team as team4 to keep green palette color
+void() Neo_ScoreboardTeam =
+{
+	local string st, ours;
+
+	st = infokey(world, "team4");
+	ours = colstr("Neo", #COLSTR_RED); // GetTeamName(1) in Neo Mode
+	if (neo)
+	{
+		if (st != ours)
+			setinfo(world, "team4", ours);
+	}
+	else if (st == ours)
+		setinfo(world, "team4", ""); // ours from a Neo Mode map
+};
+
 //=================================================================
 // called by the localinfo key initializing function
 //=================================================================
@@ -91,6 +108,7 @@ void() Neo_initialize =
 	if (st == string_null) st = "0"; // sets default
 	neo = stof(st);
 	if (neo != 1) neo = 0; // has to be set to 1 to engage Neo mode
+	Neo_ScoreboardTeam();
 
 	if (neo)
 	{
@@ -125,6 +143,57 @@ void() Neo_initialize =
 		neo_regen_factor = stof(st);
 	}
 };
+// STAL: Neo's glow; localinfo neo_glow blue for the old implement
+float() Neo_Glow =
+{
+	local string st;
+
+	st = infokey(world, "neo_glow");
+	if (st == "blue")
+		return #EF_BLUE;
+	return #EF_GREEN;
+};
+
+// STAL: FTE's green glow is a bit the QW protocol can't carry, and it ignores
+// EF_GREEN (2); the engine sends these viewers a player's EF_GREEN as EF_BLUE
+float(entity who) JK_TiltClient;
+void(entity p) Neo_GlowViewer =
+{
+	local float kind;
+
+	p.fx_greenblue = #FALSE;
+	kind = JK_TiltClient(p);
+	if (kind == 2)
+		p.fx_greenblue = #TRUE; // FTE and FortressOne 1.1+
+};
+
+// STAL: the hint line, in the glow's color
+string() Neo_HazeLine =
+{
+	local float glow;
+
+	glow = Neo_Glow();
+	if (glow == #EF_BLUE)
+		return "(look for gibs amongst a blue haze)";
+	return "(look for gibs amongst a green haze)";
+};
+
+// STAL: the class menu with Neo_introducePlayer's news above it, lines cut to 40 for centerprint
+void(string mtext, string btext) Neo_ClassMenu =
+{
+	local string haze;
+
+	if (neoLives)
+	{
+		haze = Neo_HazeLine();
+		CenterPrint7(self, "Welcome to the Matrix, Agent Smith.\n", neoLives.netname,
+			" is currently Neo.\nFind and destroy him!\n", haze, "\n\n", mtext, btext);
+	}
+	else
+		CenterPrint4(self, "Welcome to the Matrix, Agent Smith.\n",
+			"First player to kill another player\nbecomes Neo.\n\n", mtext, btext);
+};
+
 //=================================================================
 // alerts joining players of Neo mode being active
 //=================================================================
@@ -141,7 +210,11 @@ void() Neo_introducePlayer =
 	{
 		sprint(self, #PRINT_HIGH, neoLives.netname);
 		sprint(self, #PRINT_HIGH, " is currently Neo.\n");
-		sprint(self, #PRINT_HIGH, "Find and destroy him! (look for gibs amongst a blue haze)\n");
+		local string haze;
+		haze = Neo_HazeLine(); // STAL: the glow's color
+		sprint(self, #PRINT_HIGH, "Find and destroy him! ");
+		sprint(self, #PRINT_HIGH, haze);
+		sprint(self, #PRINT_HIGH, "\n");
 	}
 	else
 		sprint(self, #PRINT_HIGH, "First player to kill another player becomes Neo.\n");
@@ -195,6 +268,12 @@ void(entity targ, entity attacker) Neo_deathThink =
 
 	playerCount = GetNoPlayers(#FALSE, #FALSE);
 	rnum = random();
+
+	// STAL: a telefrag's damage comes from the teledeath spot, owned by the
+	// teleporter, so telefragging Neo made no one Neo
+	if (targ == neoLives)
+	if (attacker.classname == "teledeath")
+		attacker = attacker.owner;
 
 	/*
 	there's no Neo 
@@ -296,6 +375,7 @@ void(entity targ, entity attacker) Neo_deathThink =
 
 			// Neo was killed by an engineer building
 			else if (attacker.classname == "building_sentrygun" ||
+					 attacker.classname == "building_miniturret" || // STAL: mini sentries too
 					 attacker.classname == "building_tesla" ||
 					 attacker.classname == "building_fieldgen" ||
 					 attacker.classname == "force_field" || 	// not sure if this is necessary
@@ -436,6 +516,7 @@ void(entity attacker) Neo_assignNeo =
 		RevealThief(attacker, #FALSE);
 
 	neoLives = attacker;
+	Award_NeoStart(attacker); // STAL: Neo Mode awards
 	local string temp; temp = ftos(oldTeamplayValue);
 	cvar_set("teamplay", temp); // return the server to its 'actual' teamplay setting
 
@@ -469,7 +550,7 @@ void(entity attacker) Neo_assignNeo =
 		PlayerTakesRune(attacker, rune);
 		rune = find(rune, classname, "runewrong");
 	}
-	attacker.effects = attacker.effects | (#EF_BLUE | #EF_BRIGHTLIGHT);
+	attacker.effects = attacker.effects | (Neo_Glow() | #EF_BRIGHTLIGHT); // STAL: was EF_BLUE
 };
 //=================================================================
 // removes Neo status from [player]
@@ -477,6 +558,7 @@ void(entity attacker) Neo_assignNeo =
 void(entity player) Neo_removeNeo =
 {
 	// put player back on Smith team (team 2)
+	Award_NeoEnd(player); // STAL: Neo Mode awards
 	neoLives = world;
 	cvar_set("teamplay", "1"); // make sure settings are right for 'deathmatch'
 
@@ -491,7 +573,7 @@ void(entity player) Neo_removeNeo =
 
 	// remove player's runes
 	EndRunes();
-	player.effects = player.effects - (player.effects & (#EF_BRIGHTLIGHT | #EF_BLUE));
+	player.effects = player.effects - (player.effects & (#EF_BRIGHTLIGHT | #EF_BLUE | #EF_GREEN));
 };
 //=================================================================
 // find [player]'s possessions, and change the team of their 
@@ -534,9 +616,9 @@ void(entity player, float teamNumber) Neo_possessionsChangeTeam =
 			{
 				ent.team_no = teamNumber;
 				if (teamNumber == 1)
-					ent.effects = ent.effects | (#EF_BRIGHTLIGHT | #EF_BLUE);
+					ent.effects = ent.effects | (#EF_BRIGHTLIGHT | Neo_Glow()); // STAL: was EF_BLUE
 				else
-					ent.effects = ent.effects - (ent.effects & (#EF_BRIGHTLIGHT | #EF_BLUE));
+					ent.effects = ent.effects - (ent.effects & (#EF_BRIGHTLIGHT | #EF_BLUE | #EF_GREEN));
 			}
 			i = i + 1;
 		}

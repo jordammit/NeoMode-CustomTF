@@ -12,6 +12,9 @@ float modelindex_tesla; //CH
 void() LaserBolt_Touch;
 void() LaserBolt_Think;
 void() W_FireLaser;
+void() MTF_LaserBolt_Touch; // STAL: port of MegaTF's LaserBolt_Touch
+void(float radius, float xValue, float stretch, float dir, float fltTime) joeTrail;
+float(float aNum) roughRoot;
 
 // EMP Grenade Functions
 void() EMPExplode;
@@ -169,6 +172,359 @@ void() W_FireLaser =
 
 	newmis.think = SUB_Remove;
 	newmis.touch = LaserBolt_Touch;
+};
+
+//=========================================================================
+// STAL: port of MegaTF's railgun (regular and super)
+
+void() MTF_LaserBolt_Think = // STAL: MegaTF's LaserBolt_Think
+{
+	if (self.rail_mode == #RAIL_MODE_MTF_SUPER) // STAL: was option6
+	{
+		self.solid = #SOLID_TRIGGER;
+		self.movetype = #MOVETYPE_FLYMISSILE;
+		self.velocity = self.oldorigin;
+		self.touch = MTF_LaserBolt_Touch;
+		setmodel(self, "progs/xrail.mdl");
+		self.nextthink = time + 2;
+		self.think = SUB_Remove;
+	}
+	else
+	{
+		self.solid = #SOLID_TRIGGER;
+		self.movetype = #MOVETYPE_FLYMISSILE;
+		self.velocity = self.oldorigin;
+		self.touch = MTF_LaserBolt_Touch;
+		self.avelocity = '0 0 500';
+		setmodel(self, "progs/beam.mdl");
+		self.effects = #EF_DIMLIGHT;
+		self.skin = self.owner.team_no - 1;
+		self.nextthink = time + 1;
+		self.think = SUB_Remove;
+	}
+};
+
+void(float radius, float xValue, float stretch, float dir, float fltTime) joeTrail =
+{
+	local vector side1;
+	local vector dir1;
+	local vector org;
+	local entity bubble1;
+	local float yValue;
+	local float xSquared;
+	local float newDir;
+	local vector up1, right1; // STAL: cpqccx return-slot bug?
+
+	if (radius < 7)
+	{
+		return;
+	}
+	xSquared = xValue * xValue;
+	yValue = roughRoot(1 - xSquared);
+	if (dir == 1)
+	{
+		yValue = yValue * -1;
+	}
+	makevectors(self.v_angle);
+	org = (self.origin + (v_forward * stretch)) + '0 0 16';
+	up1 = normalize(v_up);
+	right1 = normalize(v_right);
+	dir1 = ((up1 * yValue) + (right1 * xValue)) * radius;
+	side1 = org + dir1;
+	bubble1 = spawn();
+	bubble1.movetype = #MOVETYPE_NONE;
+	bubble1.solid = #SOLID_NOT;
+	setmodel(bubble1, "progs/s_bubble.spr");
+	setsize(bubble1, #VEC_ORIGIN, #VEC_ORIGIN);
+	setorigin(bubble1, side1);
+	bubble1.think = SUB_Remove;
+	bubble1.nextthink = (time + fltTime) + 1;
+	newDir = dir;
+	if (xValue <= -0.7 && dir == 0)
+	{
+		newDir = 1;
+	}
+	if (xValue >= 0.8 && dir == 1)
+	{
+		newDir = 0;
+	}
+	if (dir == 0)
+	{
+		joeTrail(radius - 0.6, xValue - 0.2, stretch + 10, newDir, fltTime + 0.01);
+	}
+	else
+	{
+		joeTrail(radius - 0.6, xValue + 0.2, stretch + 10, newDir, fltTime + 0.01);
+	}
+};
+
+float(float aNum) roughRoot =
+{
+	if (aNum >= 1)
+	{
+		return 1;
+	}
+	else
+	{
+		if (aNum >= 0.95)
+		{
+			return 0.98;
+		}
+		else
+		{
+			if (aNum >= 0.83)
+			{
+				return 0.91;
+			}
+			else
+			{
+				if (aNum >= 0.63)
+				{
+					return 0.79;
+				}
+				else
+				{
+					if (aNum >= 0.35)
+					{
+						return 0.5;
+					}
+					else
+					{
+						if (aNum >= 0)
+						{
+							return 0;
+						}
+					}
+				}
+			}
+		}
+	}
+	return 0;
+};
+
+void() MTF_LaserBolt_Touch = // STAL: MegaTF's LaserBolt_Touch
+{
+	local vector org;
+
+	if (other.netname == "Spike Trap" || other.netname == "Mag Mine")
+	{
+		return;
+	}
+	if (self.owner.rail_mode == #RAIL_MODE_MTF_SUPER) // STAL: was option6
+	{
+		if (other == self.owner)
+		{
+			return;
+		}
+		if (other == self.enemy && self.enemy != world)
+		{
+			return;
+		}
+		if (pointcontents(self.origin) == #CONTENT_SKY)
+		{
+			dremove(self);
+			return;
+		}
+		org = self.origin - (8 * normalize(self.velocity));
+		if (other.health)
+		{
+			self.solid = #SOLID_NOT;
+			self.movetype = #MOVETYPE_NOCLIP;
+			deathmsg = #DMSG_LASERBOLT;
+			TF_T_Damage(other, self, self.enemy, self.heat, 0, #TF_TD_ELECTRICITY);
+			self.oldorigin = self.velocity;
+			self.owner = other;
+			setmodel(self, string_null);
+			self.nextthink = time + 0.1;
+			self.think = MTF_LaserBolt_Think;
+			return;
+		}
+		else
+		{
+			WriteByte(#MSG_MULTICAST, #SVC_TEMPENTITY);
+			WriteByte(#MSG_MULTICAST, #TE_SPIKE);
+			WriteCoord(#MSG_MULTICAST, self.origin_x);
+			WriteCoord(#MSG_MULTICAST, self.origin_y);
+			WriteCoord(#MSG_MULTICAST, self.origin_z);
+			multicast(self.origin, #MULTICAST_PHS);
+			dremove(self);
+		}
+	}
+	else
+	{
+		if (other == self.owner)
+		{
+			return;
+		}
+		if (other == self.enemy && self.enemy != world)
+		{
+			return;
+		}
+		if (pointcontents(self.origin) == #CONTENT_SKY)
+		{
+			dremove(self);
+			return;
+		}
+		org = self.origin - (8 * normalize(self.velocity));
+		if (other.health)
+		{
+			SpawnBlood(org, 15);
+			deathmsg = #DMSG_LASERBOLT;
+			if (self.owner.model == "progs/mon_seeker.mdl")
+			{
+				TF_T_Damage(other, self, self.enemy, 50, 0, #TF_TD_ELECTRICITY);
+			}
+			else
+			{
+				TF_T_Damage(other, self, self.enemy, 30, 0, #TF_TD_ELECTRICITY);
+			}
+			self.velocity = self.oldorigin;
+			self.owner = other;
+			setmodel(self, string_null);
+			self.touch = SUB_Null;
+			self.solid = #SOLID_NOT;
+			self.movetype = #MOVETYPE_NOCLIP;
+			self.nextthink = time + 0.1;
+			self.think = MTF_LaserBolt_Think;
+			return;
+		}
+		else
+		{
+			sound(self, #CHAN_WEAPON, "enforcer/enfstop.wav", 1, #ATTN_NORM);
+			WriteByte(#MSG_MULTICAST, #SVC_TEMPENTITY);
+			WriteByte(#MSG_MULTICAST, #TE_TELEPORT);
+			WriteCoord(#MSG_MULTICAST, self.origin_x);
+			WriteCoord(#MSG_MULTICAST, self.origin_y);
+			WriteCoord(#MSG_MULTICAST, self.origin_z);
+			multicast(self.origin, #MULTICAST_PHS);
+		}
+		dremove(self);
+	}
+};
+
+void(float chargeDmg) MTF_W_FireLaser = // STAL: MegaTF's W_FireLaser
+{
+	local vector vec;
+	local vector org;
+
+	if (self.rail_mode == #RAIL_MODE_MTF_SUPER) // STAL: was option6
+	{
+		if (self.cutf3_items & #CUTF3_MTF_SUPER_RAILS) // STAL: was localinfo superrail
+		{
+			self.ammo_nails = self.ammo_nails - 5;
+			self.currentammo = self.ammo_nails;
+			//self.heat = 0; // STAL: player heat is in use here
+			makevectors(self.v_angle);
+			org = self.origin + (v_forward * 8);
+			vec = aim(self, 10000);
+			vec = normalize(vec);
+			newmis = spawn();
+			newmis.owner = self;
+			newmis.enemy = self;
+			newmis.movetype = #MOVETYPE_FLYMISSILE;
+			newmis.solid = #SOLID_TRIGGER;
+			newmis.heat = chargeDmg;
+			setmodel(newmis, "progs/xrail.mdl");
+			setsize(newmis, #VEC_ORIGIN, #VEC_ORIGIN);
+			setorigin(newmis, org + '0 0 16');
+			newmis.velocity = vec * 2000;
+			newmis.angles = vectoangles(newmis.velocity);
+			newmis.oldorigin = newmis.velocity;
+			if (self.team_no == 1)
+			{
+				newmis.effects = #EF_BLUE;
+			}
+			else
+			{
+				if (self.team_no == 2)
+				{
+					newmis.effects = #EF_RED;
+				}
+				else
+				{
+					newmis.effects = #EF_DIMLIGHT;
+				}
+			}
+			newmis.nextthink = time + 0.1;
+			newmis.think = MTF_LaserBolt_Think;
+			newmis.touch = MTF_LaserBolt_Touch;
+			if (!(toggleflags & 4096)) // STAL: MegaTF's no-trail bit (temp1)
+			{
+				joeTrail(19, 1, 50, 0, 0);
+			}
+		}
+	}
+	else
+	{
+		self.ammo_nails = self.ammo_nails - 1;
+		self.currentammo = self.ammo_nails - 1;
+		makevectors(self.v_angle);
+		org = self.origin + (v_forward * 8);
+		vec = aim(self, 10000);
+		vec = normalize(vec);
+		newmis = spawn();
+		newmis.owner = self;
+		newmis.enemy = self;
+		newmis.team_no = self.team_no;
+		newmis.movetype = #MOVETYPE_FLYMISSILE;
+		newmis.solid = #SOLID_TRIGGER;
+		newmis.avelocity = '0 0 500';
+		setmodel(newmis, "progs/beam.mdl");
+		if (self.team_no == 1)
+		{
+			newmis.effects = #EF_BLUE;
+		}
+		else
+		{
+			if (self.team_no == 2)
+			{
+				newmis.effects = #EF_RED;
+			}
+			else
+			{
+				newmis.effects = #EF_DIMLIGHT;
+			}
+		}
+		newmis.skin = self.team_no - 1;
+		setsize(newmis, #VEC_ORIGIN, #VEC_ORIGIN);
+		setorigin(newmis, org + '0 0 16');
+		newmis.velocity = vec * 1500;
+		newmis.angles = vectoangles(newmis.velocity);
+		newmis.angles_y = newmis.angles_y + 0.1;
+		newmis.oldorigin = newmis.velocity;
+		newmis.nextthink = time + 5;
+		newmis.think = SUB_Remove;
+		newmis.touch = MTF_LaserBolt_Touch;
+	}
+};
+
+// the rail mode in use; CuTF's once its item is gone
+float() MTF_RailMode =
+{
+	if (self.rail_mode == #RAIL_MODE_MTF && (self.cutf3_items & #CUTF3_MTF_RAILS))
+		return #RAIL_MODE_MTF;
+	if (self.rail_mode == #RAIL_MODE_MTF_SUPER && (self.cutf3_items & #CUTF3_MTF_SUPER_RAILS))
+		return #RAIL_MODE_MTF_SUPER;
+	return #RAIL_MODE_CUTF;
+};
+
+// railgun key steps to the next owned rail mode; FALSE after the last
+float() MTF_NextRailMode =
+{
+	if (self.rail_mode == #RAIL_MODE_CUTF && (self.cutf3_items & #CUTF3_MTF_RAILS))
+	{
+		self.rail_mode = #RAIL_MODE_MTF;
+		sound(self, #CHAN_WEAPON, "weapons/railgr1a.wav", 0.8, #ATTN_NORM);
+		return #TRUE;
+	}
+	if (self.rail_mode != #RAIL_MODE_MTF_SUPER && (self.cutf3_items & #CUTF3_MTF_SUPER_RAILS))
+	{
+		self.rail_mode = #RAIL_MODE_MTF_SUPER;
+		sound(self, #CHAN_WEAPON, "weapons/railgr1a.wav", 0.8, #ATTN_NORM);
+		return #TRUE;
+	}
+	self.rail_mode = #RAIL_MODE_CUTF;
+	return #FALSE;
 };
 
 //=========================================================================
@@ -822,6 +1178,7 @@ void(float objtobuild, float devicenum) TeamFortress_Build =
 
 	//WK 8/4/7 If we don't have spanner, build times are increased by 50%
 	if (!(self.weapons_carried & #WEAP_SPANNER)) btime = time + ((btime-time) * 1.5);
+	if (skillset_neo) btime = time + ((btime-time) * 0.5); // STAL: neo, half build time
 
 	self.is_building = 1;
 	makeImmune(self,time + 2);

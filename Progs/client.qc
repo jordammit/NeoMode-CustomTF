@@ -18,8 +18,17 @@ void (vector org) spawn_tfog;
 void (vector org, entity death_owner) spawn_tdeath;
 float modelindex_eyes, modelindex_player, modelindex_null;
 void() VWEP_Update;
+void() VWEP_PlainUpdate; // STAL: hope this works
 void() Indicator_Update; //STAL: Friend/foe
 void(entity p) Indicator_Remove; //STAL: Friend/foe
+void() JK_PreThink; // STAL: JK = Jump Kit
+void() ZG_CarriedPreThink;
+float() JK_AirJump;
+void() JK_PostThink;
+void() JK_StopRun;
+void() JK_TiltClear;
+void() JK_BodyKeep; 
+void() JK_GroundJump;
 float(float v) anglemod;
 
 //void () SetUpChrisRound;//-
@@ -363,6 +372,7 @@ void() SetChangeParms =
         parm15 = self.admin_flag;
         parm16 = self.max_health;
 #endif
+        parm17 = self.cutf3_items; // STAL: Nail/Rail upgrades
         return;
     }
     // === END BACKPORT ===
@@ -713,6 +723,7 @@ void() DecodeLevelParms =
         career.tf_items = parm1;
         career.cutf_items = parm2;
         career.cutf2_items = parm3;
+        career.cutf3_items = parm17; // STAL: 0 in older careers
         career.weapons_carried = parm4;
         if (parm9 == 9998)
         {
@@ -1152,6 +1163,7 @@ void() PasteCareer =
     self.tf_items     = te.tf_items;
     self.cutf_items   = te.cutf_items;
     self.cutf2_items  = te.cutf2_items;
+    self.cutf3_items  = te.cutf3_items;
     self.weapons_carried = te.weapons_carried;
     self.tp_grenades_1 = te.tp_grenades_1;
     self.tp_grenades_2 = te.tp_grenades_2;
@@ -2542,6 +2554,7 @@ void() PutClientInServer =
 	
 	self.touch = player_touch;
 	self.classname = "player";
+	Award_Spawn(); // STAL: awards, life length
 	if (self.playerclass != #PC_CUSTOM)
 	{
 		self.max_health = 100;
@@ -2869,7 +2882,7 @@ void() PutClientInServer =
 
 	//This code is in three places. client,custom & tfort.qc
 	//WK Give them invincibility if they are a normal class or bought it
-    //STAL 26/05/06: No RG for stock classes when Neo Mode is enabled (already 
+    //STAL 2026-05-06: No RG for stock classes when Neo Mode is enabled (already 
     //disabled in custom menu for custom playerclasses)
 	if ((self.playerclass >= #PC_SCOUT && self.playerclass <= #PC_RANDOM && !neo) ||
 	self.tf_items & #NIT_RESPAWN_GUARD) {
@@ -2883,7 +2896,7 @@ void() PutClientInServer =
 	}
 	// for Neo mode
 	if (neo && self == neoLives)
-		self.effects = self.effects | (#EF_BLUE | #EF_DIMLIGHT);
+		self.effects = self.effects | (Neo_Glow() | #EF_DIMLIGHT); // STAL Dec 2026: was EF_BLUE
 };
 
 
@@ -3207,6 +3220,11 @@ void() PlayerJump =
 	}
 
 	if (!(self.flags & #FL_ONGROUND))
+	if (self.cutf3_items & #CUTF3_JUMP_KIT)
+	if (JK_AirJump()) // wall jump or double jump
+		return;
+
+	if (!(self.flags & #FL_ONGROUND))
 		return;
 
 	if (!(self.flags & #FL_JUMPRELEASED) )
@@ -3217,6 +3235,7 @@ void() PlayerJump =
 
 	self.flags = self.flags - (self.flags & #FL_JUMPRELEASED);
 	self.button2 = 0;
+	JK_GroundJump(); // Jump Kit runs need height from a ground jump
 
 	// player jumping sound
 	if (!self.cutf_items & #CUTF_STEALTH) // Only play it if we don't have stealth
@@ -3395,6 +3414,8 @@ void() PlayerPreThink =
 	local vector tempvel;
 	local float tempspeed;
 
+	DeflectorWallsSolid(#TRUE); // STAL: Deflector shields block this player's move
+
 	if (self.flags & #FL_FINALIZED)
 		return;
 
@@ -3471,6 +3492,32 @@ void() PlayerPreThink =
 // End Cyt0
 
 	CheckRules ();
+
+	// May 2022
+	#ifdef ENABLE_CUSTOM_MENU_HELP
+	if (self.button2 && self.lastjumped + #MENUHELP_JUMPDELAY < time)//!(self.cutf2_items & #CUTF2_JUMP_PRESSED))
+	{
+		if (self.current_menu >= #MENU_SNIPER_WEAPON && self.current_menu <= #MENU_MORE_SPECIAL) // STAL backport: CuTF 09's pages
+		{
+			if (self.cutf2_flags & #CUTF2_HELPENABLED)
+			{
+				self.cutf2_flags = self.cutf2_flags - (self.cutf2_flags & #CUTF2_HELPENABLED);
+				sprint(self,#PRINT_HIGH,"Back to normal purchasing mode\n");
+			}
+			else
+			{
+				self.cutf2_flags = self.cutf2_flags | #CUTF2_HELPENABLED;
+				sprint(self,#PRINT_HIGH,"Entering item-help mode, select the item/s you want to read information about\n");
+			}
+
+			CuTFMenuSound(#MENUSOUND_BROWSE);
+			//self.button2 = 0;
+			//self.cutf2_items = self.cutf2_items | #CUTF2_JUMP_PRESSED;
+			self.lastjumped = time;
+			//self.flags = self.flags | #FL_JUMPRELEASED;
+		}
+	}
+	#endif
 
 	//WK Supercharged observer mode!
 	if (self.playerclass == #PC_UNDEFINED)
@@ -3685,7 +3732,7 @@ void() PlayerPreThink =
 	if (time < self.pausetime)
 		self.velocity = '0 0 0';
 
-	if (time > self.attack_finished && self.currentammo == 0 && self.weapon > #WEAP_AXE)
+	if (time > self.attack_finished && self.currentammo == 0 && (self.weapon > #WEAP_AXE || self.weapon == #WEAP_PLASMAGUN)) // STAL: the plasma gun bit is below the axe
 	{
 		self.weapon = W_BestWeapon ();
 		W_SetCurrentAmmo ();
@@ -3699,6 +3746,9 @@ void() PlayerPreThink =
 			self.velocity_z = 10;	//WK Allow more creative physics with hook
 	}
 	
+
+	JK_PreThink(); // STAL: Jump Kit wall running
+	ZG_CarriedPreThink(); // STAL: a player Neo holds with the zero gravity gun
 
 	//WK Add Hover Boot Support
 	//WK 1/7/7 Allow people to jump when wearing boots
@@ -3734,6 +3784,15 @@ void() PlayerPreThink =
 			if (self.hover_time > (#MAX_HOVER_FUEL * 2) && self.tf_items & #NIT_HOVER_BOOTS_UPGRADE)
 				self.hover_time = (#MAX_HOVER_FUEL * 2);
 		}
+	}
+
+	// STAL: the Deflector stays planted, pushes and jumps included (no snap back)
+	if (HasJobAndActive(self, #JOB_DEFLECTOR))
+	{
+		self.velocity_x = 0;
+		self.velocity_y = 0;
+		if (self.velocity_z > 0)
+			self.velocity_z = 0;
 	}
 };
 	
@@ -4039,6 +4098,8 @@ void() PlayerPostThink =
 	/*local float	mspeed, aspeed;
 	local	float	r;*/
 
+	DeflectorWallsSolid(#FALSE); // STAL: and nothing else
+
 	if (self.flags & #FL_FINALIZED)
 	{
 		if (self.dont_do_triggerwork == 4)
@@ -4092,7 +4153,9 @@ void() PlayerPostThink =
 	// Before the dead/intermission early-outs, so gibbing or going
 	// invisible drops the vwep right away.
 	VWEP_Update();
+	VWEP_PlainUpdate(); // STAL: vweps for clients without them
 	Indicator_Update();	// STAL: friend/foe triangle follows the player
+	JK_PostThink(); // STAL: Jump Kit viewport tilt
 
 	if (self.view_ofs == '0 0 0')
 		return; 	// intermission or finale
@@ -4145,6 +4208,7 @@ void() PlayerPostThink =
 	self.jump_flag = self.velocity_z;
 
 	CheckPowerups ();
+	JK_BodyKeep(); // STAL: Jump Kit playermodel lean, after the model is put back
 	W_WeaponFrame ();
 
 	//	Display MOTD
@@ -4200,12 +4264,14 @@ void() ClientConnect =
 {
 	local string st;
 
+	Neo_GlowViewer(self); // STAL: FTE gets Neo's glow as blue (for now..)
 	st = GetBracedClDesc(self);    
 	bprint (#PRINT_HIGH, self.netname," ",st," has joined the server\n");
 
 	//WK 5-15-08 Save the time they connected
 	// This gets overwritten when they join a team (so time spent observing doesn't count)
 	self.connect_time = time;
+	Award_Reset(); // STAL: Neo Mode awards
 
 	// PZ: make their team name and color blank when they join the server
 	if (teamplay) // PZ: only if we have teams
@@ -4226,6 +4292,7 @@ void() ClientConnect =
 
 	// OfN - Client time in game flag
 	self.playertime = time;
+	JK_TiltClear(); // STAL: Jump Kit view tilt counts from here
 
 	self.ex_skill_min = 0; // OfN - Used as password attempt count
 	self.ex_skill_max = time; // OfN - Used on cmnd.qc
@@ -4330,6 +4397,7 @@ void() ClientDisconnect =
 #endif
 
 	Indicator_Remove(self);	// STAL: friend/enemy triangle
+	JK_StopRun(); // STAL: Jump Kit stand-in for bodyswap
 
     // STAL BACKPORT: clean up any orphaned career entity
     local entity career_te;

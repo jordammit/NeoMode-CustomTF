@@ -80,9 +80,6 @@ changed live:
 =======================================================================
 */
 
-// Read by the engine by name - don't rename.
-.float() customizeentityforclient;
-
 .entity indicator;		// on a player: their indicator entity
 .entity indicator_of;	// on an indicator: the player it floats over
 // on an indicator, .oldorigin = un-pushed position over the head
@@ -192,8 +189,12 @@ void() Indicator_ReadSettings =
 };
 
 // Should p have a visible indicator at all, for anyone?
+float(entity p) JK_HasBody;
+
 float(entity p) Indicator_OwnerShown =
 {
+	local float standin;
+
 	if (!p.is_connected)
 		return #FALSE;
 	if (p.flags & #FL_FINALIZED)
@@ -217,6 +218,9 @@ float(entity p) Indicator_OwnerShown =
 	// Don't compare against modelindex_player: it's one global that
 	// tfort.qc zeroes when anyone enters the no-model state, and Neo
 	// may get his own models (PLAN-neo-smith-models.md).
+	standin = JK_HasBody(p);
+	if (standin)
+		return #TRUE; // Jump Kit run, the stand-in is drawn
 	if (!p.modelindex || p.modelindex == modelindex_eyes || p.modelindex == modelindex_null)
 		return #FALSE;
 
@@ -271,6 +275,20 @@ float(entity p, entity viewer) Indicator_LeadTime =
 // remove(), spawn() or setorigin() in here; the server is in the
 // middle of building packets. (Plain .origin/.modelindex/.frame writes
 // are fine: the engine copies them right after this returns.)
+// Indicator_Customize's push, for other things drawn on a player
+float(entity p, entity viewer) Indicator_Lead =
+{
+	local float lead;
+
+	if (!indicator_enabled || !indicator_lead_scale)
+		return 0;
+	lead = Indicator_LeadTime(p, viewer);
+	lead = lead * indicator_lead_scale;
+	if (lead > #INDICATOR_MAX_LEAD)
+		lead = #INDICATOR_MAX_LEAD;
+	return lead;
+};
+
 float() Indicator_Customize =
 {
 	local entity p;
