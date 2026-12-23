@@ -31,6 +31,8 @@
 #define MENUHELP_JUMPDELAY 1.25 // Seconds to trigger another jump and switch mode again
 #endif
 
+string() GetFormattedUpTime;
+
 void() PrintProzacMOTD =
 {
 	local string st;
@@ -55,7 +57,15 @@ void() PrintProzacMOTD =
 	else if (self.#cprint_fx & 1)
 		st = colstr(st,#COLSTR_MIX2);
 	
-	CenterPrint4(self,#MSG_INTRO,#MSG_INTRO2,st,#MSG_INTRO3);
+	if (intro_uptime) // STAL: localinfo intro_uptime 1
+	{
+		local string uptimestr;
+		uptimestr = GetFormattedUpTime();
+
+		centerprint(self,#MSG_INTRO,#MSG_INTRO2,st,#MSG_INTRO3,"\n\nŸ",uptimestr);
+	}
+	else
+		CenterPrint4(self,#MSG_INTRO,#MSG_INTRO2,st,#MSG_INTRO3);
 
 	self.#cprint_fx = self.#cprint_fx + 1;
 };

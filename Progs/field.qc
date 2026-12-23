@@ -903,62 +903,36 @@ void(entity tfield) Field_StopSounds =
 
 void(entity tfield) Field_MakeVisual =
 {
-	// To avoid some overhead, only do visual lightning effect sometimes
-	if (random() < #FIELD_VISUALFACTOR)
-		return;
-	
-	if (IsValidField(tfield))
-	{	   
-		local float fx, fy;
-		local vector tmpvec;
+    if (IsValidField(tfield))
+    {      
+        local float fx, fy, px, py, px2, py2;
+        
+        if (tfield.cnt)
+        {
+            fy = tfield.origin_y;
+            fx = tfield.origin_x + (tfield.size_x/2 - tfield.size_x * random());
 
-		if (tfield.cnt)
-		{
-			fy = tfield.origin_y;
-			fx = tfield.origin_x + (tfield.size_x/2 - tfield.size_x * random());
-		}
-		else
-		{
-			fx = tfield.origin_x;
-			fy = tfield.origin_y + (tfield.size_y/2 - tfield.size_y * random());
-		}
+			// For prozac effect
+			py = fy;
+			px = tfield.origin_x + (tfield.size_x/2);
+			py2 = fy;
+			px2 = tfield.origin_x - (tfield.size_x/2);
+        }
+        else
+        {
+            fx = tfield.origin_x;
+            fy = tfield.origin_y + (tfield.size_y/2 - tfield.size_y * random());
 
-		tmpvec_x = fx;
-		tmpvec_y = fy;
-		tmpvec_z = tfield.origin_z - 12;
+			// For prozac effect
+			px = fx;
+			py = tfield.origin_y + (tfield.size_y/2);
+			px2 = fx;
+			py2 = tfield.origin_y - (tfield.size_y/2);
+        }
 
-		WriteByte (#MSG_BROADCAST, #SVC_TEMPENTITY);
-		
-		if (random() > 0.5)
-			WriteByte (#MSG_BROADCAST, #TE_LIGHTNING2);
-		else
-			WriteByte (#MSG_BROADCAST, #TE_LIGHTNING1);
-
-		WriteEntity (#MSG_BROADCAST, tfield);
-
-		if (random() > 0.5)
-		{
-			WriteCoord (#MSG_BROADCAST, fx);
-			WriteCoord (#MSG_BROADCAST, fy);
-			WriteCoord (#MSG_BROADCAST, tfield.origin_z - 12);
-			WriteCoord (#MSG_BROADCAST, fx);
-			WriteCoord (#MSG_BROADCAST, fy);
-			WriteCoord (#MSG_BROADCAST, tfield.origin_z + 12);
-		}
-		else
-		{
-			WriteCoord (#MSG_BROADCAST, fx);
-			WriteCoord (#MSG_BROADCAST, fy);
-			WriteCoord (#MSG_BROADCAST, tfield.origin_z + 22);
-			WriteCoord (#MSG_BROADCAST, fx);
-			WriteCoord (#MSG_BROADCAST, fy);
-			WriteCoord (#MSG_BROADCAST, tfield.origin_z - 2);
-		}
-
-		#ifdef QUAKE_WORLD
-		multicast (tmpvec, #MULTICAST_PHS);
-		#endif
-	}
+    	// Do the thing..
+		ForceFieldSweep(tfield, fx, fy, px, px2, py, py2, #FIELD_VISUALFACTOR);
+    }
 };
 
 //==================================================
@@ -1233,7 +1207,7 @@ vector(vector place) WhereGen =
 //======================================================================
 // damn! our field generator was destroyed. Force field must go down..
 
-void() FieldGen_Die =
+float() FieldGen_Die =
 {
 	self.real_owner.has_fieldgen = self.real_owner.has_fieldgen - 1;
 	if (self.real_owner.has_fieldgen < 0) self.real_owner.has_fieldgen = 0;
@@ -1275,6 +1249,8 @@ void() FieldGen_Die =
 	ThrowGib("progs/tesgib3.mdl", -70,#TRUE,0,0, #FALSE);
 
 	dremove(self);
+
+	return #THDIE_NON_ORGANIC_GIBS;
 };
 
 //=========================================================================
@@ -1291,7 +1267,7 @@ void(entity field) Engineer_UseFieldGen =
 			
 		deathmsg = #DMSG_FGTRAP;
 		sound (self, #CHAN_MISC, "effects/crunch.wav", 1, #ATTN_NONE);
-		TF_T_Damage(self, self, self, self.health + 60, 0, #TF_TD_OTHER);
+		TF_T_Damage(self, self, self, self.health + 60, #TF_TD_FORCEGIB | #TF_TD_FORCEDEATH | #TF_TD_NO_INVUL, #TF_TD_OTHER); // STAL backport: modern Prozac's flags
 		return;
 	}
 

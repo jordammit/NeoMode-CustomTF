@@ -114,9 +114,12 @@ void Con_DPrintf (char *fmt, ...);
 #define CLTYPE_FTEQUAKE    7
 #define CLTYPE_EZQUAKE     8
 #define CLTYPE_FORTRESSONE 9
+#define CLTYPE_FO_FTE      10
+#define CLTYPE_DARKPLACES  11
 
 #define MIN_PROZACVERSION_FORINTEGRATION 0.14
-qbool SV_RetrieveMapIntegration(void);
+typedef enum mapintegration_status_t { MIS_NO_ENT, MIS_NO_TOKENS, MIS_SUCCESS } mapintegration_status; // January 2024
+mapintegration_status SV_RetrieveMapIntegration(void);
 // OfN - End
 
 // May 2023
@@ -131,6 +134,7 @@ extern FILE* error_log_file;
 void SV_WriteToErrorLog(char* msg);
 void SV_StartErrorLog(void);
 void SV_EndErrorLog(char* err_name, char* map_name);
+extern cvar_t sv_updating;
 // End May 2023
 
 #endif /* !__QWSVDEF_H__ */

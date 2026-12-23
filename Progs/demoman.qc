@@ -440,23 +440,7 @@ void() TeamFortress_DetpackExplode =
 
 		sound(self, #CHAN_MISC, "weapons/detpack.wav", 1, #ATTN_NONE);
 
-		WriteByte (#MSG_BROADCAST, #SVC_TEMPENTITY);
-		WriteByte (#MSG_BROADCAST, #TE_EXPLOSION);
-		WriteCoord (#MSG_BROADCAST, self.origin_x);
-		WriteCoord (#MSG_BROADCAST, self.origin_y);
-		WriteCoord (#MSG_BROADCAST, self.origin_z);
-	#ifdef QUAKE_WORLD
-		multicast (self.origin, #MULTICAST_PHS);
-	#endif
-
-		WriteByte (#MSG_BROADCAST, #SVC_TEMPENTITY);
-		WriteByte (#MSG_BROADCAST, #TE_LAVASPLASH);
-		WriteCoord (#MSG_BROADCAST, self.origin_x);
-		WriteCoord (#MSG_BROADCAST, self.origin_y);
-		WriteCoord (#MSG_BROADCAST, self.origin_z);
-	#ifdef QUAKE_WORLD
-		multicast (self.origin, #MULTICAST_PHS);
-	#endif
+		DetpackExplosion(self.origin);
 
 	//- OfN - Should a detpack make the same explosion a gren does? dont think so...
 	#ifdef EXTRA_DETPACK_EXPLOSIONS

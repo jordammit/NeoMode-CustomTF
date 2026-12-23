@@ -1231,18 +1231,86 @@ void(vector org) StdExplosion =
 	multicast (org, #MULTICAST_PHS); // STAL: modern Prozac STANDARD_PS
 };
 
-//=======================================================================
-// Client-aware airstrike particles explosions broadcast
+#define TESLABEAM_PART_HEIGHTNORMAL     30 // To be added to tesla coil entity origin
+#define TESLABEAM_PART_HEIGHTTURRET     10 // To be added to tesla coil entity origin
 
-void(vector org) AirstrikeExplosion =
+#define FORCEFIELD_PART_HEIGHTOFFSET  13.9 // To be substracted from forcefield entity origin
+
+// STAL backport: from modern Prozac's particle.qc (STANDARD_PS is MULTICAST_PHS there)
+//==========================================================================
+// Client-aware standard-mines particles explosion broadcast
+
+void(vector org, float teamno) MineExplosion =
 {
-	// STAL backport: no ProzacQW TE_DETPACKEXPLOSION part
+	setminprozac(0.25); // Minimum prozac version that understands
+	WriteByte (#MSG_MULTICAST, #SVC_TEMPENTITY);
+	WriteByte (#MSG_MULTICAST, #TE_MINEEXPLOSION);
+	WriteByte (#MSG_MULTICAST, teamno); // Team number determines explosion color on ProzacQW
+	WriteCoord (#MSG_MULTICAST, org_x);
+	WriteCoord (#MSG_MULTICAST, org_y);
+	WriteCoord (#MSG_MULTICAST, org_z);
+	multicast (org, #MULTICAST_PHS | #MULTICAST_PROZAC);
+
+	// Non Prozac 0.25 - This will be sent to all non-prozac clients and Prozac clients below the threshold version (0.25)
 	WriteByte (#MSG_MULTICAST, #SVC_TEMPENTITY);
 	WriteByte (#MSG_MULTICAST, #TE_EXPLOSION);
 	WriteCoord (#MSG_MULTICAST, org_x);
 	WriteCoord (#MSG_MULTICAST, org_y);
 	WriteCoord (#MSG_MULTICAST, org_z);
-	multicast (org, #MULTICAST_PHS); // STAL backport: modern Prozac STANDARD_PS
+	multicast (org, #MULTICAST_PHS | #MULTICAST_NON_PROZAC);
+};
+
+// STAL backport: from modern Prozac's particle.qc (STANDARD_PS is MULTICAST_PHS there)
+//=======================================================================
+// Client-aware detpack particles explosions broadcast
+
+void(vector org) DetpackExplosion =
+{
+	setminprozac(0.25); // Minimum ProzacQW version that understands this
+	WriteByte (#MSG_MULTICAST, #SVC_TEMPENTITY);
+	WriteByte (#MSG_MULTICAST, #TE_DETPACKEXPLOSION);
+	WriteCoord (#MSG_MULTICAST, org_x);
+	WriteCoord (#MSG_MULTICAST, org_y);
+	WriteCoord (#MSG_MULTICAST, org_z);
+	multicast (org, #MULTICAST_PHS | #MULTICAST_PROZAC);
+	
+	// Standard explosion for non-prozac clients
+	WriteByte (#MSG_MULTICAST, #SVC_TEMPENTITY);
+	WriteByte (#MSG_MULTICAST, #TE_EXPLOSION);
+	WriteCoord (#MSG_MULTICAST, org_x);
+	WriteCoord (#MSG_MULTICAST, org_y);
+	WriteCoord (#MSG_MULTICAST, org_z);
+	multicast (org, #MULTICAST_PHS | #MULTICAST_NON_PROZAC);
+
+	// Shared LAVASPLASH effect for both prozacqw and non-prozacqw
+	WriteByte (#MSG_MULTICAST, #SVC_TEMPENTITY);
+	WriteByte (#MSG_MULTICAST, #TE_LAVASPLASH);
+	WriteCoord (#MSG_MULTICAST, org_x);
+	WriteCoord (#MSG_MULTICAST, org_y);
+	WriteCoord (#MSG_MULTICAST, org_z);
+	multicast (org, #MULTICAST_PHS);
+};
+
+//=======================================================================
+// Client-aware airstrike particles explosions broadcast
+
+void(vector org) AirstrikeExplosion =
+{
+	setminprozac(0.25); // Minimum ProzacQW version that understands this
+	WriteByte (#MSG_MULTICAST, #SVC_TEMPENTITY);
+	WriteByte (#MSG_MULTICAST, #TE_DETPACKEXPLOSION); // Like a detpack
+	WriteCoord (#MSG_MULTICAST, org_x);
+	WriteCoord (#MSG_MULTICAST, org_y);
+	WriteCoord (#MSG_MULTICAST, org_z);
+	multicast (org, #MULTICAST_PHS | #MULTICAST_PROZAC);
+	
+	// Standard explosion for non-prozac clients
+	WriteByte (#MSG_MULTICAST, #SVC_TEMPENTITY);
+	WriteByte (#MSG_MULTICAST, #TE_EXPLOSION);
+	WriteCoord (#MSG_MULTICAST, org_x);
+	WriteCoord (#MSG_MULTICAST, org_y);
+	WriteCoord (#MSG_MULTICAST, org_z);
+	multicast (org, #MULTICAST_PHS | #MULTICAST_NON_PROZAC); // STAL backport: modern Prozac STANDARD_PS
 
 	// Shared LAVASPLASH effect for both prozacqw and non-prozacqw
 	WriteByte (#MSG_MULTICAST, #SVC_TEMPENTITY);
@@ -1251,6 +1319,113 @@ void(vector org) AirstrikeExplosion =
 	WriteCoord (#MSG_MULTICAST, org_y);
 	WriteCoord (#MSG_MULTICAST, org_z);
 	multicast (org, #MULTICAST_PHS); // STAL backport: modern Prozac STANDARD_PS
+};
+
+//============================================================================
+// Client-aware tesla coil beam ray particle code
+
+void(entity teslaent, vector start, vector end) TeslaBeam =
+{
+	setminprozac(0.36); // Implemented on ProzacQW from version 0.36 onwards..
+	WriteByte(#MSG_MULTICAST, #SVC_TEMPENTITY);
+	WriteByte(#MSG_MULTICAST, #TE_TESLABEAM);
+	WriteByte(#MSG_MULTICAST, teslaent.real_owner.team_no);
+	WriteCoord (#MSG_MULTICAST, start_x);
+	WriteCoord (#MSG_MULTICAST, start_y);
+	if (teslaent.tf_items & #NIT_TURRET)
+		WriteCoord (#MSG_MULTICAST, start_z + #TESLABEAM_PART_HEIGHTTURRET);//10);
+	else
+		WriteCoord (#MSG_MULTICAST, start_z + #TESLABEAM_PART_HEIGHTNORMAL);//30);        
+	WriteCoord (#MSG_MULTICAST, end_x);
+	WriteCoord (#MSG_MULTICAST, end_y);
+	WriteCoord (#MSG_MULTICAST, end_z);
+	multicast (start, #MULTICAST_PVS | #MULTICAST_PROZAC);
+	
+	// Standard lightning effect for non prozac
+	WriteByte (#MSG_MULTICAST, #SVC_TEMPENTITY);
+	WriteByte (#MSG_MULTICAST, #TE_LIGHTNING2);
+	WriteEntity (#MSG_MULTICAST, teslaent);
+	WriteCoord (#MSG_MULTICAST, start_x);
+	WriteCoord (#MSG_MULTICAST, start_y);
+	if (teslaent.tf_items & #NIT_TURRET)
+		WriteCoord (#MSG_MULTICAST, start_z + #TESLABEAM_PART_HEIGHTTURRET);//10);
+	else
+		WriteCoord (#MSG_MULTICAST, start_z + #TESLABEAM_PART_HEIGHTNORMAL);//30);        
+	WriteCoord (#MSG_MULTICAST, end_x);
+	WriteCoord (#MSG_MULTICAST, end_y);
+	WriteCoord (#MSG_MULTICAST, end_z);
+	multicast (start, #MULTICAST_PVS | #MULTICAST_NON_PROZAC);
+};
+
+//==============================================================================
+// Client-aware forcefield sweep particle effect
+
+void(entity tfield, float fx, float fy, float px, float px2, float py, float py2, float chancevisual) ForceFieldSweep =
+{
+	// New force field effect for 0.34 upwards
+	setminprozac(0.34);
+	WriteByte(#MSG_MULTICAST,#SVC_TEMPENTITY);
+	WriteByte(#MSG_MULTICAST,#TE_FORCEFIELD);
+	WriteByte(#MSG_MULTICAST,tfield.real_owner.team_no); // Send the team number too
+	WriteCoord(#MSG_MULTICAST,px);
+	WriteCoord(#MSG_MULTICAST,py);
+	WriteCoord(#MSG_MULTICAST,tfield.origin_z - #FORCEFIELD_PART_HEIGHTOFFSET);//13.9);
+	WriteCoord(#MSG_MULTICAST,px2);
+	WriteCoord(#MSG_MULTICAST,py2);
+	WriteCoord(#MSG_MULTICAST,tfield.origin_z - #FORCEFIELD_PART_HEIGHTOFFSET);//13.9);
+
+	multicast(tfield.origin, #MULTICAST_PVS | #MULTICAST_PROZAC);
+	
+	// To avoid some overhead, only do visual lightning effect sometimes
+	if (random() > chancevisual)
+		return;
+
+	// Original effect for non-prozac or pre-0.34
+	WriteByte (#MSG_MULTICAST, #SVC_TEMPENTITY);
+	
+	if (random() > 0.5)
+		WriteByte (#MSG_MULTICAST, #TE_LIGHTNING2);
+	else
+		WriteByte (#MSG_MULTICAST, #TE_LIGHTNING1);
+
+	WriteEntity (#MSG_MULTICAST, tfield);
+
+	if (random() > 0.5)
+	{
+		WriteCoord (#MSG_MULTICAST, fx);
+		WriteCoord (#MSG_MULTICAST, fy);
+		WriteCoord (#MSG_MULTICAST, tfield.origin_z - 12);
+		WriteCoord (#MSG_MULTICAST, fx);
+		WriteCoord (#MSG_MULTICAST, fy);
+		WriteCoord (#MSG_MULTICAST, tfield.origin_z + 12);
+	}
+	else
+	{
+		WriteCoord (#MSG_MULTICAST, fx);
+		WriteCoord (#MSG_MULTICAST, fy);
+		WriteCoord (#MSG_MULTICAST, tfield.origin_z + 22);
+		WriteCoord (#MSG_MULTICAST, fx);
+		WriteCoord (#MSG_MULTICAST, fy);
+		WriteCoord (#MSG_MULTICAST, tfield.origin_z - 2);
+	}
+
+	multicast (tfield.origin, #MULTICAST_PVS | #MULTICAST_NON_PROZAC); // July 2020 was MULTICAST_PHS
+};
+
+//========================================================================================================
+// Blood splash Temp Entity effect broadcast for ProzacQW 0.43 client and upwards
+
+void(vector where, float blood, float spread) BloodSplash =
+{
+	setminprozac(0.43); // Set version threshold
+	WriteByte (#MSG_MULTICAST, #SVC_TEMPENTITY);
+    WriteByte (#MSG_MULTICAST, #TE_BLOODSPLASH);
+	WriteByte (#MSG_MULTICAST, blood);
+	WriteByte (#MSG_MULTICAST, spread);
+    WriteCoord (#MSG_MULTICAST, where_x);
+    WriteCoord (#MSG_MULTICAST, where_y);
+    WriteCoord (#MSG_MULTICAST, where_z);
+	multicast (where, #MULTICAST_PVS | #MULTICAST_PROZAC); // Only send to compatible
 };
 
 //=====================================================================================================================

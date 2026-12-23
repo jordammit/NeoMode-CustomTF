@@ -1849,7 +1849,7 @@ void()	grunty_die_ax9	=	[	$axdeth9,	grunty_die_ax9	] {gruntyDead();};
 // Later we'll have hard and soft deaths
 void() ArmyDeathSound;
 
-void() custom_grunt_die = 
+float() custom_grunt_die = 
 {
 	self.effects=0;
 	
@@ -1890,9 +1890,11 @@ void() custom_grunt_die =
 		ThrowGib ("progs/gib2.mdl", self.health, #TRUE, 0, #GIB2_KGS, #FALSE);
 		ThrowGib ("progs/gib3.mdl", self.health, #TRUE, 0, #GIB3_KGS, #FALSE);
 		SpawnBloodEx(self.origin,0.66,9);
+
+		GibbedBloodSplash(self, self.health);
 		//ThrowGib ("progs/gib3.mdl", self.health);
 		dremove(self);
-		return;
+		return #THDIE_GIBBED;
 	}
 
 	self.solid = #SOLID_NOT;
@@ -1922,6 +1924,8 @@ void() custom_grunt_die =
 		  grunty_died1();
 		else grunty_diee1();
 	}
+
+	return #THDIE_CORPSE;
 };
 
 void() ArmyDeathSound =

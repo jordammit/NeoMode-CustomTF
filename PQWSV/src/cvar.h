@@ -113,6 +113,7 @@ cvar_t *Cvar_Next (cvar_t *var);
 int Cvar_GetFlags (cvar_t *var);
 
 cvar_t *Cvar_Find (const char *var_name);
+char *Cvar_CompleteVariable (char *partial); // STAL: id's, for the console's Tab
 qbool Cvar_Delete (const char *name);
 
 cvar_t *Cvar_Create (const char *name, char *string, int cvarflags);

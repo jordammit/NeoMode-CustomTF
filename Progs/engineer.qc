@@ -26,7 +26,7 @@ void() TeamFortress_EngineerBuild;
 void(float objtobuild, float devicenum) TeamFortress_Build;
 void() TeamFortress_FinishedBuilding;
 void() T_Dispenser;
-void() Dispenser_Die;
+float() Dispenser_Die;
 void(entity disp) Engineer_UseDispenser;
 void(entity gun) Engineer_UseSentryGun;
 void(entity cam) Engineer_UseCamera;
@@ -46,7 +46,7 @@ float(entity player, float buildtype) EnoughToBuild;
 void() MiniTurret_touch;
 void() MiniTurret_idle;
 void(entity attacker, float damage) MiniTurret_pain;
-void() MiniTurret_die; // STAL backport: th_die is void here
+float() MiniTurret_die;
 float(entity player) GetFreeMiniTurretField;
 void(entity player, entity oldself) MiniTurretFinishedBuild;
 
@@ -1855,7 +1855,7 @@ void() Dispenser_Explode =
 	dremove(self); // remove explosion timer for this dispenser
 };
 
-void() Dispenser_Die =
+float() Dispenser_Die =
 {
 	local float damg;
 	self.real_owner.has_dispenser = #FALSE;
@@ -1879,6 +1879,8 @@ void() Dispenser_Die =
 	ThrowGib("progs/dgib1.mdl", -30, #TRUE, 0, 0, #FALSE);
 	ThrowGib("progs/dgib2.mdl", -50, #TRUE, 0, 0, #FALSE);
 	ThrowGib("progs/dgib3.mdl", -50, #TRUE, 0, 0, #FALSE);
+
+	return #THDIE_NON_ORGANIC_GIBS;
 };
 
 //=========================================================================

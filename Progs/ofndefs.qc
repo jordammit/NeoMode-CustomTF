@@ -43,6 +43,7 @@
 //#define HOLO_TEST //Sentries, monsters and teslas attack friendly holos?
 //#define FIELD_TEST
 //#define VOTING_TEST
+//#define FLOATING_TEST
 //#define XMAS_TEST
 //#define CRASH_TEST
 //#define STORM_TEST // Enables special admin cmnd "thunder"
@@ -112,6 +113,7 @@
 #define CLIENT_TEXTCOLORS        // <-- Disable this if you don't want the mod to use client coloured text features at all
 #define SUMMONS_TEXTCOLOR          // <-- Displays a shade of purple depending on level of summon, on summon act
 #define ENABLE_CUSTOM_MENU_HELP  // <-- Allows users to enter "help-mode" on class customizing menus
+#define COLOURED_LASERBOLT         // <-- Enables the use of team colored laser cannon bolt model
 #define MULTIFRAG_ENABLED        // <-- Enables the multifrag scoring sounds and messages, if defined
 #define STATUSBAR_TEAMSCORE_FLASH  // <-- Makes the status bar team scores flash when increased
 #define STATUS_BAR_APPENDIX        // <-- Enables the status bar appendix, which shows extra information on sbar
@@ -119,6 +121,7 @@
 #define CARRY_FLAGS                // <-- Makes some TF flag items to appear like being carried by players
 #define AIRSTRIKE_DISPLAY_TIMELEFT // <-- Displays time left for next airstrike bombing raid, on timer set and impulse
 #define RADIOBUZZ_ENABLE           // <-- Precaches and uses radio buz noise for army and airforce jobs notices
+#define FLOATING_GIBS              // <-- Experimental, makes heads and gibs to float on water/liquids surface
 #define AAGUN_ENABLED              // <-- Enables the mega-like anti air turrets
 //------------------------------------------//
 #endif // _FANCY_STUFF_                     //
@@ -326,6 +329,16 @@
 #define MIN_CORPSE_TIME 40 // Monster corpses only
 #define MAX_CORPSE_TIME 80 // Monster corpses only
 
+// Blood splash settings
+#define MAX_BLOODSPLASH            100
+#define MIN_BLOODSPLASH             50
+#define MAX_BLOODSPLASH_HP         -50
+#define MIN_BLOODSPLASH_HP        -120
+#define MAX_BLOODSPLASH_SPREAD     255//220
+#define MIN_BLOODSPLASH_SPREAD      96//112
+#define MAX_BLOODSPLASH_SPREAD_HP  -50
+#define MIN_BLOODSPLASH_SPREAD_HP -120
+
 // Corpses damage tolerance (strength until they get gibbed)
 #ifdef GIBABLE_CORPSES
 #define CORPSE_HP_PLAYER   180//270//360//180
@@ -519,6 +532,9 @@
 #define CLTYPE_QUAKEFORGE 6
 #define CLTYPE_FTEQUAKE   7
 #define CLTYPE_EZQUAKE    8
+#define CLTYPE_FORTRESSONE 9
+#define CLTYPE_FO_FTE      10
+#define CLTYPE_DARKPLACES  11
 
 // Rune bit flags - DO NOT MODIFY
 #define RUNE_TRIAD  1

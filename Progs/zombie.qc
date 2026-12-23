@@ -455,7 +455,7 @@ void() zombie_paine28	=[	$paine28,	zombie_paine29	] {ai_pain(1);};
 void() zombie_paine29	=[	$paine29,	zombie_paine30	] {};
 void() zombie_paine30	=[	$paine30,	zombie_run1		] {};
 
-void() zombie_die = // STAL backport: float() in modern Prozac, CuTF09 th_die is void()
+float() zombie_die =
 {
 	#ifndef ZOMBIE_ONLYALLOW_CRUCIFIED
 	sound (self, #CHAN_VOICE, "zombie/z_gib.wav", 1, #ATTN_NORM);
@@ -470,9 +470,11 @@ void() zombie_die = // STAL backport: float() in modern Prozac, CuTF09 th_die is
 	ThrowGib ("progs/gib1.mdl", self.health,#TRUE,0,#GIB1_KGS, #FALSE);
 	ThrowGib ("progs/gib2.mdl", self.health,#TRUE,0,#GIB2_KGS, #FALSE);
 	ThrowGib ("progs/gib3.mdl", self.health,#TRUE,0,#GIB3_KGS, #FALSE);
-	//GibbedBloodSplash(self, self.health); // no GibbedBloodSplash
+	GibbedBloodSplash(self, self.health);
 	//#endif
 	dremove(self); // Added January 2023 for Prozac
+
+	return #THDIE_GIBBED;
 };
 
 /*

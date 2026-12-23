@@ -1564,6 +1564,12 @@ void(string gibname, float dm, float makecool, float gibskin, float gibkgs, floa
 		newmis.solid = #SOLID_TRIGGER;
 	#endif
 	#endif
+
+	// June 2023
+	#ifdef FLOATING_GIBS
+	if (gibkgs) 
+		FG_Set(newmis);
+	#endif
 };
 
 /*
@@ -1748,6 +1754,11 @@ void() head_touch =
 		self.avelocity = crandom() * '0 600 0';
 
 		sound(self,#CHAN_BODY,"zombie/z_miss.wav",0.5, #ATTN_IDLE);
+
+		#ifdef FLOATING_GIBS
+		if (self.movetype != #MOVETYPE_BOUNCE)
+			self.movetype = #MOVETYPE_BOUNCE;
+		#endif
 		#endif
 	}	 
 };
@@ -1782,6 +1793,12 @@ void(string gibname, float dm) ThrowHead =
 	self.oldenemy = world;
 	self.t_length = time;
 	#endif
+
+	// June 2023
+	#ifdef FLOATING_GIBS
+	FG_Set(self);
+	#endif
+	// End June 2023
 };
 
 //==========================================================
@@ -1823,6 +1840,10 @@ void(string gibname, float dm) ThrowHeadOut =
 	thehead.oldenemy = world;
 	thehead.t_length = time;
 	#endif
+
+	#ifdef FLOATING_GIBS
+	FG_Set(thehead);
+	#endif
 };
 
 //=====================================================
@@ -1840,6 +1861,8 @@ void() GibPlayerOut =
 	ThrowGib("progs/gib2.mdl",-40, #TRUE, 0,#GIB2_KGS, #FALSE);
 	ThrowGib("progs/gib3.mdl",-40, #TRUE, 0,#GIB3_KGS, #FALSE);   
 	SpawnBloodEx(self.origin,0.75,9);
+
+	GibbedBloodSplash(self, self.health);
 };
 
 /*void(string gibname) HeadShotThrowHead =
@@ -1918,6 +1941,8 @@ void() GibPlayer =
 	ThrowGib ("progs/gib1.mdl", self.health, #TRUE, 0,#GIB1_KGS, #FALSE);
 	ThrowGib ("progs/gib2.mdl", self.health, #TRUE, 0,#GIB2_KGS, #FALSE);
 	ThrowGib ("progs/gib3.mdl", self.health, #TRUE, 0,#GIB3_KGS, #FALSE);
+
+	GibbedBloodSplash(self, self.health);
 	//ThrowGib ("progs/gib3.mdl", self.health); //-added
   //}
 
@@ -1978,7 +2003,7 @@ void() PlayerDead =
 	//self.#runes = 0; // Not needed
 };
 
-void() PlayerDie =
+float() PlayerDie =
 {
 	local float i,finished;
 	local entity te;
@@ -2062,7 +2087,7 @@ void() PlayerDie =
 	if (self.health < -40)
 	{
 		GibPlayer ();
-		return;
+		return #THDIE_GIBBED;
 	}
 
 	DeathSound();
@@ -2074,7 +2099,7 @@ void() PlayerDie =
 	{
 		player_die_ax1 ();
 		TeamFortress_SetupRespawn(#FALSE);
-		return;
+		return #THDIE_CORPSE;
 	}
 
 	i = 1 + floor(random()*6);
@@ -2092,6 +2117,8 @@ void() PlayerDie =
 	
 	// get ready to spawn!
 	TeamFortress_SetupRespawn(#FALSE);
+
+	return #THDIE_CORPSE;
 };
 
 void() set_suicide_frame =

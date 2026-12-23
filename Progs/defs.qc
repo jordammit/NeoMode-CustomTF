@@ -395,6 +395,12 @@ void		end_sys_fields; 		// flag for structure dumping
 #define TE_TELEPORT 		11 
 #define TE_BLOOD			12
 #define TE_LIGHTNINGBLOOD	13
+// OfN - ProzacQW 0.25 and up
+#define TE_MINEEXPLOSION    14
+#define TE_DETPACKEXPLOSION 15
+#define TE_FORCEFIELD       16
+#define TE_TESLABEAM        17
+#define TE_BLOODSPLASH      18 // 0.43
 
 // sound channels
 // channel 0 never willingly overrides
@@ -470,6 +476,10 @@ void		end_sys_fields; 		// flag for structure dumping
 #define MULTICAST_PHS_R  4		// within hearing, reliable
 #define MULTICAST_PVS_R  5		// within sight, reliable
 
+// OfN July 2020 Protocol extension, to be |'ed to MULTICAST_x values above in multicast() calls
+#define MULTICAST_PROZAC        8 // Multicast sent to PROZACQW clients, with greater or equal version than setminprozac(x.xx)
+#define MULTICAST_NON_PROZAC   16 // Multicast sent to non-PROZACQW clients, or prozac clients with a version less than setminprozac(x.xx)
+
 //================================================
 
 //
@@ -533,7 +543,7 @@ float		deathmatch;
 .void() 	th_melee;
 
 .void(entity attacker, float damage)		th_pain;
-.void() 	th_die;
+.float() th_die; // March 2022 now returns a value //.void()		th_die;
 
 
 .entity 	oldenemy;		// mad at this player before taking damage
@@ -999,7 +1009,10 @@ float(float input) cos = #61;
 void (vector v1, vector minsize, vector maxsize, vector v2, float nomonsters, entity ignore) tracebox = #90;
 
 // May 2023
-// STAL: only substr from this block (Player_ClassInfo uses it); Often's tokenize/argc/argv (#84-86) not declared
+float(string s) tokenize = #84;//{84, PF_tokenize},		// float(string s) tokenize
+float() argc = #85;//{85, PF_argc},			// float() argc
+string(float n) argv = #86;//{86, PF_argv},			// string(float n) argv
+
 string(string s, float start, float countn) substr = #116;//{116, PF_substr},		// string(string s, float start, float count) substr
 // End May 2023
 
@@ -1413,13 +1426,14 @@ float specs_vote; // STAL backport: on unless set to 0 or off
 
 float no_bright;
 float no_flog; // January 2023 - localinfo no_flog 1 turns extended frag logging off
+float intro_uptime; // STAL: localinfo intro_uptime 1 shows the uptime on the intro screen
 float stats_off_formap; // April 2025 - admin "no_flog": no frag logging for the rest of the map
 float no_teamscore; // April 2021 - goal points don't go into the scorer's own frags
 float respawnguard_off; // November 2021 - map flag, no spawn guard
 .float real_kills; // January 2024 - kills of enemies this game (counted even with no_flog)
 .float playertime; // time the player connected (end-game stats time column)
 .float spec_options; // STAL backport: own field, kept in parm24
-.float() spec_inspect; // STAL backport: th_die in modern Prozac, a void() field here
+.float() spec_inspect; // STAL backport: th_die in modern Prozac
 string lastbrokenhax_deviceclassname;
 string(string classn) BuildingNameForClassname;
 string(float blen, float val) FormatSliderBar;
@@ -3113,8 +3127,7 @@ float() CheckForPlatMove;
 float(entity e1, entity e2) EntsTouching3;
 float(void(entity intersectent) CallbackFunc) CheckIfSelfInNonValid;
 
-// STAL Backport (2026-12-08): TF_T_Damage results. Old src's th_die functions don't return a value
-// (new src does), so a kill is reported as THDIE_OTHER, except Explosive Body which is THDIE_GIBBED.
+// STAL Backport (2026-12-08): TF_T_Damage results.
 #define THDIE_NOT_DEAD         0 // Didn't die, either damaged or not
 #define THDIE_CORPSE           1 // Died, and resuted into a corpse
 #define THDIE_GIBBED           2 // Died, and gibbed
@@ -3284,6 +3297,15 @@ void(float t_no, string st, string st2, string st3, string st4, string st5, stri
 .float spawnobject;
 .void() hl_use;
 .float painframes_running;
+
+void(entity entgibbed, float hp) GibbedBloodSplash; // May 2021
+
+// June 2023
+void(entity thing) FG_Set;
+float float_gibs;
+.float floatg_flags;
+void() ThrowGibTest;
+//.vector float_vel;
 
 // December 2023
 .float mtf_drops; // First byte, spike trap bitwise flags, second byte amount of toasters left

@@ -202,6 +202,10 @@ qbool sv_error = false;
 // OfN May 2023
 FILE* error_log_file = NULL;
 cvar_t sv_errorlog = { "sv_errorlog","1" }; // May 2023
+cvar_t sv_updating = { "sv_updating", "0" };
+// End May 2023
+
+void SV_DelKey_f(void); // OfN - December 2024
 
 client_t *WatcherId = NULL; // QW262
 
@@ -397,10 +401,15 @@ void SV_DropClient (client_t *drop)
 		PR_GameClientDisconnect(drop->spectator);
 	}
 
+	Sys_BeginColor();
+	Sys_ConsoleColor(COLOR_FORE_DROP,COLOR_BACK_DROP);
+
 	if (drop->spectator)
 		Con_Printf ("Spectator %s removed (%s)\n",drop->name, NET_AdrToString(drop->realip));//August 2020
 	else
 		Con_Printf ("Client %s removed (%s)\n",drop->name, NET_AdrToString(drop->realip));//August 2020
+
+	Sys_EndColor();
 
 	if (drop->download)
 	{
@@ -1430,6 +1439,7 @@ static void SVC_DirectConnect (void)
 		newcl->spawn_parms[i] = (&PR_GLOBAL(parm1))[i];
 
 	SV_StoreClientExtraSpawnParms(newcl);
+		//newcl->spawn_parms[i] = (&pr_global_struct->parm1)[i]; // TOCHECK: May 2022
 
 	// mvd/qtv related stuff
 	// Well, here is a chance what player connect after demo recording started,
@@ -1759,7 +1769,10 @@ static void SVC_RemoteCommand (char *remote_command)
 		else
 			SV_Write_Log(RCON_LOG, 1, va("Rcon from %s: %s\n", NET_AdrToString(net_from), net_message.data + 4));
 
+		Sys_BeginColor();
+		Sys_ConsoleColor(COLOR_FORE_ADMIN|COLOR_INTENSE,COLOR_BACK_ADMIN);
 		Con_Printf("Rcon from %s:\n%s\n", NET_AdrToString(net_from), net_message.data + 4);
+		Sys_EndColor();
 
 		SV_BeginRedirect(RD_PACKET);
 
@@ -1791,7 +1804,10 @@ static void SVC_RemoteCommand (char *remote_command)
 			}
 		}
 
+		Sys_BeginColor();
+		Sys_ConsoleColor(COLOR_FORE_ADMIN|COLOR_INTENSE,COLOR_BACK_ADMIN);
 		Con_Printf ("Bad rcon from %s: %s\n", NET_AdrToString(net_from), net_message.data + 4);
+		Sys_EndColor();
 
 		if (!banned)
 		{
@@ -3205,6 +3221,7 @@ SV_Frame
 
 ==================
 */
+void SV_CheckUptimeUpdate(void); // OfN - May 2023
 void SV_Map (qbool now);
 void SV_Frame (double time1)
 {
@@ -3259,6 +3276,8 @@ void SV_Frame (double time1)
 
 	// OfN 2020 - Adjust move vars in real-time
 	SV_SetMoveVars(); // is here the best place to set this? OfN
+
+	SV_CheckUptimeUpdate(); // May 2023
 
 	// move autonomous things around if enough time has passed
 	if (!sv.paused) {
@@ -3381,6 +3400,7 @@ void SV_InitLocal (void)
 	Cvar_Register (&sv_serverip);
 	Cvar_Register (&sv_forcespec_onfull);
 	Cvar_Register(&sv_errorlog);// May 2023
+	Cvar_Register(&sv_updating); // May 2023
     
     //STAL: register forced skin cvars
     Cvar_Register (&sv_force_skin_download);
@@ -3551,6 +3571,10 @@ void SV_InitLocal (void)
 	Cmd_AddCommand ("vip_listip", SV_ListIPVIP_f);
 	Cmd_AddCommand ("vip_writeip", SV_WriteIPVIP_f);
 
+	// OfN - December 2024
+	Cmd_AddCommand("delkey", SV_DelKey_f);
+	// End December 2024 - for PQWSV 0.61
+
 
 	for (i=0 ; i<MAX_MODELS ; i++)
 		snprintf (localmodels[i], MODEL_NAME_LEN, "*%i", i);
@@ -3666,6 +3690,11 @@ void SV_ExtractFromUserinfo (client_t *cl, qbool namechanged)
 				break;
 			}
 		}
+
+		// OfN - December 2024, disallow names with color codes
+		//if (strstr(val, "&c") || strstr(val, "&r") || strstr(val, "&C") || strstr(val, "&R"))
+			//strlcpy(newname, sv_default_name.string, sizeof(newname));
+		// End OfN December 2024 not needed, check below checks, checks for &c and &r...
 
 		for (p = newname; *p && (*p & 127) == ' '; p++)
 			; // empty operator
@@ -3888,7 +3917,8 @@ void Host_Init (int argc, char **argv, int default_memsize)
 
 	Host_InitMemory (default_memsize);
 
-	Con_Printf ("============= Starting %s =============\n", VersionStringFull());
+	//Con_Printf ("============= Starting %s =============\n", VersionStringFull());
+	Con_Printf ("============= Run PQWSV " VERSION_PQWSV " =============\n"); // STAL: the PQWSV build
 
 	Cbuf_Init ();
 	Cmd_Init ();
@@ -3930,6 +3960,84 @@ void Host_Init (int argc, char **argv, int default_memsize)
 	Cmd_StuffCmds_f ();
 	Cbuf_Execute ();
 
+	// If color console is enabled, show a fancy coloured message ^_^
+	if (con_color.value)
+	{
+		Sys_BeginColor();
+
+		Sys_ConsoleColor(COLOR_LRED,COLOR_DEFAULT);
+		Sys_Printf("C");
+		Sys_ConsoleColor(COLOR_YELLOW,COLOR_DEFAULT);
+		Sys_Printf("o");
+		Sys_ConsoleColor(COLOR_LGREEN,COLOR_DEFAULT);
+		Sys_Printf("l");
+		Sys_ConsoleColor(COLOR_TEAL,COLOR_DEFAULT);
+		Sys_Printf("o");
+		Sys_ConsoleColor(COLOR_LBLUE,COLOR_DEFAULT);
+		Sys_Printf("r");
+		
+		Sys_ConsoleColor(COLOR_PINK,COLOR_DEFAULT);
+		Sys_Printf(" C");
+		Sys_ConsoleColor(COLOR_LRED,COLOR_DEFAULT);
+		Sys_Printf("o");
+		Sys_ConsoleColor(COLOR_YELLOW,COLOR_DEFAULT);
+		Sys_Printf("n");
+		Sys_ConsoleColor(COLOR_LGREEN,COLOR_DEFAULT);
+		Sys_Printf("s");
+		Sys_ConsoleColor(COLOR_TEAL,COLOR_DEFAULT);
+		Sys_Printf("o");
+		Sys_ConsoleColor(COLOR_LBLUE,COLOR_DEFAULT);
+		Sys_Printf("l");
+		Sys_ConsoleColor(COLOR_PINK,COLOR_DEFAULT);
+		Sys_Printf("e ");
+		
+		Sys_ConsoleColor(COLOR_LRED,COLOR_RED);
+		Sys_Printf("e");
+		Sys_ConsoleColor(COLOR_YELLOW,COLOR_BROWN);
+		Sys_Printf("n");
+		Sys_ConsoleColor(COLOR_LGREEN,COLOR_GREEN);
+		Sys_Printf("a");
+		Sys_ConsoleColor(COLOR_TEAL,COLOR_CYAN);
+		Sys_Printf("b");
+		Sys_ConsoleColor(COLOR_LBLUE,COLOR_BLUE);
+		Sys_Printf("l");
+		Sys_ConsoleColor(COLOR_PINK,COLOR_MAGENTA);
+		Sys_Printf("e");
+		Sys_ConsoleColor(COLOR_LRED,COLOR_RED);
+		Sys_Printf("d");
+		
+		Sys_ConsoleColor(COLOR_WHITE,COLOR_DEFAULT);
+		Sys_Printf(", using ");
+
+		Sys_ConsoleColor(COLOR_LGREEN,COLOR_DEFAULT);
+
+#ifdef _WIN32
+		if (con_color.value == 1)
+		{
+			Sys_Printf("Win32");
+			Sys_ConsoleColor(COLOR_WHITE,COLOR_DEFAULT);
+			Sys_Printf(" console ");
+			Sys_ConsoleColor(COLOR_LGREEN,COLOR_DEFAULT);
+			Sys_Printf("API");			
+		}
+		else
+		{			
+			Sys_Printf("ANSI ");
+			Sys_ConsoleColor(COLOR_WHITE,COLOR_DEFAULT);
+			Sys_Printf("color codes");
+		}
+#else
+		Sys_Printf("ANSI ");
+		Sys_ConsoleColor(COLOR_WHITE,COLOR_DEFAULT);
+		Sys_Printf("color codes");		
+#endif
+		
+		//Sys_ConsoleColor(COLOR_RESET,COLOR_DEFAULT);
+		Sys_Printf("\n");
+		
+		Sys_EndColor();
+	}
+
 	host_everything_loaded = true;
 
 	SV_Map(true);
@@ -3960,6 +4068,61 @@ void Host_Init (int argc, char **argv, int default_memsize)
 }
 
 #endif // SERVERONLY
+
+// STAL: cpqw's color console, a player's topcolor
+void SetConsoleToUserColor(client_t* theclient)
+{
+	int topcolor;
+
+	if (!con_color.value) return;
+
+	Sys_BeginColor();
+
+	topcolor = atoi(Info_Get(&theclient->_userinfo_ctx_, "topcolor"));
+
+	switch (topcolor)
+	{
+	case 0:
+		Sys_ConsoleColor(COLOR_WHITE,COLOR_DEFAULT);
+		break;
+	case 1:
+		Sys_ConsoleColor(COLOR_BROWN,COLOR_DEFAULT);
+		break;
+	case 2:
+		Sys_ConsoleColor(COLOR_LBLUE,COLOR_DEFAULT);
+		break;
+	case 3:
+		Sys_ConsoleColor(COLOR_LGREEN,COLOR_DEFAULT);
+		break;
+	case 4:
+		Sys_ConsoleColor(COLOR_LRED,COLOR_DEFAULT);
+		break;
+	case 5:
+		Sys_ConsoleColor(COLOR_YELLOW,COLOR_DEFAULT);
+		break;
+	case 8:
+		Sys_ConsoleColor(COLOR_PINK,COLOR_DEFAULT);
+		break;
+	case 9:
+		Sys_ConsoleColor(COLOR_PINK,COLOR_DEFAULT);
+		break;
+	case 10:
+		Sys_ConsoleColor(COLOR_BROWN,COLOR_DEFAULT);
+		break;
+	case 11:
+		Sys_ConsoleColor(COLOR_LGREEN,COLOR_DEFAULT);
+		break;
+	case 12:
+		Sys_ConsoleColor(COLOR_YELLOW,COLOR_DEFAULT);
+		break;
+	case 13:
+		Sys_ConsoleColor(COLOR_LBLUE,COLOR_DEFAULT);
+		break;
+
+	default:
+		Sys_ConsoleColor(COLOR_DEFAULT,COLOR_DEFAULT);
+	}
+}
 
 /*
 ====================
@@ -4213,6 +4376,22 @@ void SV_RetrieveClientVersion(client_t* theclient)
 			return;
 		}
 
+		// March 2022
+		if (!strncasecmp(Info_Get(&theclient->_userinfo_ctx_, "*ver"), "FO v", 4))
+		{
+			*(float*)((char*)&theclient->edict->v + cltype_offset) = (float)CLTYPE_FO_FTE;
+			*(float*)((char*)&theclient->edict->v + clversion_offset) = (float)0;
+			return;
+		}
+
+		if (!strncasecmp(Info_Get(&theclient->_userinfo_ctx_, "*ver"), "dp", 2))
+		{
+			*(float*)((char*)&theclient->edict->v + cltype_offset) = (float)CLTYPE_DARKPLACES;
+			*(float*)((char*)&theclient->edict->v + clversion_offset) = (float)0;
+			return;
+		}
+		// End March 2022
+
 		versionk = atof(Info_Get(&theclient->_userinfo_ctx_, "*ver"));
 
 		*(float*)((char*)&theclient->edict->v + cltype_offset) = (float)CLTYPE_DEFAULT;
@@ -4224,7 +4403,7 @@ void SV_RetrieveClientVersion(client_t* theclient)
 // OfN - Integration functions
 //=================================================================
 
-qbool SV_RetrieveMapIntegration(void)
+mapintegration_status SV_RetrieveMapIntegration(void)
 {
 	ddef_t	*d;
 	int		*v;
@@ -4266,7 +4445,7 @@ qbool SV_RetrieveMapIntegration(void)
 				if (!strcmp(name, "event"))
 				{
 					strcpy(CurrentIntegrationStr, (char*)PR_ValueString(d->type, (eval_t *)v));
-					return true;
+					return MIS_SUCCESS;
 				}
 			}
 			else if (!strcmp(name, "classname"))
@@ -4279,7 +4458,10 @@ qbool SV_RetrieveMapIntegration(void)
 		}
 	}
 
-	return false;
+	if (thisis_theone)
+		return MIS_NO_TOKENS;
+	else
+		return MIS_NO_ENT;
 }
 
 void KK_stuffcmd(client_t *cl, char *str)
@@ -4293,6 +4475,9 @@ qbool SV_IssueIntegration(client_t* cl)
 	if (cl->CL_Kind != CLTYPE_PROZACQW)
 		return false;
 	if (cl->CL_Version < MIN_PROZACVERSION_FORINTEGRATION)
+		return false;
+
+	if (cl->integration_issued)
 		return false;
 
 	char tmpstr[512 + 24];
@@ -4311,8 +4496,12 @@ void SV_BroadcastIntegrationToCompatibleClients(void)
 	{
 		if (client->state == cs_connected || client->state == cs_spawned)
 		{
+			client->integration_issued = false; // January 2024
 			if (SV_IssueIntegration(client))
+			{
+				client->integration_issued = true; // January 2024
 				numsent++;
+			}
 		}
 	}
 	if (numsent > 0)
@@ -4344,11 +4533,11 @@ void SV_DisplayPinmsgs(client_t* theclient)
 		if (pinmsg[i].msg[0])
 		{
 			if (isbegin)
-				SV_ClientPrintf(theclient, PRINT_HIGH, "\n Welcome to ÔøΩÔøΩÔøΩÔøΩÔøΩÔøΩ CustomÔøΩÔøΩ! \n");
+				SV_ClientPrintf(theclient, PRINT_HIGH, "\n Welcome to –“œ⁄¡√ Custom‘∆! \n");
 
 			isbegin = false;
 			pinmsg[i].counter++;
-			SV_ClientPrintf(theclient, PRINT_HIGH, "\nÔøΩ %s\n\nÔøΩdisplayed %u timesÔøΩ\n%s\n", pinmsg[i].msg, pinmsg[i].counter, pinmsg[i].sign);
+			SV_ClientPrintf(theclient, PRINT_HIGH, "\nç %s\n\n€displayed %u times›\n%s\n", pinmsg[i].msg, pinmsg[i].counter, pinmsg[i].sign);
 		}
 	}
 
@@ -4397,6 +4586,34 @@ void SV_RestoreClientExtraSpawnParms(client_t* client)
 	for (int i = 0; i < sizeof(extra_parms_globals) / sizeof(extra_parms_globals[0]); i++)
 		if (extra_parms_globals[i])
 			*extra_parms_globals[i] = client->extra_spawn_parms[i];
+}
+
+//=====================================================================================================================
+// Better doing this from c than wacky quakec that will bug out when 8 months pass, according to Spoike
+
+void SV_CheckUptimeUpdate(void)
+{
+	static double lastuptime_update = -1;
+	char tstr[128];
+	int days, hours, minutes = 0;
+
+	if ((int)(curtime / 60) > lastuptime_update)
+	{
+		minutes = (int)(curtime / 60);
+		hours = (int)(minutes / 60);
+		days = (int)(hours / 24);
+
+		minutes -= hours * 60;
+		hours -= days * 24;
+
+		tstr[0] = '\0';
+
+		sprintf(tstr, "D:%d H:%d M:%d", days, hours, minutes);
+
+		Info_SetValueForStarKey(svs.info, "*uptime", tstr, MAX_SERVERINFO_STRING);
+
+		lastuptime_update = (int)(curtime/60);
+	}
 }
 
 //======================================================================================================================
@@ -4474,4 +4691,47 @@ void SV_WriteToErrorLog(char* msg)
 {
 	if (error_log_file)
 		fwrite(msg, strlen(msg), 1, error_log_file);
+}
+
+//==============================================================================================================================
+// Removes a localinfo (or if 2nd argument is "all") and serverinfo (December 2024)
+
+void SV_DelKey_f(void)
+{
+	qbool doneany = false;
+
+	if (Cmd_Argc() < 2)
+	{
+		Con_Printf("usage: delkey <keyname> [all]\nThe \"all\" optional 2nd parameter removes matching serverinfo keys too... please watch out with those!\n");
+		return;
+	}
+
+	if (Info_Remove(&_localinfo_, Cmd_Argv(1)))
+	{
+		Con_Printf("Removed 1 localinfo - \"%s\"\n", Cmd_Argv(1));
+		doneany = true;
+	}
+
+	if (Cmd_Argc() == 3)
+	{
+		char tstr[MAX_SERVERINFO_STRING+1];
+		tstr[0] = '\0';
+
+		if (!strcasecmp(Cmd_Argv(2), "all"))
+		{
+			strcpy(tstr,Info_ValueForKey(svs.info, Cmd_Argv(1)));
+			
+			if (tstr != NULL && tstr[0] != '\0')
+			{
+				Info_SetValueForStarKey(svs.info, Cmd_Argv(1), "", MAX_SERVERINFO_STRING); // Empty string "" removes the key info if I'm not mistaken...
+				Con_Printf("Removed 1 serverinfo - \"%s\"\n", Cmd_Argv(1)); 
+				doneany = true;
+			}
+		}
+	}
+
+	if (!doneany)
+	{
+		Con_Printf("DelKey: no matching keys for \"%s\"!\n", Cmd_Argv(1));
+	}
 }

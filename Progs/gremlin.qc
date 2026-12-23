@@ -1095,7 +1095,7 @@ void()   gremlin_flip8    =[ $flip8.asc,    gremlin_flip8 ]
 
 //=================================================================
 
-void() gremlin_die = // STAL backport: float() in modern Prozac, CuTF09 th_die is void()
+float() gremlin_die =
 {
 	self.effects=0;
     
@@ -1136,9 +1136,9 @@ void() gremlin_die = // STAL backport: float() in modern Prozac, CuTF09 th_die i
 		ThrowGib ("progs/gib3.mdl", self.health,#TRUE,0,#GIB3_KGS, #FALSE);
         SpawnBloodEx(self.origin,0.66,9);
 
-		//GibbedBloodSplash(self, self.health); // no GibbedBloodSplash
+		GibbedBloodSplash(self, self.health);
         dremove(self);
-		return;
+		return #THDIE_GIBBED;
 	}
    
 	// Spawn bubbles if under water/slime
@@ -1152,13 +1152,13 @@ void() gremlin_die = // STAL backport: float() in modern Prozac, CuTF09 th_die i
     {
 		MonsterDead();
 		gremlin_flip1();
-		return;
+		return #THDIE_CORPSE;
 	}
 
 	// regular death
 	MonsterDead();
 	gremlin_die1 ();
-	return;
+	return #THDIE_CORPSE;
 };
 
 float() GremlinWeaponAttack;

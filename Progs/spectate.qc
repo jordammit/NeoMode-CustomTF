@@ -18,8 +18,9 @@
 #define SPEC_MENU_DEFAULT					1
 #define SPEC_MENU_PUNISH					2
 #define SPEC_MENU_VOTEMAP					3
-#define SPEC_MENU_IDLE						4 // STAL: moved for having no class
+#define SPEC_MENU_IDLE						4 // STAL: the join menu
 #define SPEC_MENU_INSPECT					5 // STAL: 4 in modern Prozac
+#define SPEC_MENU_PAGE2						6 // STAL: the default menu's second page
 
 #define SPEC_ID_PLAYER_DELAY               0.5
 #define SPEC_ID_OTHER_DELAY                0.5
@@ -59,6 +60,8 @@ void() SpecResetMenu;
 void() Idle_SpecConnect;
 void() Idle_MenuShow;
 void(float inp) Idle_MenuInput;
+void() Idle_MenuPage2;
+void(float inp) Idle_MenuPage2Input;
 
 float(entity player) GetPersonalScore =
 {
@@ -427,6 +430,8 @@ void() SpectatorImpulseCommand =
 			Menu_VoteMap_Input(self.impulse);
 		else if (self.current_menu == #SPEC_MENU_INSPECT)
 			Menu_Inspect_Input(self.impulse);
+		else if (self.current_menu == #SPEC_MENU_PAGE2)
+			Idle_MenuPage2Input(self.impulse);
 	}
 	else if (self.current_menu == #SPEC_MENU_NONE)
 	{
@@ -516,6 +521,10 @@ void() SpectatorThink =
 	{
 		Menu_Inspect();
 	}
+	else if (self.current_menu == #SPEC_MENU_PAGE2)
+	{
+		Idle_MenuPage2();
+	}
 };
 
 //=============================================================
@@ -551,12 +560,18 @@ void() Menu_Default =
 			st2 = ".. Scanner state (off)          \n.. ChaseCam state (off)         \n\n";
 	}		 
 
-	centerprint(self,"€‚ Σπεγτατος Νεξυ: €‚\n\n.. Machinery Battlefield Scan   \n.. Helpers Battlefield Scan     \n.. Player Classes Scan          \n.. Overall Balance (N/A)        \n.. SentryGun detail report (N/A)\n.. Tesla detail report (N/A)    \n..                              \n",st2,"®® Hide Menu                    \n\n€‚€‚");
+	centerprint(self,"€‚ Σπεγτατος Νεξυ: €‚\n\n.. Machinery Battlefield Scan   \n.. Helpers Battlefield Scan     \n.. Player Classes Scan          \n.. Overall Balance (N/A)        \n.. SentryGun detail report (N/A)\n.. Tesla detail report (N/A)    \n..                              \n",st2,"®® Next Page                    \n\n€‚€‚");
 };					  
 
 void(float inp) Menu_Default_Inp =
 {
-	if (inp == 10)
+	if (inp == 10 && self.current_menu == #SPEC_MENU_DEFAULT) // STAL: 0 is Next Page
+	{
+		CuTFMenuSound(#MENUSOUND_BROWSE);
+		self.current_menu = #SPEC_MENU_PAGE2;
+		Idle_MenuPage2();
+	}
+	else if (inp == 10) // STAL: page 2's Hide Menu
 	{
 		CuTFMenuSound(#MENUSOUND_BROWSE);
 		SpecResetMenu();

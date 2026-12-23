@@ -148,10 +148,12 @@ void() multi_trigger =
 	}
 };
 
-void() multi_killed =
+float() multi_killed =
 {
 	self.enemy = damage_attacker;
 	multi_trigger();
+
+	return #THDIE_OTHER;
 };
 
 void() multi_use =

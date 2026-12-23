@@ -136,6 +136,12 @@ qbool SV_RunThink (edict_t *ent)
 {
 	float thinktime;
 
+	// May 2022 - Definitive hack-fix for stopped and still spinning
+	if (ent->v.movetype == MOVETYPE_BOUNCE)
+	if (ent->v.velocity[0] == 0 && ent->v.velocity[1] == 0 && ent->v.velocity[2] == 0)
+		VectorClear(ent->v.avelocity);
+	// End May 2022
+
 	do
 	{
 		thinktime = ent->v.nextthink;
@@ -733,7 +739,7 @@ Toss, bounce, and fly movement.  When onground, do nothing.
 void SV_Physics_Toss (edict_t *ent)
 {
 	trace_t	trace;
-	vec3_t	move;
+	vec3_t	move, oldorg; // oldorg <- March 2022
 	float	backoff;
 
 	// regular thinking
@@ -757,6 +763,10 @@ void SV_Physics_Toss (edict_t *ent)
 	// move angles
 	VectorMA (ent->v.angles, sv_frametime, ent->v.avelocity, ent->v.angles);
 
+	// March 2022 - Store original origin, before moving
+	VectorCopy(ent->v.origin, oldorg);
+	// End March 2022
+
 	// move origin
 	VectorScale (ent->v.velocity, sv_frametime, move);
 	trace = SV_PushEntity (ent, move, (sv_antilag.value == 2 && sv_antilag_projectiles.value) ? MOVE_LAGGED:0);
@@ -764,6 +774,11 @@ void SV_Physics_Toss (edict_t *ent)
 		return;
 	if (ent->e->free)
 		return;
+
+	// March 2022 - If it hasn't moved clear angles velocity
+	if (oldorg[0] == ent->v.origin[0] && oldorg[1] == ent->v.origin[1] && oldorg[2] == ent->v.origin[2])
+		VectorClear(ent->v.avelocity);
+	// End March 2022
 
 	// May 2021
 	if ((int)ent->v.flags & FL_FLYNOCLIP) // Go through walls if entity is flagged to do so..
@@ -776,11 +791,6 @@ void SV_Physics_Toss (edict_t *ent)
 		backoff = 1;
 
 	ClipVelocity (ent->v.velocity, trace.plane.normal, ent->v.velocity, backoff);
-
-	// December 2021 TOCHECK: Fixes rotating heads/gibs sometimes with no regular movement?
-	if (ent->v.velocity[0] == 0 && ent->v.velocity[1] == 0 && ent->v.velocity[2] == 0)
-		VectorClear(ent->v.avelocity);
-	// End December 2021
 
 	// stop if on ground
 	if (trace.plane.normal[2] > 0.7)

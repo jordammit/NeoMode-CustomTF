@@ -71,6 +71,78 @@ void Sys_Error (const char *error, ...); // an error will cause the entire progr
 
 void Sys_Printf (char *fmt, ...); // send text to the console
 
+void Sys_ConsoleColor(int forecolor, int backcolor); // OfN
+void Sys_BeginColor(void);
+void Sys_EndColor(void);
+
+// OfN - Color values
+// STAL: brackets added, so the values work inside expressions
+#define COLOR_BLACK    0x00
+#ifdef _WIN32 // Windows oriented values (Win32 API friendly)
+	#define COLOR_RED      0x04
+	#define COLOR_GREEN    0x02
+	#define COLOR_BLUE     0x01
+#else // Unix oriented values (ANSI friendly)
+	#define COLOR_RED      0x01
+	#define COLOR_GREEN    0x02
+	#define COLOR_BLUE     0x04
+#endif 
+#define COLOR_BROWN    (COLOR_RED | COLOR_GREEN)
+#define COLOR_ORANGE   COLOR_BROWN
+#define COLOR_MAGENTA  (COLOR_BLUE | COLOR_RED)
+#define COLOR_CYAN     (COLOR_GREEN | COLOR_BLUE)
+#define COLOR_GRAY     (COLOR_RED | COLOR_GREEN | COLOR_BLUE)
+#define COLOR_INTENSE  0x08
+#define COLOR_PINK     (COLOR_MAGENTA | COLOR_INTENSE)
+#define COLOR_YELLOW   (COLOR_BROWN | COLOR_INTENSE)
+#define COLOR_TEAL     (COLOR_CYAN | COLOR_INTENSE)
+#define COLOR_LRED     (COLOR_RED | COLOR_INTENSE)
+#define COLOR_LGREEN   (COLOR_GREEN | COLOR_INTENSE)
+#define COLOR_LBLUE    (COLOR_BLUE | COLOR_INTENSE)
+#define COLOR_WHITE    (COLOR_GRAY | COLOR_INTENSE)
+
+#define COLOR_DEFAULT  -1
+#define COLOR_CURRENT  -2
+#define COLOR_NOCHANGE COLOR_CURRENT
+#define COLOR_RESET    COLOR_DEFAULT
+
+// Custom color states
+#define CCSTATE_NORMAL 0
+#define CCSTATE_CUSTOM 1
+#define CCSTATE_BEBACK 2
+
+// Color Settings
+
+//- Connection messages 
+#define COLOR_FORE_CONNECTION COLOR_GREEN
+#define COLOR_BACK_CONNECTION COLOR_DEFAULT
+//- Drop messages
+#define COLOR_FORE_DROP COLOR_RED
+#define COLOR_BACK_DROP COLOR_DEFAULT
+//- Command Prompt
+#define COLOR_FORE_PROMPT COLOR_WHITE
+#define COLOR_BACK_PROMPT COLOR_DEFAULT
+//- Input Command
+#define COLOR_FORE_COMMANDLINE COLOR_TEAL
+#define COLOR_BACK_COMMANDLINE COLOR_DEFAULT
+//- Chat text
+#define COLOR_FORE_CHAT COLOR_WHITE
+#define COLOR_BACK_CHAT COLOR_DEFAULT
+//- Admin (Rcon's)
+#define COLOR_FORE_ADMIN COLOR_CYAN
+#define COLOR_BACK_ADMIN COLOR_DEFAULT
+//- Console say's
+#define COLOR_FORE_CONSAY COLOR_BROWN
+#define COLOR_BACK_CONSAY COLOR_DEFAULT
+//- STAL: Quake's red text and gold numbers
+#define COLOR_FORE_REDTEXT COLOR_LRED
+#define COLOR_FORE_GOLDTEXT COLOR_YELLOW
+
+extern int CustomColor_state;
+extern int CurrentForeColor, CurrentBackColor; // STAL: for Q_printcolortext
+extern cvar_t con_color; // STAL: for the startup line
+// OfN - End
+
 void Sys_Quit (qbool restart);
 
 double Sys_DoubleTime (void);

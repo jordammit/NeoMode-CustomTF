@@ -366,6 +366,8 @@ typedef struct client_s
 	float CL_Version;
 
 	qbool is_special_download;
+
+	qbool integration_issued; // January 2024
 	// OfN end
 } client_t;
 
@@ -374,6 +376,8 @@ extern int cltype_offset;
 extern int clversion_offset;
 extern int runes_owned_offset;
 extern int team_no_offset;
+extern int real_owner_offset; // OfN (cpqw): colour console
+void SetConsoleToUserColor(client_t* theclient); // OfN
 extern float minprozac;
 
 // May 2022
@@ -699,7 +703,7 @@ typedef struct
 
 
 // { sv_antilag
-#define FL_LAGGEDMOVE			(1<<16)
+#define FL_LAGGEDMOVE			(1<<23)//(1<<16) <-- Original before March 2022
 // }
 
 #define	SPAWNFLAG_NOT_EASY		256
@@ -1124,7 +1128,7 @@ void SV_DisplayPinmsgs(client_t* theclient);
 // OfN - Migration
 // Extra string buffer stuff for progs
 #define MAX_BUFFER_STRINGS        64
-#define MAX_BUFFER_STRINGS_LEN   256
+#define MAX_BUFFER_STRINGS_LEN   512// Upped in May 2023 from 256
 
 typedef struct
 {

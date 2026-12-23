@@ -216,12 +216,12 @@ float() CheckAttack;
 float(entity thing) StillValidEnemy;
 void (entity themonster) MonsterIdle;
 
-void() custom_demon_die;
-void() custom_shambler_die;
-void() custom_grunt_die;
-void() wiz_die;
-void() fish_death;
-void() gremlin_die;
+float() custom_demon_die;
+float() custom_shambler_die;
+float() custom_grunt_die;
+float() wiz_die;
+float() fish_death;
+float() gremlin_die;
 
 void() walkmonster_start;
 void() flymonster_start;
@@ -2958,6 +2958,11 @@ void() monster_head_touch =
         self.avelocity = crandom() * '0 600 0';
 
         sound(self,#CHAN_BODY,"zombie/z_miss.wav",0.5, #ATTN_IDLE);
+
+		#ifdef FLOATING_GIBS
+		if (self.movetype != #MOVETYPE_BOUNCE)
+			self.movetype = #MOVETYPE_BOUNCE;
+		#endif
         #endif
     }
 };
@@ -3008,6 +3013,10 @@ void(string gibname, float dm) ThrowMonsterHead =
     newmis.oldenemy = world;
     newmis.t_length = time;
     #endif
+
+	#ifdef FLOATING_GIBS
+	FG_Set(newmis);
+	#endif
 };
 
 //====================================================
@@ -3085,6 +3094,7 @@ void(entity warlock, float soulnum) KillSoul =
             ThrowGib ("progs/gib2.mdl", -70,#TRUE,0,#GIB2_KGS, #FALSE);
             ThrowGib ("progs/gib3.mdl", -80,#TRUE,0,#GIB3_KGS, 0.2);
             SpawnBloodEx(self.origin,0.66,9);
+            GibbedBloodSplash(self, self.health);
             
 			sound (soul, #CHAN_VOICE, "demon/ddeath.wav", 1, #ATTN_NORM);
 
@@ -3108,6 +3118,7 @@ void(entity warlock, float soulnum) KillSoul =
             ThrowGib ("progs/gib2.mdl", -40,#TRUE,0,#GIB2_KGS, #FALSE);
             ThrowGib ("progs/gib3.mdl", -70,#TRUE,0,#GIB3_KGS, 0.66);
             SpawnBloodEx(self.origin,0.66,9);
+            GibbedBloodSplash(self, self.health);
             
             sound (soul, #CHAN_VOICE, "player/udeath.wav", 1, #ATTN_NORM);
 
@@ -3135,6 +3146,7 @@ void(entity warlock, float soulnum) KillSoul =
 			ThrowGib ("progs/gib3.mdl", -30,#TRUE,0,#GIB3_KGS, #FALSE);
 			ThrowGib ("progs/gib3.mdl", -70,#TRUE,0,#GIB3_KGS, 0.25);
             SpawnBloodEx(self.origin,0.66,9);
+            GibbedBloodSplash(self, self.health);
 			
             sound (soul, #CHAN_VOICE, "player/udeath.wav", 1, #ATTN_NORM);
 			
@@ -3158,6 +3170,7 @@ void(entity warlock, float soulnum) KillSoul =
             ThrowGib ("progs/gib3.mdl", -40,#TRUE,0,#GIB3_KGS, 0.33);
             ThrowGib ("progs/gib3.mdl", -50,#TRUE,0,#GIB3_KGS, 0.66);
             SpawnBloodEx(self.origin,0.66,9);
+            GibbedBloodSplash(self, self.health);
 			sound (soul, #CHAN_VOICE, "player/udeath.wav", 1, #ATTN_NORM);
 
             soul.think = SUB_Remove;
@@ -3216,6 +3229,7 @@ void(entity warlock, float soulnum) KillSoul =
 			ThrowGib ("progs/gib2.mdl", -35,#TRUE,0,#GIB2_KGS, #FALSE);
 			ThrowGib ("progs/gib3.mdl", -40,#TRUE,0,#GIB3_KGS, 0.5);
             SpawnBloodEx(self.origin,0.66,9);
+            GibbedBloodSplash(self, self.health);
 			
             sound (soul, #CHAN_VOICE, "grem/death.wav", 1, #ATTN_NORM);
 			

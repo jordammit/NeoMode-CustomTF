@@ -100,6 +100,7 @@ void Cmd_AddCommand (const char *cmd_name, xcommand_t function);
 // as a clc_stringcmd instead of executed locally
 
 qbool Cmd_Exists (const char *cmd_name);
+const char *Cmd_CompleteCommand (char *partial); // STAL: id's, for the console's Tab
 // used by the cvar code to check for cvar / command name overlap
 
 int Cmd_Argc (void);

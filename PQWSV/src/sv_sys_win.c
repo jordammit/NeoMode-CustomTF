@@ -28,6 +28,22 @@ extern cvar_t sys_select_timeout, sys_simulation;
 cvar_t	sys_nostdout	= {"sys_nostdout", "0"};
 cvar_t	sys_sleep		= {"sys_sleep", "8"};
 
+// OfN (cpqwsv): colour console
+cvar_t	con_color		= {"con_color", "1"};
+cvar_t	con_prompt		= {"con_prompt", "1"};
+cvar_t	con_cleanin		= {"con_cleanin", "1"};
+
+HANDLE hConsoleOut;
+WORD DefaultColorWinAPI;
+int CurrentForeColor = COLOR_DEFAULT; // STAL: the window's colors, not black
+int CurrentBackColor = COLOR_DEFAULT;
+
+int CustomColor_state;
+
+#ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
+#define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
+#endif
+
 static char title[16];
 
 static qbool	isdaemon = false;
@@ -328,6 +344,8 @@ void Sys_Exit(int code)
 {
 #ifndef _CONSOLE
 	RemoveNotifyIcon();
+#else
+	Sys_ConsoleColor(COLOR_RESET,COLOR_RESET); // STAL: hand the window back in its colors
 #endif
 	exit(code);
 }
@@ -405,7 +423,7 @@ void Sys_Error (const char *error, ...)
 	if (!((int)sys_nostdout.value || isdaemon))
 		printf ("ERROR: %s\n", text);
 #else
-	if (!(COM_CheckParm ("-noerrormsgbox") || isdaemon))
+	if (0) // Dumbed down in May 2023, was ->  if (!(COM_CheckParm ("-noerrormsgbox") || isdaemon))
 		MessageBox (NULL, text, "Error", 0 /* MB_OK */ );
 	else
 		Sys_Printf ("ERROR: %s\n", text);
@@ -489,6 +507,60 @@ double Sys_DoubleTime (void)
 	return (now - starttime) / 1000.0;
 }
 
+#ifdef _CONSOLE
+// STAL: console command history
+#define	CON_HISTORY	32
+
+static char	con_history[CON_HISTORY][256];
+static char	con_history_line[256];	// STAL: the line typed before browsing
+static int	con_history_next, con_history_count, con_history_back;
+static int	con_echoed;	// STAL: input chars on screen since the last print
+static qbool	con_prompt_shown;	// STAL: the prompt is on screen
+
+#define PROMPT_STR "] "
+#define PROMPT_LEN 2
+
+// STAL: erase n chars before the cursor
+static void Sys_ConsoleErase (int n)
+{
+	HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+	CONSOLE_SCREEN_BUFFER_INFO info;
+	COORD start;
+	DWORD written;
+	int pos;
+
+	if (n <= 0 || !GetConsoleScreenBufferInfo(out, &info))
+		return;
+
+	pos = info.dwCursorPosition.Y * info.dwSize.X + info.dwCursorPosition.X - n;
+	if (pos < 0)
+		pos = 0;
+	start.X = (SHORT)(pos % info.dwSize.X);
+	start.Y = (SHORT)(pos / info.dwSize.X);
+	FillConsoleOutputCharacterA(out, ' ', n, start, &written);
+	SetConsoleCursorPosition(out, start);
+}
+
+// STAL: erase the echoed input and show line in its place
+static void Sys_ConsoleReplaceLine (char *text, int *len, const char *line)
+{
+	Sys_ConsoleErase(con_echoed);
+	strlcpy(text, line, 256);
+	*len = strlen(text);
+	_cputs(text);
+	con_echoed = *len;
+}
+
+// STAL: cpqwsv's con_cleanin, prompt and typed text off before output
+static void Sys_ConsoleClearInput (void)
+{
+	if (con_cleanin.value)
+		Sys_ConsoleErase((con_prompt_shown ? PROMPT_LEN : 0) + con_echoed);
+	con_prompt_shown = false;
+	con_echoed = 0;
+}
+#endif //_CONSOLE
+
 /*
 ================
 Sys_ConsoleInput
@@ -502,6 +574,30 @@ char *Sys_ConsoleInput (void)
 	static int	len = 0;
 
 	int		c;
+	const char	*p; // STAL: Tab completion
+
+	// OfN (cpqw): prompt and command line colours, typed text back after output
+	if (!isdaemon)
+	{
+		if (con_prompt.value && !con_prompt_shown)
+		{
+			Sys_ConsoleColor(COLOR_FORE_PROMPT,COLOR_BACK_PROMPT);
+			CustomColor_state = CCSTATE_BEBACK;
+			_cputs(PROMPT_STR);
+			con_prompt_shown = true;
+		}
+		if (CurrentForeColor != COLOR_FORE_COMMANDLINE || CurrentBackColor != COLOR_BACK_COMMANDLINE)
+		{
+			Sys_ConsoleColor(COLOR_FORE_COMMANDLINE,COLOR_BACK_COMMANDLINE);
+			CustomColor_state = CCSTATE_BEBACK;
+		}
+		if (con_cleanin.value && len && !con_echoed)
+		{
+			text[len] = 0;
+			_cputs(text);
+			con_echoed = len;
+		}
+	}
 
 	// read a line out
 	if (!isdaemon)
@@ -509,15 +605,77 @@ char *Sys_ConsoleInput (void)
 		{
 			c = _getch();
 
-			if (c == 224)
+			if (c == 224 || c == 0) // STAL: 0 prefixes the F keys
 			{
 				if (_kbhit())
 				{
 					// assume escape sequence (arrows etc), skip
-					_getch();
+					c = _getch();
+					if (c == 72 && con_history_back < con_history_count) // STAL: up arrow
+					{
+						if (!con_history_back)
+						{
+							text[len] = 0;
+							strlcpy(con_history_line, text, sizeof(con_history_line));
+						}
+						con_history_back++;
+						Sys_ConsoleReplaceLine(text, &len, con_history[(con_history_next - con_history_back + CON_HISTORY) % CON_HISTORY]);
+					}
+					else if (c == 80 && con_history_back) // STAL: down arrow
+					{
+						con_history_back--;
+						if (con_history_back)
+							Sys_ConsoleReplaceLine(text, &len, con_history[(con_history_next - con_history_back + CON_HISTORY) % CON_HISTORY]);
+						else
+							Sys_ConsoleReplaceLine(text, &len, con_history_line);
+					}
 					continue;
 				}
 				// assume character
+			}
+
+			if (c == 27) // Escape
+			{
+				if (!len)
+					continue;
+
+				Sys_ConsoleErase(con_echoed); // STAL: the typed text, not the prompt
+				con_echoed = 0;
+				con_history_back = 0;
+				text[0] = 0;
+				len = 0;
+
+				continue;
+			}
+
+			if (c == 8 && !len) // Do not allow prompt to be deleted
+				continue;
+			if (len > ((int)sizeof(text) - 2) && c != '\r' && c != 8) // Impide user to type beyond maximum
+				continue;
+			if (c == 9) // Tab
+			{
+				if (len) // Anything typen?
+				{
+					text[len] = 0;
+					p = Cmd_CompleteCommand(text); // Check with commands
+
+					if (!p || strlen(p) <= (size_t)len) // STAL: not a longer command, try the cvars
+						p = Cvar_CompleteVariable(text); // Check with cvars
+
+					if (p && strlen(p) > (size_t)len && strlen(p) + 1 < sizeof(text)) // incomplete?
+					{
+						// Ok, complete it
+						p += len;
+						_cputs(p);
+						putch(' ');
+						con_echoed += strlen(p) + 1;
+						strlcat(text, p, sizeof(text));
+						strlcat(text, " ", sizeof(text));
+						len = strlen(text);
+					}
+				}
+
+				continue;
 			}
 
 			if (c < 32 && c != '\r' && c != 8)
@@ -528,6 +686,16 @@ char *Sys_ConsoleInput (void)
 			{
 				text[len] = 0;
 				putch ('\n');
+				if (text[0] && (!con_history_count || strcmp(text, con_history[(con_history_next + CON_HISTORY - 1) % CON_HISTORY]))) // STAL: keep it
+				{
+					strlcpy(con_history[con_history_next], text, sizeof(con_history[0]));
+					con_history_next = (con_history_next + 1) % CON_HISTORY;
+					if (con_history_count < CON_HISTORY)
+						con_history_count++;
+				}
+				con_history_back = 0;
+				con_echoed = 0;
+				con_prompt_shown = false; // STAL: a new prompt on the next line
 				len = 0;
 				return text;
 			}
@@ -539,6 +707,8 @@ char *Sys_ConsoleInput (void)
 					putch (c);
 					len--;
 					text[len] = 0;
+					if (con_echoed)
+						con_echoed--;
 				}
 				continue;
 			}
@@ -546,6 +716,7 @@ char *Sys_ConsoleInput (void)
 			text[len] = c;
 			len++;
 			text[len] = 0;
+			con_echoed++;
 			if (len == sizeof(text))
 				len = 0;
 		}
@@ -554,6 +725,79 @@ char *Sys_ConsoleInput (void)
 	// If you searching where input added under non console application, then you should check DialogFunc WM_COMMAND.
 
 	return NULL;
+}
+
+/* OfN
+===============
+Functions to set/remove color flags
+===============
+*/
+
+void Sys_BeginColor(void)
+{
+	CustomColor_state = CCSTATE_CUSTOM;
+}
+
+void Sys_EndColor(void)
+{
+	CustomColor_state = CCSTATE_BEBACK;
+}
+
+/* OfN
+================
+Sys_ConsoleColor
+================
+*/
+
+void Sys_ConsoleColor(int forecolor, int backcolor)
+{
+#ifdef _CONSOLE
+	static qbool vt_tried; // STAL: Windows 10+ needs VT mode for ANSI
+	char ansi_code[32];
+	DWORD mode;
+
+	if (!con_color.value || isdaemon) return;
+
+	if (forecolor == COLOR_CURRENT)
+		forecolor = CurrentForeColor;
+	else
+		CurrentForeColor = forecolor;
+
+	if (backcolor == COLOR_CURRENT)
+		backcolor = CurrentBackColor;
+	else
+		CurrentBackColor = backcolor;
+
+	fflush(stdout); // STAL: text already written keeps its color
+
+	if (con_color.value == 1) // Mode1: Use Win32 console API for color change
+	{
+		if (forecolor == -1 && backcolor == -1) // Reset windows default
+			SetConsoleTextAttribute(hConsoleOut,DefaultColorWinAPI);
+		else if (forecolor == -1 || backcolor == -1)
+		{
+			if (forecolor == -1)
+				SetConsoleTextAttribute(hConsoleOut,(unsigned short)((DefaultColorWinAPI & (unsigned short)0x000f)|(unsigned short)(backcolor<<4)));
+			else
+				SetConsoleTextAttribute(hConsoleOut,(unsigned short)((DefaultColorWinAPI & (unsigned short)0x00f0)|(unsigned short)forecolor));
+		}
+		else
+			SetConsoleTextAttribute(hConsoleOut,(WORD)(forecolor|(backcolor<<4)));
+	}
+	else if (con_color.value == 2) // Mode2: Use ANSI color codes on standard output
+	{
+		if (!vt_tried)
+		{
+			vt_tried = true;
+			if (GetConsoleMode(hConsoleOut, &mode))
+				SetConsoleMode(hConsoleOut, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+		}
+
+		Q_ansicolor(ansi_code, sizeof(ansi_code), forecolor, backcolor); // STAL: cpqwsv's swapped red and blue
+		fputs(ansi_code,stdout);
+		fflush(stdout);
+	}
+#endif //_CONSOLE
 }
 
 /*
@@ -565,7 +809,6 @@ void Sys_Printf (char *fmt, ...)
 {
 	va_list argptr;
 	unsigned char text[MAXCMDBUF];
-	unsigned char *p;
 
 	if ((
 #ifdef _CONSOLE
@@ -579,26 +822,25 @@ void Sys_Printf (char *fmt, ...)
 	vsnprintf ((char *)text, MAXCMDBUF, fmt, argptr);
 	va_end (argptr);
 
+#ifdef _CONSOLE
+	// Remove command line and prompt if needed
+	Sys_ConsoleClearInput();
+
+	// Check if we need to reset color
+	if (CustomColor_state == CCSTATE_BEBACK) // We did end on custom color
+	{
+		Sys_ConsoleColor(COLOR_RESET,COLOR_RESET); // Reset
+		CustomColor_state = CCSTATE_NORMAL;
+	}
+
+	Q_printcolortext((char *)text); // STAL: normalize
+	fflush(stdout);
+#else
 	// normalize text before add to console.
 	Q_normalizetext(text);
 
-#ifndef _CONSOLE
 	if (!isdaemon)
 		ConsoleAddText((char *)text);
-#endif //_CONSOLE
-
-
-	for (p = text; *p; p++)
-	{
-#ifdef _CONSOLE
-		if (!((int)sys_nostdout.value || isdaemon))
-			putc(*p, stdout);
-#endif //_CONSOLE
-	}
-
-#ifdef _CONSOLE
-	if (!((int)sys_nostdout.value || isdaemon))
-		fflush(stdout);
 #endif //_CONSOLE
 }
 
@@ -631,6 +873,24 @@ void Sys_Init (void)
 
 	Cvar_Register (&sys_nostdout);
 	Cvar_Register (&sys_sleep);
+
+	// OfN (cpqwsv): colour console
+	Cvar_Register (&con_color);
+	Cvar_Register (&con_prompt);
+	Cvar_Register (&con_cleanin);
+#ifdef _CONSOLE
+	{
+		CONSOLE_SCREEN_BUFFER_INFO conInfo;
+
+		// Get screen buffer data, that includes current text colors/attributes
+		hConsoleOut = GetStdHandle(STD_OUTPUT_HANDLE);
+		if (GetConsoleScreenBufferInfo(hConsoleOut,&conInfo))
+			DefaultColorWinAPI = conInfo.wAttributes;
+		else
+			DefaultColorWinAPI = 0x07; // STAL: no console, grey on black
+	}
+#endif //_CONSOLE
+	CustomColor_state = CCSTATE_NORMAL;
 
 	if (COM_CheckParm ("-nopriority"))
 	{
@@ -711,6 +971,50 @@ int Sys_CreateThread(DWORD (WINAPI *func)(void *), void *param)
 }
 
 #ifdef _CONSOLE
+// STAL: startup banner art (Sys_Printf normalizes it away :/)
+static const wchar_t *sys_banner[] = {
+	L"\u25aa\u2584\u2584\u2584\u2584. \u2584\u258c \u2584 \u00b7\u2584\u2584\u258c \u2590 \u2584\u258c.\u2584\u2584 \u00b7  \u258c \u2590\u00b7  \u25aa   \u2590 \u2584  \u2584\u2584\u2584 .    ",
+	L"\u2590\u2588  \u00b7\u2588\u2590\u2580\u2022 \u2580\u2588 \u2588\u2588\u00b7 \u2588\u258c\u2590\u2588\u2590\u2588 \u2580. \u25aa\u2588\u00b7\u2588\u258c     \u2022\u2588\u258c\u2590\u2588\u2022\u2588. \u2580\u00b7\u25aa   ",
+	L" \u2588.\u2584\u2588\u00b7\u2588\u25aa\u2584\u2584\u25aa\u2588\u258c\u2588\u2588\u25aa\u2590\u2588\u2590\u2590\u258c\u2584\u2580\u2580\u2580\u2588\u2584\u2590\u2588\u2590\u2588\u2022 \u2580\u2580\u2588 \u2590\u2588\u2590\u2590\u258c\u2590\u2580\u2580\u25aa \u2584\u2588\u2580\u2584 ",
+	L"\u2590\u2588\u2588\u2580 \u2022\u2590\u2588\u25aa\u258c\u2584\u2588\u258c\u2590\u2588\u258c\u2588\u2588\u2590\u2588\u258c\u2590\u2588\u2584\u25aa\u2590\u2588 \u2588\u2588\u2588   \u25aa\u258c \u2588\u2588\u2590\u2588\u258c\u2590\u2588\u2584\u2584\u258c\u2588\u258c.\u2590\u258c",
+	L".\u2588    \u00b7\u2580\u2580\u2588\u2580 \u25aa \u2580\u2588\u2588\u2580 \u2588\u25aa \u2580\u2580\u2588\u2580 . \u2588   \u00b7   \u2588\u2580 \u2588\u25aa \u2580\u2588\u2580 \u2580\u2588\u2584\u2580\u25aa",
+	L"\u2590\u2580 \u25aa     \u2580\u258c     \u2580\u258c\u00b7   \u2022      \u258c          \u258c           ",
+	L"A Modified MVDSV made by OfteN for Prozac Custom-TF ",
+	L"Support for 2009 Prozac-TF build added by Pulseczar ",
+	L"Support for 2027 Neo Mode builds, QoL improvements, ",
+	L"            MVDSV & FTE backports added by STALLION ",
+	L"            "
+};
+
+static void Sys_PrintBanner (void)
+{
+	HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+	DWORD mode, written;
+	char buf[512];
+	int i, n;
+
+	if (isdaemon || out == NULL || out == INVALID_HANDLE_VALUE)
+		return;
+
+	for (i = 0; i < (int)(sizeof(sys_banner) / sizeof(sys_banner[0])); i++)
+	{
+		if (GetConsoleMode(out, &mode)) // STAL: a real console takes wide text
+		{
+			WriteConsoleW(out, sys_banner[i], (DWORD)wcslen(sys_banner[i]), &written, NULL);
+			WriteConsoleW(out, L"\n", 1, &written, NULL);
+		}
+		else // STAL: redirected output gets UTF-8
+		{
+			n = WideCharToMultiByte(CP_UTF8, 0, sys_banner[i], -1, buf, sizeof(buf) - 1, NULL, NULL);
+			if (n > 0)
+			{
+				buf[n - 1] = '\n';
+				WriteFile(out, buf, (DWORD)n, &written, NULL);
+			}
+		}
+	}
+}
+
 /*
 ==================
 main
@@ -726,6 +1030,8 @@ int main(int ac, char *av[])
 	ParseCommandLine (ac, av);
 
 	COM_InitArgv (argc, argv);
+
+	Sys_PrintBanner(); // STAL: before anything else prints
 
 	GetConsoleTitle(title, sizeof(title));
 

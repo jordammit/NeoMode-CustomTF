@@ -1779,6 +1779,115 @@ char *Q_normalizetext (char *str)
 	return str;
 }
 
+// STAL: color console helpers (cpqwsv's colours, &cRGB codes)
+static int Q_hexdigit (int c)
+{
+	if (c >= '0' && c <= '9')
+		return c - '0';
+	if (c >= 'a' && c <= 'f')
+		return c - 'a' + 10;
+	if (c >= 'A' && c <= 'F')
+		return c - 'A' + 10;
+	return -1;
+}
+
+// STAL: the nearest of the 16 console colours to &cRGB (0-15 each)
+static int Q_nearestcolor (int r, int g, int b)
+{
+	int top = max(r, max(g, b)), color = 0;
+
+	if (top < 3)
+		return COLOR_INTENSE; // STAL: dark grey, black would be invis
+	if (r > top / 2)
+		color |= COLOR_RED;
+	if (g > top / 2)
+		color |= COLOR_GREEN;
+	if (b > top / 2)
+		color |= COLOR_BLUE;
+	if (top >= 10)
+		color |= COLOR_INTENSE;
+	return color;
+}
+
+/*
+==================
+Q_printcolortext
+STAL: Sys_Printf's console output normalized, &c codes and red/gold text coloured
+==================
+*/
+void Q_printcolortext (char *str)
+{
+	unsigned char	*s;
+	char	buf[256];
+	int		n = 0, base = CurrentForeColor, shown = CurrentForeColor, code = COLOR_NOCHANGE;
+	int		want, r, g, b;
+
+	if (!q_normalize_chartbl_init)
+		Q_normalizetext_Init();
+
+	for (s = (unsigned char *)str; *s; s++)
+	{
+		if (s[0] == '&' && s[1] == 'c' && (r = Q_hexdigit(s[2])) >= 0 && (g = Q_hexdigit(s[3])) >= 0
+			&& (b = Q_hexdigit(s[4])) >= 0)
+		{
+			code = Q_nearestcolor(r, g, b);
+			s += 4;
+			continue;
+		}
+		if (s[0] == '&' && s[1] == 'r')
+		{
+			code = COLOR_NOCHANGE;
+			s++;
+			continue;
+		}
+
+		if (code != COLOR_NOCHANGE)
+			want = code;
+		else if ((*s & 127) >= 16 && (*s & 127) <= 27)
+			want = COLOR_FORE_GOLDTEXT;
+		else if (*s >= 128)
+			want = COLOR_FORE_REDTEXT;
+		else
+			want = base;
+
+		if (want != shown)
+		{
+			fwrite(buf, 1, n, stdout);
+			n = 0;
+			Sys_ConsoleColor(want, COLOR_CURRENT);
+			shown = want;
+		}
+
+		buf[n++] = q_normalize_chartbl[*s];
+		if (n == sizeof(buf))
+		{
+			fwrite(buf, 1, n, stdout);
+			n = 0;
+		}
+	}
+
+	fwrite(buf, 1, n, stdout);
+	if (shown != base)
+		Sys_ConsoleColor(base, COLOR_CURRENT);
+}
+
+// STAL: COLOR_* bits to the ANSI colour number
+static int Q_ansiindex (int c)
+{
+	return ((c & COLOR_RED) ? 1 : 0) | ((c & COLOR_GREEN) ? 2 : 0) | ((c & COLOR_BLUE) ? 4 : 0);
+}
+
+void Q_ansicolor (char *buf, int size, int fore, int back)
+{
+	char f[4] = "39", b[4] = "49";
+
+	if (fore >= 0)
+		snprintf(f, sizeof(f), "%d", ((fore & COLOR_INTENSE) ? 90 : 30) + Q_ansiindex(fore));
+	if (back >= 0)
+		snprintf(b, sizeof(b), "%d", ((back & COLOR_INTENSE) ? 100 : 40) + Q_ansiindex(back));
+	snprintf(buf, size, "\033[0;%s;%sm", f, b);
+}
+
 /*
 ==================
 Q_redtext

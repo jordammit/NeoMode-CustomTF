@@ -16,7 +16,7 @@ float() Sentry_FindTarget;
 void() Sentry_FoundTarget;
 void() Sentry_HuntTarget;
 void() Sentry_Pain;
-void() Sentry_Die;
+float() Sentry_Die;
 float() Sentry_Fire;
 //WK - Will kill enemies on touch, and adds support for flying.
 void() Sentry_Touch;
@@ -665,7 +665,7 @@ void() Sentry_Pain =
 	self.real_owner.StatusBarScreen = 1;
 };
 
-void() Sentry_Die =
+float() Sentry_Die =
 {
 	//RemoveMyTimers(self); // psionic clean-up
 	
@@ -726,6 +726,8 @@ void() Sentry_Die =
 #else
 	BecomeExplosion ();
 #endif
+
+	return #THDIE_NON_ORGANIC_GIBS;
 };
 
 float() Sentry_Fire =

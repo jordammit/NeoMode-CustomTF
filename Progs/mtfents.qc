@@ -584,7 +584,7 @@ void() spawnGLASS =
 	glass.think = SUB_Remove;
 };
 
-void() glass_die =
+float() glass_die =
 {
 	sound(self,#CHAN_BODY,"effects/shatter.wav",1,#ATTN_NORM);
 
@@ -598,6 +598,8 @@ void() glass_die =
 	}
 
 	dremove(self);
+
+	return #THDIE_NON_ORGANIC_GIBS;
 };
 
 void() func_glass =
@@ -723,7 +725,7 @@ void() MTF_TurretRetract;
 void() MTF_TurretUnretract;
 void() MTF_SetTurretToNotFiring;
 void() MTF_TurretEngage;
-void() MTF_TurretDie; // STAL backport: th_die is void here
+float() MTF_TurretDie;
 void() MTF_TurretRespawn;
 void() MTF_TurretUnspotted;
 void() MTF_TurretSpotted;
@@ -1757,7 +1759,7 @@ float() MTF_TurretLookAround =
 //=====================================================================================
 // Die function for the turret, sets future respawn if needed...
 
-void() MTF_TurretDie = // STAL backport: th_die is void here
+float() MTF_TurretDie =
 {
 	setmodel(self,"progs/dedturet.mdl");
 	setsize(self, '-10 -10 -3', '10 10 12');
@@ -1819,7 +1821,7 @@ void() MTF_TurretDie = // STAL backport: th_die is void here
     newmis.#coolflag = #STRFLAG_COOL;
     #endif
 
-	//return #THDIE_NON_ORGANIC;
+	return #THDIE_NON_ORGANIC;
 };
 
 //=====================================================================================

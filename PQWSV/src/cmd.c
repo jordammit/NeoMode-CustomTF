@@ -743,6 +743,41 @@ qbool Cmd_Exists (const char *cmd_name)
 	return false;
 }
 
+/*
+============
+Cmd_CompleteCommand
+============
+*/
+const char *Cmd_CompleteCommand (char *partial) // STAL: for the console's Tab
+{
+	cmd_function_t	*cmd;
+	int				len;
+	cmd_alias_t		*a;
+	
+	len = strlen(partial);
+	
+	if (!len)
+		return NULL;
+		
+// check for exact match
+	for (cmd=cmd_functions ; cmd ; cmd=cmd->next)
+		if (!strcmp (partial,cmd->name))
+			return cmd->name;
+	for (a=cmd_alias ; a ; a=a->next)
+		if (!strcmp (partial, a->name))
+			return a->name;
+
+// check for partial match
+	for (cmd=cmd_functions ; cmd ; cmd=cmd->next)
+		if (!strncmp (partial,cmd->name, len))
+			return cmd->name;
+	for (a=cmd_alias ; a ; a=a->next)
+		if (!strncmp (partial, a->name, len))
+			return a->name;
+
+	return NULL;
+}
+
 static int Cmd_CommandCompare (const void *p1, const void *p2)
 {
 	return strcmp ((*((cmd_function_t **) p1))->name, (*((cmd_function_t **) p2))->name);

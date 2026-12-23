@@ -485,6 +485,9 @@ void SV_Map (qbool now)
 		team_no_offset = 0;
 		if ((def = ED_FindField("team_no")))
 			team_no_offset = def->ofs * 4;
+		real_owner_offset = 0;			// setup color console code
+		if ((def = ED_FindField("real_owner")))
+			real_owner_offset = def->ofs * 4;
 
 		// Display Edicts and precaches usage/limits
 		SV_PrecacheUsage_f();
@@ -492,9 +495,12 @@ void SV_Map (qbool now)
 
 		// Retrieve map world integration entity if any
 		CurrentIntegrationStr[0] = 0; // OfN - Migration
-		if (SV_RetrieveMapIntegration()) //<-- this caused linux to crash, not anymore!
-			Con_Printf("Found World Integration entity\n");
-		else
+		mapintegration_status status = SV_RetrieveMapIntegration();
+		if (status == MIS_SUCCESS) //<-- this caused linux to crash, not anymore!
+			Con_Printf("Found World Integration entity and tokens\n");
+		else if (status == MIS_NO_TOKENS)
+			Con_Printf("World Integration entity found, but no tokens\n");
+		else if (status == MIS_NO_ENT)
 			Con_Printf("World Integration entity not found\n");
 
 		// May 2022
@@ -553,6 +559,12 @@ void SV_Map (qbool now)
 
 void SV_Map_f (void)
 {
+	if (sv_updating.value)
+	{
+		Con_Printf("Server updating taking place, no map changes allowed!\n");
+		return;
+	}
+
 	SV_Map(false);
 }
 
@@ -1734,7 +1746,10 @@ void SV_Status_f (void)
 				if (!cl->state)
 					continue;
 				s = NET_BaseAdrToString(cl->netchan.remote_address);
-				Con_Printf ("%-16s %4i %5i %6i %-22s ", cl->name, (int)SV_CalcPing(cl),
+				SetConsoleToUserColor(cl); // OfN
+				Con_Printf ("%-16s", cl->name); // STAL: cpqwsv's colored name column
+				Sys_EndColor();
+				Con_Printf (" %4i %5i %6i %-22s ", (int)SV_CalcPing(cl),
 						(int)cl->edict->v.frags, cl->userid, (int)sv_use_dns.value ? SV_Resolve(s) : s);
 				if (cl->realip.ip[0])
 					Con_Printf ("%-15s", NET_BaseAdrToString (cl->realip));
@@ -1882,7 +1897,10 @@ void SV_ConSay_f(void)
 		}
 	}
 
+	Sys_BeginColor();
+	Sys_ConsoleColor(COLOR_FORE_CONSAY,COLOR_BACK_CONSAY);
 	Sys_Printf("%s", text);
+	Sys_EndColor();
 	SV_Write_Log(CONSOLE_LOG, 1, text);
 }
 

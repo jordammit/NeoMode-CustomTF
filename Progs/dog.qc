@@ -284,7 +284,7 @@ void() dog_dieb7		=[	$deathb7,	dog_dieb8	] {};
 void() dog_dieb8		=[	$deathb8,	dog_dieb9	] {};
 void() dog_dieb9		=[	$deathb9,	dog_dieb9	] {MonsterCorpse();};
 
-void() dog_die = // STAL backport: float() in modern Prozac, CuTF09 th_die is void()
+float() dog_die =
 {
 	self.enemy = world; // messes if this weren't here...
 	self.is_connected = #FALSE;
@@ -299,7 +299,7 @@ void() dog_die = // STAL backport: float() in modern Prozac, CuTF09 th_die is vo
 		ThrowGib ("progs/gib3.mdl", self.health,#TRUE,0,#GIB3_KGS, #FALSE);
 		ThrowMonsterHead ("progs/h_dog.mdl", self.health);
 
-		//GibbedBloodSplash(self, self.health); // no GibbedBloodSplash
+		GibbedBloodSplash(self, self.health); // March 2023
 
 		//dremove(self);
 		SelfNextRange(self.ammo_shells, self.ammo_nails);
@@ -309,7 +309,7 @@ void() dog_die = // STAL backport: float() in modern Prozac, CuTF09 th_die is vo
 
 		self.movetype = #MOVETYPE_NONE;
 		self.solid = #SOLID_NOT;
-		return;
+		return #THDIE_GIBBED;
 	}
 
 // regular death
@@ -322,7 +322,7 @@ void() dog_die = // STAL backport: float() in modern Prozac, CuTF09 th_die is vo
 		dog_dieb1 ();
 
 	MonsterDead();
-
+	return #THDIE_CORPSE;
 };
 
 //============================================================================

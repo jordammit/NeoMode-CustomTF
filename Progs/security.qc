@@ -8,7 +8,7 @@ Functions for the security camera
 void() Security_Camera_Idle;
 float() Security_Camera_FindTarget;
 void() Security_Camera_Pain;
-void() Security_Camera_Die;
+float() Security_Camera_Die;
 
 void(entity intersectent) Security_Camera_Die_Param; // April 2021
 
@@ -178,7 +178,7 @@ void() Security_Camera_Pain =
 	SwitchMeFromCamera(self.real_owner);
 };
 //======
-void() Security_Camera_Die =
+float() Security_Camera_Die =
 {
 	sprint(self.real_owner, #PRINT_HIGH, "Your security camera was destroyed.\n");
 	SwitchMeFromCamera(self.real_owner);
@@ -200,6 +200,8 @@ void() Security_Camera_Die =
 	BecomeExplosion ();
 #endif
 	//SwitchFromCamera();
+
+	return #THDIE_NON_ORGANIC;
 };
 
 void(entity intersectent) Security_Camera_Die_Param =

@@ -107,6 +107,9 @@ extern	int pr_globaloffsetpatch[62];
 #define PR_GLOBAL(field) (((globalvars_t *)((byte *)pr_global_struct + \
 	pr_globaloffsetpatch[((int *)&((globalvars_t *)0)->field - (int *)0) - 28]))->field)
 
+// OfN - May 2022
+//#define PR_GLOBAL_WO_OFFSET(field) pr_global_struct->field
+
 void NQP_Reset (void);
 
 #else	// !WITH_NQPROGS

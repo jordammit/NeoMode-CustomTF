@@ -826,7 +826,7 @@ void() SBFireInterface =
 			EndColoredText(self,#PRINT_HIGH);
 			sprint(self, #PRINT_HIGH, "!\n");
 			deathmsg=#DMSG_ANTIHACK;
-			TF_T_Damage(self, self, targ, self.health + 50, #TF_TD_IGNOREARMOUR, #TF_TD_OTHER);
+			TF_T_Damage(self, self, targ, self.health + 50, #TF_TD_DIRECT | #TF_TD_IGNOREARMOUR | #TF_TD_IGNORERESIST | #TF_TD_FORCEDEATH | #TF_TD_NO_INVUL, #TF_TD_OTHER); // STAL backport: modern Prozac's flags
 			
 			sound (self, #CHAN_MISC, "effects/crunch.wav", 1, #ATTN_NONE);
 

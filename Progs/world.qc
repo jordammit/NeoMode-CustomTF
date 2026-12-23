@@ -458,7 +458,11 @@ void() worldspawn =
 
 	//laser cannon models and sounds---//
 	precache_model2("progs/v_laserg.mdl");
-	precache_model2("progs/lasrspik.mdl");	  
+	#ifdef COLOURED_LASERBOLT
+    precache_model2("progs/lsrspik2.mdl");
+	#else
+	precache_model2("progs/lasrspik.mdl");
+	#endif
 	precache_sound2("weapons/laserric.wav");
 	precache_sound2("weapons/laserg.wav");
 	//-----------------------------------//
@@ -768,6 +772,18 @@ void(entity ent) CopyToBodyQue =
 	#endif
 
 	que_item.#corpse_HP = ent.#corpse_HP;
+
+	// June 2023 - Handle floating gibs
+	#ifdef FLOATING_GIBS
+	if (float_gibs)
+	{
+		que_item.think = ent.think;
+		que_item.nextthink = ent.nextthink;
+		que_item.pos1 = ent.pos1;
+		que_item.floatg_flags = ent.floatg_flags;
+	}
+	#endif
+	// End June 2023
 
 	// Cannibal: keep eating the corpse when it moves to the body queue
 	te = find(world, classname, "timer");

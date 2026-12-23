@@ -835,6 +835,7 @@ float(entity a, entity b) Neo_teammate =
 void() Neo_invPrint =
 {
 	local float integer, fraction; 
+	local float invres; // STAL: the shown resist, not Neo's own
 	local string temp;
 
 	sprint(self, #PRINT_HIGH, "\nΞεο§σ στατσ: ");
@@ -848,7 +849,7 @@ void() Neo_invPrint =
 	sprint(self, #PRINT_HIGH, ", resist: /");
 	integer = floor(neoResistFactor); fraction = neoResistFactor - integer; fraction = fraction * 1000;
 		// invert it, for people to read it more easily
-		neoResistFactor = 1000 / fraction; integer = floor(neoResistFactor); fraction = neoResistFactor - integer; 
+		invres = 1000 / fraction; integer = floor(invres); fraction = invres - integer; 
 		fraction = fraction * 100; fraction = floor(fraction);
 	temp = ftos(integer); temp = colstr(temp, #COLSTR_NUMBER); sprint(self, #PRINT_HIGH, temp);
 	sprint(self, #PRINT_HIGH, "."); temp = ftos(fraction); 

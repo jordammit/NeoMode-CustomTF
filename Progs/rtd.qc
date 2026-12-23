@@ -605,7 +605,7 @@ void(entity p) RTD_GearheadBegin =
     gun.tf_items = #NIT_KEVLAR | #NIT_TURRET; // turret = 360 vision
     gun.armorclass = #AT_SAVESHOT;
     gun.weapon = 3;                            // LEVEL 3 (fully upgraded)
-    gun.th_die = SUB_Null;                     // never dies
+    gun.th_die = SUB_NullRet;                   // never dies
     gun.th_pain = SUB_Null;
     gun.mdl = "progs/trrgn2.mdl";
     setmodel(gun, gun.mdl);

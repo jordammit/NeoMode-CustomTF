@@ -304,6 +304,11 @@ void() ApplyMapFlags =
 		givenstuff5 = world.#givenstuff5;
 	}
 
+	if (infokey(world,"float_gibs") == "0")
+		float_gibs = #FALSE;
+	else
+		float_gibs = #TRUE;
+
 	// Late november 2021
 	if (world.#mapflags & #MAPFLAG_GUARDOFF)
 		respawnguard_off = #TRUE; // STAL backport: the shop checks this in CanBuyItem

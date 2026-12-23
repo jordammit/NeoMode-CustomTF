@@ -98,6 +98,8 @@ void MSG_ReadSkip(int bytes);
 //============================================================================
 
 char *Q_normalizetext (char *name); //bliP: red to white text
+void Q_printcolortext (char *str); // STAL: the color console's Sys_Printf output
+void Q_ansicolor (char *buf, int size, int fore, int back); // STAL: ANSI code for COLOR_* values
 unsigned char *Q_redtext (unsigned char *str); //bliP: white to red text
 unsigned char *Q_yelltext (unsigned char *str); //VVD: white to red text and yellow numbers
 

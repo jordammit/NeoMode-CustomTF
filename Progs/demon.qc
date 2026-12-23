@@ -1,7 +1,7 @@
 void (float points, float type, entity s_ent) custom_demon_create;
 void () custom_demon_precache;
-void () custom_grunt_die;
-void () custom_shambler_die;
+float() custom_grunt_die;
+float() custom_shambler_die;
 //Extern
 
 /*void () army_stand1;
@@ -727,7 +727,7 @@ void() monster_demon_respawn =
  * WK - Pet demon functions
 */
 
-void () custom_demon_die = 
+float() custom_demon_die = 
 {
 	if (self.real_owner.classname == "player")
 	{
@@ -746,9 +746,11 @@ void () custom_demon_die =
 		ThrowGib ("progs/gib2.mdl", self.health, #TRUE, 0, #GIB2_KGS, #FALSE);
 		ThrowGib ("progs/gib3.mdl", self.health, #TRUE, 0, #GIB3_KGS, 0.5);
 		SpawnBloodEx(self.origin,0.66,9);
+
+		GibbedBloodSplash(self, self.health);
 		
 		dremove(self);
-		return;
+		return #THDIE_GIBBED;
 	}
 
 	// Spawn bubbles if under water/slime
@@ -761,5 +763,7 @@ void () custom_demon_die =
 	MonsterDead();
 	self.think=SUB_Null;
 	demon1_die1 ();
+
+	return #THDIE_CORPSE;
 };
 

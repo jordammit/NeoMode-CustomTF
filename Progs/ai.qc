@@ -27,12 +27,12 @@ float() CheckAttack;
 float(entity thing) StillValidEnemy;
 void (entity themonster) MonsterIdle;
 
-void() custom_demon_die;
-void() custom_shambler_die;
-void() custom_grunt_die;
-void() wiz_die;
-void() fish_death;
-void() gremlin_die;
+float() custom_demon_die;
+float() custom_shambler_die;
+float() custom_grunt_die;
+float() wiz_die;
+float() fish_death;
+float() gremlin_die;
 /*
 
 .enemy

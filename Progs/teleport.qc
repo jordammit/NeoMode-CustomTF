@@ -7,7 +7,7 @@ Functions for the teleporters
 ======================================================*/
 
 void() Teleporter_touch;
-void() Teleporter_Die;
+float() Teleporter_Die;
 void() Teleporter_heat_think;
 float(entity targ) Teleporter_check_person;
 
@@ -273,7 +273,7 @@ void() Teleporter_heat_think =
 	
 };
 //================
-void() Teleporter_Die =
+float() Teleporter_Die =
 {
 	sprint(self.real_owner, #PRINT_HIGH, "Your Teleporter Pad was destroyed.\n");
 	self.real_owner.has_teleporter = (self.real_owner.has_teleporter - 1);
@@ -293,4 +293,6 @@ void() Teleporter_Die =
 #else
 	BecomeExplosion ();
 #endif
+
+	return #THDIE_NON_ORGANIC;
 };

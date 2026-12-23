@@ -118,15 +118,17 @@ void() button_touch =
 };
 
 
-void() button_killed =
+float() button_killed =
 {
 	if (self.goal_activation & #TFGA_SPANNER)
-		return;
+		return #THDIE_OTHER;
 
 	self.enemy = damage_attacker;
 	self.health = self.max_health;
 	self.takedamage = #DAMAGE_NO;	// wil be reset upon return
 	button_fire ();
+
+	return #THDIE_OTHER;
 };
 
 

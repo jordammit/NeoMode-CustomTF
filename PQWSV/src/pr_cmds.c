@@ -212,6 +212,60 @@ ok:
 
 /*
 =================
+KK_Is_Player_Name
+
+insert userid in sysprint of player name
+
+=================
+*/
+qbool KK_Is_Player_Name (char *name)
+{
+	int	 i, count, entnum;
+	client_t *cl;
+	edict_t	 *self, *enemy, *edicts[10];
+	eval_t	 *val;
+
+	count = 0; cl = NULL;
+
+	edicts[count++] = self  = PROG_TO_EDICT(pr_global_struct->self);
+        edicts[count++] = enemy = PROG_TO_EDICT(self->v.enemy);
+	edicts[count++] = PROG_TO_EDICT(self->v.owner);
+	edicts[count++] = PROG_TO_EDICT(enemy->v.owner);
+	if (real_owner_offset) {
+		val = (eval_t *)((char *)&self->v + real_owner_offset);
+		edicts[count++] = PROG_TO_EDICT(val->edict);
+		val = (eval_t *)((char *)&enemy->v + real_owner_offset);
+		edicts[count++] = PROG_TO_EDICT(val->edict);
+	}
+	for (i=0; i<count ; i++) {
+		entnum = NUM_FOR_EDICT(edicts[i]);
+        	if (entnum < 1 || entnum > MAX_CLIENTS) 
+			continue;
+		if (!strcmp(name, svs.clients[entnum-1].name)) {
+			//Sys_Printf("[%s] ", type[i]);
+			cl = &svs.clients[entnum-1];
+			break;
+		}
+	}
+//	for (i=0, p=svs.clients ; !cl && i<MAX_CLIENTS ; i++,p++) {
+//		if (!p->state) continue;
+//		if (!Q_strcmp(name, p->name)) {
+//			Sys_Printf("[p] ");
+//			cl = p;
+//		}
+//	}
+	if (cl) {
+		//Sys_Printf("%s%s <%d>", KK_Team_Color(cl), name, cl->userid);
+		SetConsoleToUserColor(cl);
+		Sys_Printf("%s <%d>", name, cl->userid);
+		Sys_EndColor();
+		return true;
+	}
+	return false;
+}
+
+/*
+=================
 PF_bprint
  
 broadcast print to everyone on server
@@ -235,7 +289,10 @@ void PF_bprint (void)
 		s = PF_VarString(1);
 	}
 
-	SV_BroadcastPrintf (level, "%s", s);
+	if (KK_Is_Player_Name(s)) 		// did sysprintf with color
+		SV_BroadcastPrintfEx (level, BPRINT_IGNORECONSOLE, "%s", s); // STAL: cpqwsv's dont_sysprint_in_bdcast
+	else
+		SV_BroadcastPrintf (level, "%s", s);
 }
 
 #define SPECPRINT_CENTERPRINT	0x1
@@ -275,8 +332,9 @@ void PF_sprint (void)
 		// ORIGINAL CODE before January 2021 -> Con_Printf ("tried to sprint to a non-client\n");
 
 		// Added January 2021
-		PR_RunError("tried to sprint to a non-client. Text to be printed was: \"%s\"\n",s);
+		//PR_RunError("tried to sprint to a non-client. Text to be printed was: \"%s\"\n",s);
 		// END - Added January 2021
+		Con_Printf("tried to sprint to a non-client. Text to be printed was: \"%s\"\n", s); // January 2023 - Accepted suggestion of pulseczar and make it not crash the server
 
 		return;
 	}
@@ -1307,8 +1365,16 @@ static void PF_findradius (void)
 PF_dprint
 =========
 */
+
+// OfN - May 2023
+extern redirect_t sv_redirected;
+
 void PF_dprint (void)
 {
+	// May 2023
+	if (sv_redirected)
+		SV_EndRedirect(); // Fixes RPrint's on Prozac when admin logged out using cmd join/observe. TOCHECK: Is this safe? - May 2023
+
 	Con_Printf ("%s",PF_VarString(0));
 }
 
@@ -2315,6 +2381,7 @@ void PF_setspawnparms (void)
 
 	for (i=0 ; i< NUM_SPAWN_PARMS ; i++)
 		(&PR_GLOBAL(parm1))[i] = client->spawn_parms[i];
+		//(&pr_global_struct->parm1)[i] = client->spawn_parms[i]; // TOCHECK: May 2022
 
 	SV_RestoreClientExtraSpawnParms(client); // May 2022
 }
@@ -2805,6 +2872,7 @@ void PF_setpause (void)
 
 int runes_owned_offset;
 int team_no_offset;
+int real_owner_offset;   // enitity offset of field 'real_owner'
 
 int cltype_offset;
 int clversion_offset;
@@ -4052,12 +4120,13 @@ PF_getrealtime
 float() getrealtime
 ==============
 */
-// Gets the total seconds the server has been up
+// Gets the total seconds the server has been up UPDATE May 2023, we use minute precission (curtime/60) to expand the possible uptime to several years
 void PF_getrealtime(void)
 {
 	float retval;
 
-	retval = (float)curtime;
+	//retval = (float)curtime;
+	retval = (float)(curtime / 60); // We increase the overflow chance by using minute precission
 
 	// Return it!
 	G_FLOAT(OFS_RETURN) = retval;
@@ -4305,6 +4374,23 @@ void PF_stuffcmd2(void)
 		buf[0] = 0;
 	}
 }
+
+/* Suggestion by Spoike
+void PF_isbackbuffered(void)
+{
+	int            entnum;
+	client_t* client;
+
+	entnum = NUM_FOR_EDICT(G_EDICT(OFS_PARM0));
+	if (entnum < 1 || entnum > MAX_CLIENTS)
+	{
+		Con_Printf("PF_isbackbuffered: Not a client\n");
+		return;
+	}
+	client = &svs.clients[entnum - 1];
+
+	G_FLOAT(OFS_RETURN) = client->num_backbuf > 0;
+}*/
 
 //==============================================================================
 //==============================================================================

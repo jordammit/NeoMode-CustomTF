@@ -477,7 +477,7 @@ void() MartyrThink =
 	self.owner.effects = self.owner.effects - (self.owner.effects & #EF_DIMLIGHT);
 
 	deathmsg = #DMSG_MARTYR;
-	TF_T_Damage(self.owner, self.owner.martyr_enemy, self.owner.martyr_enemy, self.owner.health + 20, #TF_TD_IGNOREARMOUR, #TF_TD_OTHER);
+	TF_T_Damage(self.owner, self.owner.martyr_enemy, self.owner.martyr_enemy, self.owner.health + 20, #TF_TD_IGNOREARMOUR | #TF_TD_IGNORERESIST | #TF_TD_FORCEDEATH | #TF_TD_DONTGIB | #TF_TD_NO_INVUL, #TF_TD_OTHER); // STAL backport: modern Prozac's flags
 
 	self.think = SUB_Remove;
 	self.nextthink = time + 0.1;
@@ -542,7 +542,7 @@ void() BerserkerKillTimer =
 	if (self.has_sensor)
 	{
 		deathmsg = #DMSG_BERSERK;
-		TF_T_Damage(self.owner, self.owner, self.owner, self.owner.health, #TF_TD_IGNOREARMOUR, #TF_TD_OTHER);	
+		TF_T_Damage(self.owner, self.owner, self.owner, self.owner.health, #TF_TD_IGNOREARMOUR | #TF_TD_IGNORERESIST | #TF_TD_FORCEDEATH | #TF_TD_DONTGIB | #TF_TD_NO_INVUL, #TF_TD_OTHER); // STAL backport: modern Prozac's flags
 	}
 
 

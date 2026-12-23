@@ -67,7 +67,7 @@ float modelindex_tesla; //CH
 float() Tesla_FindTarget;
 void() Tesla_FoundTarget;
 void() Tesla_Pain;
-void() Tesla_Die;
+float() Tesla_Die;
 float() Tesla_Fire;
 void() Tesla_Idle;
 void() Tesla_Touch;
@@ -408,7 +408,7 @@ void() Tesla_Pain =
 	self.real_owner.StatusBarScreen = 4;
 };
 
-void() Tesla_Die =
+float() Tesla_Die =
 {
 	//RemoveMyTimers(self); // psionic clean-up
 	
@@ -460,6 +460,8 @@ void() Tesla_Die =
 #else
 	BecomeExplosion ();
 #endif
+
+	return #THDIE_NON_ORGANIC_GIBS;
 };
 
 float (vector where) DoorsAt = 
@@ -630,21 +632,7 @@ float() Tesla_Fire =
 
 	if (trace_ent.classname == "force_field")
 	{
-		WriteByte (#MSG_BROADCAST, #SVC_TEMPENTITY);
-		WriteByte (#MSG_BROADCAST, #TE_LIGHTNING2);
-		WriteEntity (#MSG_BROADCAST, self);
-		WriteCoord (#MSG_BROADCAST, self.origin_x);
-		WriteCoord (#MSG_BROADCAST, self.origin_y);
-		if (self.tf_items & #NIT_TURRET)
-			WriteCoord (#MSG_BROADCAST, self.origin_z + 10);
-		else
-			WriteCoord (#MSG_BROADCAST, self.origin_z + 30);		
-		WriteCoord (#MSG_BROADCAST, trace_endpos_x);
-		WriteCoord (#MSG_BROADCAST, trace_endpos_y);
-		WriteCoord (#MSG_BROADCAST, trace_endpos_z);
-	#ifdef QUAKE_WORLD
-		multicast (self.origin, #MULTICAST_PHS);
-	#endif
+		TeslaBeam(self, self.origin, trace_endpos);
 		
 		shoulddmg = #FALSE;
 
@@ -654,21 +642,7 @@ float() Tesla_Fire =
 	}
 	else
 	{
-		WriteByte (#MSG_BROADCAST, #SVC_TEMPENTITY);
-		WriteByte (#MSG_BROADCAST, #TE_LIGHTNING2);
-		WriteEntity (#MSG_BROADCAST, self);
-		WriteCoord (#MSG_BROADCAST, self.origin_x);
-		WriteCoord (#MSG_BROADCAST, self.origin_y);
-		if (self.tf_items & #NIT_TURRET)
-			WriteCoord (#MSG_BROADCAST, self.origin_z + 10);
-		else
-			WriteCoord (#MSG_BROADCAST, self.origin_z + 30);
-		WriteCoord (#MSG_BROADCAST, self.enemy.origin_x);
-		WriteCoord (#MSG_BROADCAST, self.enemy.origin_y);
-		WriteCoord (#MSG_BROADCAST, self.enemy.origin_z);
-	#ifdef QUAKE_WORLD
-		multicast (self.origin, #MULTICAST_PHS);
-	#endif
+		TeslaBeam(self, self.origin, self.enemy.origin);
 	}
 
 	sound (self, #CHAN_WEAPON, "weapons/lhit.wav", 1, #ATTN_NORM);

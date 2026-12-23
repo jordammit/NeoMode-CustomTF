@@ -243,6 +243,9 @@ static void Cmd_New_f (void)
 			if (sv_client->vip < SV_VIPbyIP(sv_client->realip))
 				sv_client->vip = SV_VIPbyIP(sv_client->realip);
 
+			Sys_BeginColor();
+			Sys_ConsoleColor(COLOR_FORE_CONNECTION,COLOR_BACK_CONNECTION);
+
 			if (sv_client->vip && sv_client->spectator)
 				Sys_Printf ("VIP spectator %s connected\n", sv_client->name);
 			else if (sv_client->spectator)
@@ -251,6 +254,8 @@ static void Cmd_New_f (void)
 			else
 				//Sys_Printf ("Client %s connected\n", sv_client->name); // August 2020
 				Sys_Printf("Client %s connected (%s)\n", sv_client->name, NET_AdrToString(net_from));// August 2020
+
+			Sys_EndColor();
 
 			Info_SetStar (&sv_client->_userinfo_ctx_, "*VIP", sv_client->vip ? va("%d", sv_client->vip) : "");
 
@@ -963,6 +968,19 @@ static void Cmd_Begin_f (void)
 	// OfN - Get the client type/version and set them on corresponding c/quakec shared fields.
 	SV_RetrieveClientVersion(sv_client);
 
+	if (SV_IssueIntegration(sv_client)) // Moved on January 2024 from the end of this function
+		Sys_Printf("Sent Integration to ProzacQW client on connection\n");
+
+	// OfN - March 2022 Clear any team infokey set for the client
+	Info_Remove(&sv_client->_userinfoshort_ctx_, "team");
+	
+	i = sv_client - svs.clients;
+	MSG_WriteByte(&sv.reliable_datagram, svc_setinfo);
+	MSG_WriteByte(&sv.reliable_datagram, i);
+	MSG_WriteString(&sv.reliable_datagram, "team");
+	MSG_WriteString(&sv.reliable_datagram, "");// Info_Get(&sv_client->_userinfoshort_ctx_, "team"));
+	// OfN End March 2022
+
 	if (!sv.loadgame)
 	{
 		if (sv_client->spectator)
@@ -1034,8 +1052,8 @@ static void Cmd_Begin_f (void)
 
 	sv_client->lastservertimeupdate = -99; // update immediately
 
-	if (SV_IssueIntegration(sv_client))
-		Sys_Printf("Sent Integration to ProzacQW client on connection\n");
+	//if (SV_IssueIntegration(sv_client)) // Original location OfN - Before January 2024
+		//Sys_Printf("Sent Integration to ProzacQW client on connection\n");
     
     // STAL: tear down the synthetic forced skin slots after the client has
 	// finished its skin download walk. This neat little check will send an
@@ -1927,6 +1945,7 @@ static void SV_Say (qbool team)
 
 	qbool is_me = false; // OfN
 	int me_offset = 0; // OfN
+	int msg_len, head_len, sep; // STAL: cpqwsv's chat colours
 
 	if (Cmd_Argc () < 2)
 		return;
@@ -1985,6 +2004,7 @@ static void SV_Say (qbool team)
 	if (j)
 		return; // say was handled by mod.
 
+	msg_len = strlen(text); // STAL: the message, after the name
 	if (sv_client->spectator && (!(int)sv_spectalk.value || team))
 		strlcpy(text, va("[SPEC] %s: %s", sv_client->name, text), sizeof(text));
 	else if (team)
@@ -2034,7 +2054,15 @@ static void SV_Say (qbool team)
 		sv_client->whensaid[sv_client->whensaidhead] = realtime;
 	}
 		
-	Sys_Printf ("%s", text);
+	// STAL: cpqwsv's chat colours, the speaker in their topcolor
+	head_len = max(0, (int)strlen(text) - msg_len);
+	SetConsoleToUserColor(sv_client);
+	sep = (head_len >= 2 && text[head_len - 2] == ':') ? 2 : (head_len && text[head_len - 1] == ' ') ? 1 : 0; // STAL: ": ", or " " for /me
+	if (head_len)
+		Sys_Printf ("%.*s <%d>%.*s", head_len - sep, text, sv_client->userid, sep, text + head_len - sep);
+	Sys_ConsoleColor(COLOR_FORE_CHAT,COLOR_BACK_CHAT);
+	Sys_Printf ("%s", text + head_len);
+	Sys_EndColor();
 	SV_Write_Log(CONSOLE_LOG, 1, text);
 
 	fake = ( strchr(text, 13) ? true : false ); // check if string contain "$\"
@@ -2438,7 +2466,7 @@ static void Cmd_Upload_f (void)
 
 	if ((f = fopen(sv_client->uploadfn, "rb")))
 	{
-		if (!strstr(sv_client->uploadfn, "/qwprozac.dat")) // October 2020 Allow progs overwrite!
+		if (!strstr(sv_client->uploadfn, "/qwprozac.dat") && !strstr(sv_client->uploadfn,"/fteprogs.dat")) // October 2020 Allow progs overwrite!
 		{
 			// Original code - Always this
 			Con_Printf("File already exists.\n");

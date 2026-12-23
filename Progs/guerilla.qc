@@ -565,13 +565,11 @@ void() GuerillaExplode =
 		   }
 		}
 		
-		WriteByte (#MSG_BROADCAST, #SVC_TEMPENTITY);
-		WriteByte (#MSG_BROADCAST, #TE_EXPLOSION);
-		WriteCoord (#MSG_BROADCAST, self.origin_x);
-		WriteCoord (#MSG_BROADCAST, self.origin_y);
-		WriteCoord (#MSG_BROADCAST, self.origin_z);
+		if (!charged) // Unarmed mine explosion
+			StdExplosion(self.origin);
+		else // Armed mine explosion
+			MineExplosion(self.origin, self.owner.team_no);
 	#ifdef QUAKE_WORLD
-		multicast (self.origin, #MULTICAST_PHS);
 		dremove(self);
 	#else
 		BecomeExplosion ();

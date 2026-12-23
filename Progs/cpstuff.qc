@@ -147,6 +147,12 @@ void (float startup) UpdateInfos =
 	else
 		no_detpush = 0;
 
+	st = infokey(world, "intro_uptime"); // STAL: off by default
+	if (st == "1" || st =="on" )
+		intro_uptime = 1;
+	else
+		intro_uptime = 0;
+
 	/*st = infokey(world, "no_monstercolors"); //
 	if (st == "1" || st =="on" )
 		no_monstercolors = 1;
@@ -986,7 +992,7 @@ void() ExpBodyThink =
 		return;
 	}
 	
-	TF_T_Damage(self.owner, self.owner, self.owner.martyr_enemy, self.owner.health + 60, #TF_TD_IGNOREARMOUR, #TF_TD_OTHER);// #TF_TD_OTHER);
+	TF_T_Damage(self.owner, self.owner, self.owner.martyr_enemy, self.owner.health + 60, #TF_TD_IGNOREARMOUR | #TF_TD_IGNORERESIST | #TF_TD_FORCEGIB | #TF_TD_FORCEDEATH | #TF_TD_NO_INVUL, #TF_TD_OTHER);// #TF_TD_OTHER);
 
 	WriteByte (#MSG_BROADCAST, #SVC_TEMPENTITY);
 	WriteByte (#MSG_BROADCAST, #TE_EXPLOSION);
@@ -1121,6 +1127,7 @@ float(float checkIP, float noIdlers) GetNoPlayers =
 	local float counter;
 	local entity pt; pt = world; // first empty slot in list
 	local float listed; // bool
+	local float counted;
 
 	/*
 	construct the list
@@ -1153,7 +1160,12 @@ float(float checkIP, float noIdlers) GetNoPlayers =
 	player = find(world, classname, "player");
 	while (player != world)
 	{
-		if (!noIdlers || player.team_no)
+		// STAL: noIdlers counts only players spawned in, not in the menus
+		counted = #TRUE;
+		if (noIdlers)
+		if (!player.team_no || player.playerclass == #PC_UNDEFINED || (player.done_custom & #CUSTOM_BUILDING))
+			counted = #FALSE;
+		if (counted)
 		{
 			pt = world; // first empty slot in list
 			ip = infokey(player, "ip");
@@ -4269,6 +4281,26 @@ string(entity client) GetClientDescription =
 		return result;
 	}	 
 
+	if (client.cltype == #CLTYPE_FORTRESSONE)
+	{
+		result = "ΖortressΟne ΕΪΡ";
+		return result;
+	}
+
+	// March 2022
+	if (client.cltype == #CLTYPE_FO_FTE)
+	{
+		result = "ΖortressΟne ΖΤΕ";
+		return result;
+	}
+
+	if (client.cltype == #CLTYPE_DARKPLACES)
+	{           //DarkPlaces
+		result = "ΔαςλΠμαγεσ";
+		return result;
+	}
+	// End March 2022
+
 	return "unrecognized"; // wont happen
 };
 
@@ -4317,17 +4349,17 @@ string(float ver) ver_ftos =
 //=============================================================================
 // Extended version of SpawnMeatSpray()
 
-entity(vector org, vector dir, float meatduration) SpawnMeatSprayEx =
+entity(vector org, entity ent, vector dir, float meatduration) SpawnMeatSprayEx =
 {
-	local	entity missile;
+    local	entity missile;
 	local	vector	org;
 
 	missile = spawn ();
-	missile.owner = self;
+	missile.owner = ent;
 	missile.movetype = #MOVETYPE_BOUNCE;
 	missile.solid = #SOLID_NOT;
 
-	makevectors (self.angles);
+	//makevectors (self.angles);
 
 	missile.velocity = dir;
 
@@ -4341,7 +4373,7 @@ entity(vector org, vector dir, float meatduration) SpawnMeatSprayEx =
 	setsize (missile, '0 0 0', '0 0 0');		
 	setorigin (missile, org);
 
-	return missile;
+    return missile;
 };
 
 //===========================================================================
@@ -4362,6 +4394,7 @@ void(entity corpse) GibCorpse =
 		ThrowGib ("progs/gib1.mdl", 0,#TRUE,0,#GIB1_KGS,#TRUE);
 		ThrowGib ("progs/gib2.mdl", 0,#TRUE,0,#GIB2_KGS,#TRUE);
 		ThrowGib ("progs/gib3.mdl", 0,#TRUE,0,#GIB3_KGS,#TRUE);
+		GibbedBloodSplash(self, 0); // STAL backport: 0 as our throws (modern Prozac passes corpse HP)
 	}
 	else if (self.#monster_type == #MONSTER_SCRAG)
 	{
@@ -4369,6 +4402,7 @@ void(entity corpse) GibCorpse =
 		ThrowGib ("progs/gib2.mdl", 0, #TRUE, 0, #GIB2_KGS,#TRUE);
 		ThrowGib ("progs/gib3.mdl", 0, #TRUE, 0, #GIB3_KGS,#TRUE);
 		ThrowGib ("progs/gib3.mdl", 0, #TRUE, 0, #GIB3_KGS,#TRUE);
+		GibbedBloodSplash(self, 0);
 	}
 	else if (self.#monster_type == #MONSTER_FISH)
 	{
@@ -4381,6 +4415,7 @@ void(entity corpse) GibCorpse =
 		ThrowGib ("progs/gib3.mdl", 0, #TRUE, 0, #GIB3_KGS,#TRUE);
 		ThrowGib ("progs/gib2.mdl", 0, #TRUE, 0, #GIB2_KGS,#TRUE);
 		ThrowGib ("progs/gib3.mdl", 0, #TRUE, 0, #GIB3_KGS,#TRUE);
+		GibbedBloodSplash(self, 0);
 	}
 	else if (self.#monster_type == #MONSTER_GREMLIN)
 	{
@@ -4388,6 +4423,7 @@ void(entity corpse) GibCorpse =
 		ThrowGib ("progs/gib1.mdl", 0,#TRUE,0,#GIB1_KGS,#TRUE);
 		ThrowGib ("progs/gib2.mdl", 0,#TRUE,0,#GIB2_KGS,#TRUE);
 		ThrowGib ("progs/gib3.mdl", 0,#TRUE,0,#GIB3_KGS,#TRUE);
+		GibbedBloodSplash(self, 0);
 	}
 	else if (self.#monster_type == #MONSTER_SHAMBLER)
 	{
@@ -4396,6 +4432,7 @@ void(entity corpse) GibCorpse =
 		ThrowGib ("progs/gib2.mdl", 0, #TRUE, 0,#GIB2_KGS,#TRUE);
 		ThrowGib ("progs/gib3.mdl", 0, #TRUE, 0,#GIB3_KGS,#TRUE);		
 		ThrowGib ("progs/gib3.mdl", 0, #TRUE, 0,#GIB3_KGS,#TRUE);
+		GibbedBloodSplash(self, 0);
 	}
 	else if (self.#monster_type == #MONSTER_ARMY)
 	{
@@ -4403,6 +4440,7 @@ void(entity corpse) GibCorpse =
 		ThrowGib ("progs/gib1.mdl", 0,#TRUE,0,#GIB1_KGS,#TRUE);
 		ThrowGib ("progs/gib2.mdl", 0,#TRUE,0,#GIB2_KGS,#TRUE);
 		ThrowGib ("progs/gib3.mdl", 0,#TRUE,0,#GIB3_KGS,#TRUE);
+		GibbedBloodSplash(self, 0);
 	}
 	// January 2023
 	else if (self.#monster_type == #MONSTER_DOG)
@@ -4411,6 +4449,7 @@ void(entity corpse) GibCorpse =
 		ThrowGib ("progs/gib3.mdl", 0, #TRUE, 0, #GIB3_KGS, #TRUE);
 		ThrowGib ("progs/gib3.mdl", 0, #TRUE, 0, #GIB3_KGS, #TRUE);
 		ThrowMonsterHead ("progs/h_dog.mdl", 0);
+		GibbedBloodSplash(self, 0);
 	}
 
 	SpawnBloodEx(self.origin,0.66,9);
@@ -4517,7 +4556,7 @@ void(entity corpse, float damage, vector where, entity attacker, float directdmg
 			where_z = 300;
 
 		// Launch meat spray
-		SpawnMeatSprayEx(corpse.origin,where,1);
+		SpawnMeatSprayEx(corpse.origin, corpse, where, 1);
 	}
 
 	#endif
@@ -4812,6 +4851,91 @@ string() GetTimeLeftFormatted =
 	}
 
 	return st;
+};
+
+//===============================================================================================
+// Gets a formatted string with up time of the server
+
+string() GetFormattedUpTime =
+{
+/*
+	local float realtime;
+
+	realtime = getrealtime();
+
+	local float days, hours, minutes;
+	local string value, tstr;
+
+	//minutes = floor(realtime/60);
+	minutes = floor(realtime); // May 2023 - We made PQWSV divide the seconds by 60, resulting on a minute precission
+	hours = floor(minutes/60);
+	days = floor(hours/24);
+
+	minutes = floor(minutes - hours*60);
+	hours = floor(hours - days*24);
+
+	//value = "\n\nΣεςφες θασ βεεξ υπ ζος:\n\n ";
+	value = "\n\nΤθε σεςφες θασ βεεξ υπ ζος:\n\n ";
+
+	tstr = ftos(days);
+	tstr = colstr(tstr,#COLSTR_NUMBER);
+	tstr = strcat(tstr," δαωσ  ");
+	value = strcat(value,tstr);
+
+	tstr = ftos(hours);
+	tstr = colstr(tstr,#COLSTR_NUMBER);	
+	tstr = strcat(tstr," θουςσ  ");
+	value = strcat(value,tstr);
+
+	tstr = ftos(minutes);
+	tstr = colstr(tstr,#COLSTR_NUMBER);
+	tstr = strcat(tstr," νιξσ ");
+	value = strcat(value,tstr);
+
+	return value;*/
+
+	local float days, hours, minutes, numtokens;
+	local string value, tstr, token;
+
+	tstr = infokey(world, "*uptime");
+	numtokens = tokenize(tstr);
+
+	if (numtokens != 3)
+	{
+		RPrint("Invalid *uptime infokey != 3 tokens!\n");
+		return "";
+	}
+
+	token = argv(0);
+	value = substr(token, 2, 5);
+	days = stof(value);
+
+	token = argv(1);
+	value = substr(token, 2, 5);
+	hours = stof(value);
+
+	token = argv(2);
+	value = substr(token, 2, 5);
+	minutes = stof(value);
+
+	value = "\n\nΤθε σεςφες θασ βεεξ υπ ζος:\n\n ";
+
+	tstr = ftos(days);
+	tstr = colstr(tstr,#COLSTR_NUMBER);
+	tstr = strcat(tstr," δαωσ  ");
+	value = strcat(value,tstr);
+
+	tstr = ftos(hours);
+	tstr = colstr(tstr,#COLSTR_NUMBER);	
+	tstr = strcat(tstr," θουςσ  ");
+	value = strcat(value,tstr);
+
+	tstr = ftos(minutes);
+	tstr = colstr(tstr,#COLSTR_NUMBER);
+	tstr = strcat(tstr," νιξσ ");
+	value = strcat(value,tstr);
+
+	return value;
 };
 
 //===============================================================================================
@@ -5707,6 +5831,19 @@ string(float blen, float val) FormatSliderBar =
 	return result;
 };
 
+//=========================================================================================================
+// Blood splash triggered when someone or something is gibbed
+
+void(entity entgibbed, float hp) GibbedBloodSplash =
+{
+	local float trange_blood, trange_spread;
+
+	trange_blood = TranslateRange(#MIN_BLOODSPLASH, #MAX_BLOODSPLASH, #MIN_BLOODSPLASH_HP, #MAX_BLOODSPLASH_HP, hp, #TR_MODE_BOUNDVAL | #TR_MODE_REVERSED);
+	trange_spread = TranslateRange(#MIN_BLOODSPLASH_SPREAD, #MAX_BLOODSPLASH_SPREAD, #MIN_BLOODSPLASH_SPREAD_HP, #MAX_BLOODSPLASH_SPREAD_HP, hp, #TR_MODE_BOUNDVAL | #TR_MODE_REVERSED);
+
+	BloodSplash(entgibbed.origin, trange_blood, trange_spread);
+};
+
 //=======================================================================================================
 // Gets a formatted slider with the entity health indication
 
@@ -5889,7 +6026,7 @@ string( entity object ) GetUseObjectName = {
 
 void() door_go_down;
 void() door_go_up;
-void() door_killed;
+float() door_killed;
 void() fd_secret_use;
 void() plat_go_up;
 void() plat_go_down;

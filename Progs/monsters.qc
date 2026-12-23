@@ -902,7 +902,7 @@ void() swimmonster_start =
 
 void() MonsterDead =
 {
-	self.th_die = SUB_Null;
+	self.th_die = SUB_NullRet;
 	if (self.classname != "monster_dog")
 		self.classname = "monster_corpse";
 	SpawnBloodEx(self.origin,0.75,9);

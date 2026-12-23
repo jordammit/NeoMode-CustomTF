@@ -288,7 +288,7 @@ entity() CreateDummie =
 	newmis.takedamage = #DAMAGE_AIM;
 
 	newmis.health = 99999;// November 2024 was 1200;
-	newmis.th_die = SUB_Null;
+	newmis.th_die = SUB_NullRet; // STAL backport: th_die returns a value
 
 	setsize (newmis, #VEC_HULL_MIN, #VEC_HULL_MAX);
 

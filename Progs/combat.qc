@@ -141,7 +141,7 @@ float(entity targ, entity inflictor) CanDamage =
 Killed
 ============
 */
-void(entity targ, entity attacker) Killed =
+float(entity targ, entity attacker) Killed =
 {
 	// SOLVES BUG ???? // Stack overflow?
 	if (targ.is_killed == #TRUE)
@@ -157,7 +157,7 @@ void(entity targ, entity attacker) Killed =
 			st=GetEnemyName(attacker);
 			RPrint(st);
 			RPrint("\n");
-			return;
+			return 0;
 		}
 
 		if (targ.classname == "player")
@@ -227,7 +227,7 @@ void(entity targ, entity attacker) Killed =
 				targ.frags = targ.real_frags;
 			targ.health = 50; //Give em a little so they can die again
 			targ.is_killed = #FALSE;
-			return; 
+			return #THDIE_NOT_DEAD;	
 		}
 	}
 
@@ -239,13 +239,14 @@ void(entity targ, entity attacker) Killed =
 	// for really cool gib explosions.
 	if (self.health < -99 && !neo)
 		self.health = -99;		
+	local float thd_result;
 
 	// doors, triggers, etc // - ofn added sensor, it now calls clientobituary when dead
 	if ((self.movetype == #MOVETYPE_PUSH || self.movetype == #MOVETYPE_NONE) && self.classname != "building_camera" && self.classname!="building_sensor") //CH stop bug.
 	{	
-		self.th_die ();
+		thd_result = self.th_die ();
 		self = oself;
-		return;
+		return thd_result;
 	}
 
 	self.enemy = attacker;
@@ -265,9 +266,11 @@ void(entity targ, entity attacker) Killed =
 	MultiFrag_event(self, attacker); // September 2020
 
 	monster_death_use();
-	self.th_die ();
+	thd_result = self.th_die ();
 
 	self = oself;
+
+	return thd_result;
 };
 
 
@@ -864,10 +867,10 @@ float(entity targ, entity inflictor, entity attacker, float damage, float T_flag
 		//WK Make sure the world doesn't have a bastard level (<- OfN this is funny)
 		if (attacker.classname != "player" || targ.classname != "player") {
 			//bprint(#PRINT_MEDIUM,"Non player death or kill\n");
-			Killed(targ, attacker);
+			take = Killed(targ, attacker);
 			if (T_flags & #TF_TD_RETURNDMG)
 				return dmgdone;
-			return #THDIE_OTHER; // STAL backport: died (kind unknown, see THDIE_ in defs.qc)
+			return take; // March 2022 Return we killed victim
 		}
 
 #ifdef QUAKE_WORLD
@@ -901,12 +904,12 @@ float(entity targ, entity inflictor, entity attacker, float damage, float T_flag
 #endif
 
 		if (targ.penance_time > time) //A penitent loses frags
-			Killed(targ, targ);
+			take = Killed(targ, targ);
 		else
-			Killed(targ, attacker);
+			take = Killed(targ, attacker);
 		if (T_flags & #TF_TD_RETURNDMG)
 			return dmgdone;
-		return #THDIE_OTHER; // STAL backport: died (kind unknown)
+		return take; // March 2022 Return as we killed victim
 
 	}		 
 

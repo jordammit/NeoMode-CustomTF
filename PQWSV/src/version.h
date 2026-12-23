@@ -67,7 +67,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 //#define SERVER_NAME         "MVDSV"
 #define VERSION_NUMBER      "0.33 (" QW_PLATFORM_SHORT ")"
 #define VERSION_NUM         0.33
-#define VERSION_PQWSV       "0.41" // Added September 2020
+#define VERSION_PQWSV       "0.61-Neo.0972" // Added September 2020
 #define SERVER_NAME         "MVDSV" //"PQWSV" (NOTE: Needs to contain MVDSV or EZQuake clients' downloads break appart...)
 //#define SERVER_FULLNAME     "MVDSV: MultiView Demo SerVer"
 #define SERVER_FULLNAME     "PQWSV: Prozac QuakeWorld SV"

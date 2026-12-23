@@ -460,9 +460,11 @@ void PR_ExecuteProgram (func_t fnum)
 
 		st = &pr_statements[s];
 		st7 = &pr_statements7[s];
-#define ST(field)	(pr_statements? st->field : st7->field)
+//#define ST(field)	(pr_statements? st->field : st7->field) // spike suggested below line for my experiment, and make dstatement_t a b and c declared as unsigned short (see pr_comp.h)
+#define ST(field)	(pr_statements? (signed short)st->field : st7->field)
 
 		if (pr_statements) {			// progs v6 NUMGLOBALS QF hack
+			/* WORKING CODE
 			int ofsa = st->a;
 			int ofsb = st->b;
 			int ofsc = st->c;
@@ -471,7 +473,14 @@ void PR_ExecuteProgram (func_t fnum)
 			if (st->c & 0x8000) ofsc = (int)st->c + 0xFFFF;
 			a = (eval_t *)&pr_globals[ofsa];
 			b = (eval_t *)&pr_globals[ofsb];
-			c = (eval_t *)&pr_globals[ofsc];
+			c = (eval_t *)&pr_globals[ofsc];*/
+
+			// EXPERIMENT - ironically like mvdsv original code - June 2023
+			//st = &pr_statements[s];
+			a = (eval_t*)&pr_globals[st->a];
+			b = (eval_t*)&pr_globals[st->b];
+			c = (eval_t*)&pr_globals[st->c];
+			// END EXPERIMENT
 		}
 		else {				// progs v7+
 			a = (eval_t *)&pr_globals[st7->a];

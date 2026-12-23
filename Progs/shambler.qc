@@ -465,7 +465,7 @@ void() sham_death11 	=[		$death11,	   sham_death11    ]
 	MonsterCorpse();
 };
 
-void() custom_shambler_die = 
+float() custom_shambler_die = 
 {
 	self.effects=0;
 
@@ -494,8 +494,10 @@ void() custom_shambler_die =
 		ThrowGib ("progs/gib3.mdl", self.health, #TRUE, 0,#GIB3_KGS, 0.66);
 		SpawnBloodEx(self.origin,0.66,9);
 
+		GibbedBloodSplash(self, self.health);
+
 		dremove(self);
-		return;
+		return #THDIE_GIBBED;
 	}
 
 	sound (self, #CHAN_VOICE, "shambler/sdeath.wav", 1, #ATTN_MONSTERDIE);
@@ -510,6 +512,8 @@ void() custom_shambler_die =
 	MonsterDead();
 	self.think=SUB_Null;
 	sham_death1();
+
+	return #THDIE_CORPSE;
 };
 
 float () CheckShamMelee =

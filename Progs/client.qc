@@ -2557,7 +2557,7 @@ called each time a player is spawned
 ============
 */
 void() DecodeLevelParms;
-void() PlayerDie;
+float() PlayerDie;
 void() TeamFortress_SetHealth;
 void() TeamFortress_SetEquipment;
 void() player_touch;

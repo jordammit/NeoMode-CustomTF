@@ -531,7 +531,7 @@ void() WizStomp =
 	self.has_holo = self.has_holo + 1;
 };
 
-void() wiz_die =
+float() wiz_die =
 {
 	if (self.real_owner.classname == "player")
 	{
@@ -552,8 +552,10 @@ void() wiz_die =
 		ThrowGib ("progs/gib3.mdl", self.health,#TRUE,0,#GIB3_KGS, 0.25);
 		SpawnBloodEx(self.origin,0.66,9);
 
+		GibbedBloodSplash(self, self.health);
+
 		dremove(self);		  
-		return;
+		return #THDIE_GIBBED;
 	}
 
 	// Spawn bubbles if under water/slime
@@ -566,6 +568,8 @@ void() wiz_die =
 	MonsterDead();
 	self.think=SUB_Null;
 	wiz_death1();
+
+	return #THDIE_CORPSE;
 };
 
 

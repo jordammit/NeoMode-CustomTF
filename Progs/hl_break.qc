@@ -273,12 +273,12 @@ void(string rubblename) hlThrowRubble =
 	new.flags = 0;
 };
 
-void() Breakaway  = { // STAL backport: th_die is void here
+float() Breakaway  = {
 	local entity itsp, oself;
 	local float usesnd;
 	
 	self.use = SUB_Null;
-	self.th_die = SUB_Null; // STAL backport: no SUB_NullRet
+	self.th_die = SUB_NullRet;
 
 	oself = self;
 	if (self.spawnobject > 0) {		// spawn armor, health, or whatever this should give the player
@@ -459,7 +459,7 @@ void() Breakaway  = { // STAL backport: th_die is void here
 	  
 	  dremove(self);		// don't stick around, since we're not a multiplayer game
 
-	  //return #THDIE_NON_ORGANIC_GIBS;
+	  return #THDIE_NON_ORGANIC_GIBS;
  };
 
 

@@ -302,7 +302,7 @@ void() fire_touch =
 //============================================================================
 
 
-void() barrel_explode =
+float() barrel_explode =
 {
 	self.takedamage = #DAMAGE_NO;
 	self.classname = "explo_box";
@@ -324,6 +324,8 @@ void() barrel_explode =
 	multicast (self.origin, #MULTICAST_PHS);
 	remove (self);
 #endif
+
+	return #THDIE_NON_ORGANIC;
 };
 
 

@@ -26,6 +26,12 @@ extern cvar_t sys_select_timeout, sys_simulation;
 cvar_t sys_nostdout = {"sys_nostdout", "0"};
 cvar_t sys_extrasleep = {"sys_extrasleep", "0"};
 
+// OfN (cpqwsv): colour console, ANSI codes here
+cvar_t con_color = {"con_color", "1"};
+int CurrentForeColor = COLOR_DEFAULT; // STAL: the terminal's colors
+int CurrentBackColor = COLOR_DEFAULT;
+int CustomColor_state;
+
 static qbool	stdin_ready = false;
 //static qbool	isdaemon = false;
 static qbool	do_stdin = true;
@@ -284,6 +290,7 @@ Sys_Exit
 */
 void Sys_Exit (int code)
 {
+	Sys_ConsoleColor(COLOR_RESET,COLOR_RESET); // STAL: hand the terminal back in its colors
 	exit(code);		// appkit isn't running
 }
 
@@ -428,6 +435,49 @@ char *Sys_ConsoleInput (void)
 	return text;
 }
 
+/* OfN
+===============
+Functions to set/remove color flags
+===============
+*/
+
+void Sys_BeginColor(void)
+{
+	CustomColor_state = CCSTATE_CUSTOM;
+}
+
+void Sys_EndColor(void)
+{
+	CustomColor_state = CCSTATE_BEBACK;
+}
+
+/* OfN
+================
+Sys_ConsoleColor
+================
+*/
+
+void Sys_ConsoleColor(int forecolor, int backcolor)
+{
+	char ansi_code[32];
+
+	if (!con_color.value || !isatty(STDOUT_FILENO)) // STAL: no codes in a log file
+		return;
+
+	if (forecolor == COLOR_CURRENT)
+		forecolor = CurrentForeColor;
+	else
+		CurrentForeColor = forecolor;
+
+	if (backcolor == COLOR_CURRENT)
+		backcolor = CurrentBackColor;
+	else
+		CurrentBackColor = backcolor;
+
+	Q_ansicolor(ansi_code, sizeof(ansi_code), forecolor, backcolor);
+	fputs(ansi_code,stdout);
+}
+
 /*
 ================
 Sys_Printf
@@ -452,10 +502,15 @@ void Sys_Printf (char *fmt, ...)
 	//if (strlen(text) < 2)
 	//	return;
 	
-	// normalize text before add to console.
-	Q_normalizetext(text);
+	// Check if we need to reset color
+	if (CustomColor_state == CCSTATE_BEBACK) // We did end on custom color
+	{
+		Sys_ConsoleColor(COLOR_RESET,COLOR_RESET); // Reset
+		CustomColor_state = CCSTATE_NORMAL;
+	}
 
-	fprintf(stdout, "%s", text); // OfN Added June 2020
+	// normalize text before add to console.
+	Q_printcolortext(text); // STAL: cpqwsv's colours, normalizes it too
 	fflush(stdout); // OfN Added June 2020
 
     /* Original code follows
@@ -494,6 +549,8 @@ void Sys_Init (void)
 {
 	Cvar_Register (&sys_nostdout);
 	Cvar_Register (&sys_extrasleep);
+	Cvar_Register (&con_color); // OfN (cpqwsv)
+	CustomColor_state = CCSTATE_NORMAL;
 }
 
 void Sys_Sleep(unsigned long ms)

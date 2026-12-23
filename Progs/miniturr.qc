@@ -883,7 +883,7 @@ void(entity attacker, float damage) MiniTurret_pain =
 //===============================================================================================
 // Oh noes! the miniturret is destroyed...
 
-void() MiniTurret_die = // STAL backport: th_die is void here
+float() MiniTurret_die =
 {
 	RemoveMyTimers(self); // EMP timer clean-up
 
@@ -929,7 +929,7 @@ void() MiniTurret_die = // STAL backport: th_die is void here
 	
 	dremove(self);
 
-	//return #THDIE_NON_ORGANIC;
+	return #THDIE_NON_ORGANIC;
 };
 
 //=========================================================================

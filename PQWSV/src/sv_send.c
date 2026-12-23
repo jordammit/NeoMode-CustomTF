@@ -882,7 +882,7 @@ void SV_UpdateClientStats (client_t *client)
 	if (runes_owned_offset)
 	{
 		eval_t* val;
-		val = (eval_t *)((char *)&client->edict->v + runes_owned_offset);
+		val = (eval_t*)((char*)&ent->v + runes_owned_offset);// June 2023 - fixed specs not getting sigils << WORKING CODE to the right although flawed for the reason on the left >> BEFORE JUNE 2023     &client->edict->v + runes_owned_offset);
 		stats[STAT_ITEMS] = (int)ent->v.items | (int)val->_float << 28;
 	}
 	else // Mod that doesnt use a "runes_owned" field.. (standard behaviour) - OfN end

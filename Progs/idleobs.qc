@@ -79,7 +79,6 @@ void() Idle_Move =
 	canobs = Idle_CanObserve();
 	if (!canobs)
 		return;
-	stuffcmd(self, "setinfo idleobs 1\n");
 	if (self.cl_zext & #IDLE_ZEXT_JOIN_OBSERVE)
 	{
 		stuffcmd(self, "cmd observe\n");
@@ -109,19 +108,9 @@ void() Idle_Check =
 	Idle_Move();
 };
 
-// From SpectatorConnect: a moved player gets the rejoin menu once
+// From SpectatorConnect: every spectator gets the join menu first
 void() Idle_SpecConnect =
 {
-	local string st;
-
-	st = infokey(self, "idleobs");
-	if (st != "1")
-		return;
-	stuffcmd(self, "setinfo idleobs \"\"\n");
-	if (self.current_menu == #SPEC_MENU_DEFAULT) // STAL: remembered under the rejoin menu
-		self.spec_options = self.spec_options | #SPEC_BITFLAG_OPTION_MENU;
-	else
-		self.spec_options = self.spec_options - (self.spec_options & #SPEC_BITFLAG_OPTION_MENU);
 	self.current_menu = #SPEC_MENU_IDLE;
 	self.menu_count = #MENU_REFRESH_RATE;
 };
@@ -132,7 +121,7 @@ void() Idle_MenuShow =
 	if (self.menu_count > #MENU_REFRESH_RATE)
 	{
 		self.menu_count = 0;
-		CenterPrint(self, "Press 1 to rejoin game\nPress 2 to stay spectator");
+		CenterPrint(self, "Press 1 to join game\nPress 2 to stay spectator");
 	}
 	else
 		self.menu_count = self.menu_count + 1;
@@ -165,40 +154,65 @@ float() Idle_CanJoin =
 	return #TRUE;
 };
 
-// From SpectatorImpulseCommand, while the rejoin menu is up
-void(float inp) Idle_MenuInput =
+// Join from the spectator menus
+void() Idle_Join =
 {
 	local float canjoin;
 
-	if (inp == 1)
+	if (self.cl_zext & #IDLE_ZEXT_JOIN_OBSERVE)
 	{
-		if (self.cl_zext & #IDLE_ZEXT_JOIN_OBSERVE)
-		{
-			stuffcmd(self, "cmd join\n"); // the engine says why if it refuses
-			return;
-		}
-		canjoin = Idle_CanJoin();
-		if (!canjoin)
-		{
-			sprint(self, #PRINT_HIGH, "Can't join, all player slots full\n");
-			return;
-		}
-		stuffcmd(self, "spectator 0\n");
-		stuffcmd(self, "reconnect\n");
+		stuffcmd(self, "cmd join\n"); // the engine says why if it refuses
+		return;
 	}
+	canjoin = Idle_CanJoin();
+	if (!canjoin)
+	{
+		sprint(self, #PRINT_HIGH, "Can't join, all player slots full\n");
+		return;
+	}
+	stuffcmd(self, "spectator 0\n");
+	stuffcmd(self, "wait\n");
+	stuffcmd(self, "reconnect\n");
+};
+
+// From SpectatorImpulseCommand, while the rejoin menu is up
+void(float inp) Idle_MenuInput =
+{
+	if (inp == 1)
+		Idle_Join();
 	else if (inp == 2)
 	{
 		CenterPrint(self, "\n");
-		if (spec_menu == 1 && (self.spec_options & #SPEC_BITFLAG_OPTION_MENU)) // STAL: as it was
+		self.menu_count = #MENU_REFRESH_RATE;
+		if (spec_menu == 1)
 		{
 			self.current_menu = #SPEC_MENU_DEFAULT;
-			self.menu_count = #MENU_REFRESH_RATE;
 			self.has_sensor = time;
 		}
 		else
-		{
 			self.current_menu = #SPEC_MENU_NONE;
-			self.menu_count = #MENU_REFRESH_RATE;
-		}
 	}
+};
+
+// The spectator menu's second page
+void() Idle_MenuPage2 =
+{
+	centerprint(self,"€‚ Σπεγτατος Νεξυ: €‚\n\n.. Rejoin Game                  \n.. Previous Page                \n\n®® Hide Menu                    \n\n€‚€‚");
+};
+
+void(float inp) Idle_MenuPage2Input =
+{
+	if (inp == 1)
+		Idle_Join();
+	else if (inp == 2)
+	{
+		CuTFMenuSound(#MENUSOUND_BROWSE);
+		self.current_menu = #SPEC_MENU_DEFAULT;
+		if (self.has_sensor <= time)
+			Menu_Default();
+		else
+			Menu_Charging();
+	}
+	else if (inp == 10)
+		Menu_Default_Inp(10); // hides the menu
 };

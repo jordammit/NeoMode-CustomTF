@@ -897,7 +897,7 @@ void(entity trap, entity victim, float minmeat, float maxmeat, vector offset) Sp
 		rnd_duration = RandomRange(0.8, 1.4);
 
 		//SpawnMeatSprayEx(trap.origin + '0 0 6.1', victim, dir, rnd_duration);
-		SpawnMeatSprayEx(trap.origin + offset, dir, rnd_duration); // STAL backport: no victim arg
+		SpawnMeatSprayEx(trap.origin + offset, victim, dir, rnd_duration);
 
 		counter = counter + 1;
 	}

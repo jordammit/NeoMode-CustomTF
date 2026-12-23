@@ -125,7 +125,8 @@ enum {
 typedef struct statement_s
 {
 	unsigned short	op;
-	short	a,b,c;
+	//short	a,b,c; original mvdsv
+	unsigned short a, b, c; // June 2023
 } dstatement_t;
 
 // OfN - Migration

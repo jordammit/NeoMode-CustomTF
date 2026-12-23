@@ -1429,15 +1429,20 @@ void() ClearMultiDamage =
 #endif
 };
 
-void() ApplyMultiDamage =
+float() ApplyMultiDamage =
 {
 	if (!multi_ent)
-		return;
+		return 0;
+
+	local float tfd_result;
+
 	// don't set deathmsg here, since it'll be set by the weapon that fired
 	if (self.current_weapon & #WEAP_LIGHT_ASSAULT)
-		TF_T_Damage (multi_ent, self, self, multi_damage, #TF_TD_NOTTEAM, #TF_TD_NAIL);
+		tfd_result = TF_T_Damage (multi_ent, self, self, multi_damage, #TF_TD_NOTTEAM, #TF_TD_NAIL);
 	else
-		TF_T_Damage (multi_ent, self, self, multi_damage, #TF_TD_NOTTEAM, #TF_TD_SHOT);
+		tfd_result = TF_T_Damage (multi_ent, self, self, multi_damage, #TF_TD_NOTTEAM, #TF_TD_SHOT);
+
+	return tfd_result;
 };
 
 void(entity hit, float damage) AddMultiDamage =
@@ -2173,10 +2178,20 @@ float() TeamFortress_SniperChargeFrac =
 TeamFortress : W_FireSniperRifle
 =================================
 */
+entity(vector org, entity ent, vector dir, float meatduration) SpawnMeatSprayEx;
+
+void(float tfd_result, vector org, entity victim, vector direction) SniperRifleMeatSpray =
+{
+	// Spawn meat spray only on organic corpses and gibbed players/monsters
+	if (tfd_result == #THDIE_CORPSE || tfd_result == #THDIE_GIBBED)
+		SpawnMeatSprayEx(org, victim, direction * 600, 2);
+};
+
 void() W_FireSniperRifle =
 {
 	local vector dir, src;
 	local float dam_mult, zdif, damg, dist,legdmgdone;
+	local float use_this; // STAL backport: death kind, for SniperRifleMeatSpray
 	local float min_dmg, max_dmg, charge; //STAL: added `charge`, max_time moved to TeamFortress_SniperChargeFrac
 	local string st;
 
@@ -2338,7 +2353,7 @@ void() W_FireSniperRifle =
 
 				deathmsg = #DMSG_SNIPERLEGSHOT;
 				//WK Kevlar ignored for snipers again.
-				TF_T_Damage (trace_ent, self, self, damg * dam_mult, 0, 0);
+				use_this = TF_T_Damage (trace_ent, self, self, damg * dam_mult, 0, 0);
 
 				PopShell(self,#SHELLKIND_SNIPER);
 
@@ -2359,6 +2374,7 @@ void() W_FireSniperRifle =
 					sprint(self, #PRINT_MEDIUM, "%!\n");
 				}
 
+				SniperRifleMeatSpray(use_this, trace_endpos, trace_ent, dir);
 				return;
 			}
 			else if (zdif > 20)
@@ -2373,7 +2389,7 @@ void() W_FireSniperRifle =
 
 				trace_ent.head_shot_vector = trace_ent.origin - self.origin;
 				deathmsg = #DMSG_SNIPERHEADSHOT;
-				TF_T_Damage (trace_ent, self, self, damg * dam_mult, 0, #TF_TD_SHOT);
+				use_this = TF_T_Damage (trace_ent, self, self, damg * dam_mult, 0, #TF_TD_SHOT);
 
 				PopShell(self,#SHELLKIND_SNIPER);
 
@@ -2385,6 +2401,8 @@ void() W_FireSniperRifle =
 						sprint(trace_ent, #PRINT_MEDIUM, "Head injury!\n");
 					sprint(self, #PRINT_MEDIUM, "Head shot - that's gotta hurt!\n");
 				}
+
+				SniperRifleMeatSpray(use_this, trace_endpos, trace_ent, dir);
 				return;
 			}
 			else
@@ -2419,7 +2437,9 @@ void() W_FireSniperRifle =
 	if (trace_fraction != 1.0) // Did it hit something? 		   
 		SpawnDmgFX(trace_ent,trace_endpos,0.5,1,1);
 
-	ApplyMultiDamage ();
+	use_this = ApplyMultiDamage ();
+
+	SniperRifleMeatSpray(use_this, trace_endpos, trace_ent, dir);
 
 	PopShell(self,#SHELLKIND_SNIPER);
 };
@@ -7639,7 +7659,20 @@ void(vector org, vector vec, float light) HIP_LaunchLaser =
    //if (light)
    //	newmis.effects = EF_DIMLIGHT;
 
-   setmodel (newmis, "progs/lasrspik.mdl");
+	#ifdef COLOURED_LASERBOLT
+	setmodel (newmis, "progs/lsrspik2.mdl");
+	newmis.skin = self.team_no - 1;
+	if (self.team_no == 1)
+		newmis.effects = #EF_BLUE;
+	else if (self.team_no == 2)
+		newmis.effects = #EF_RED;
+	else if (self.team_no == 3)
+		newmis.effects = #EF_YELLOW;
+	else if (self.team_no == 4)
+		newmis.effects = #EF_GREEN;
+	#else
+	setmodel (newmis, "progs/lasrspik.mdl");
+	#endif
 	setsize (newmis, '0 0 0', '0 0 0');
 
 	setorigin (newmis, org);

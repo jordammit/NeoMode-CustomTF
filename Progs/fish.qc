@@ -197,7 +197,7 @@ void(entity attacker, float damage) fish_pain =
 	self.pain_finished = time +1 +random();
 };
 
-void() fish_death =
+float() fish_death =
 {
 	if (self.real_owner.classname == "player")
 	{
@@ -217,7 +217,7 @@ void() fish_death =
 		ThrowGib ("progs/gib3.mdl", self.health,#TRUE,0,#GIB3_KGS, #FALSE);
 
 		dremove(self);		  
-		return;
+		return #THDIE_GIBBED;
 	}
 	
 	// show bubbles if fish is in liquid
@@ -230,6 +230,8 @@ void() fish_death =
 	self.nextthink = time + 0.1;
 
 	fish_death1();
+
+	return #THDIE_CORPSE;
 };
 
 /*QUAKED monster_fish (1 0 0) (-16 -16 -24) (16 16 24) Ambush

@@ -7,7 +7,7 @@ void(entity inflictor, entity attacker, float bounce, entity ignore) T_RadiusAnt
 
 void() MotionSensorIdle; // motion sensor sitting
 float() MotionSensorFindTarget; // sensor scans for target
-void() MotionSensorDie; // I wonder what this does
+float() MotionSensorDie; // I wonder what this does
 
 void(entity intersectent) MotionSensorDieParam; // April 2021
 
@@ -547,7 +547,7 @@ void() MotionSensorSpawn =
 	W_SetCurrentAmmo();
 };
 
-void() MotionSensorDie =
+float() MotionSensorDie =
 {
 	sprint(self.real_owner, #PRINT_HIGH, "Your motion sensor was destroyed.\n");
 	self.real_owner.has_sensor = #FALSE;
@@ -567,6 +567,8 @@ void() MotionSensorDie =
 #else
 	BecomeExplosion ();
 #endif
+
+	return #THDIE_NON_ORGANIC;
 };
 
 void(entity intersectent) MotionSensorDieParam =
