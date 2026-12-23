@@ -1,15 +1,18 @@
 # Neo Mode CustomTF 2027
-This is a fork of Shaka's latest version of CustomTF for Quake Team Fortress from early 2009. 
+This repo is a combination fork of Prozac CustomTF for Quake Team Fortress, pulling from two different repositories:
+ * [Shaka's latest version](https://github.com/Pulseczar1/Shaka-CustomTF-2009), dated February 2009.
+ * [OfteN's latest version](https://gitlab.com/prozac-customtf/prozac-customtf-mod), dated September 2026 (as of this writing)
 
-Running the compiled build requires PQWSV, a modified version of MVDSV that OfteN created to speed up integration. Pulseczar has also extended PQWSV to better support features from this older build, which previously required the CPQWSV server executable. 
+Running the compiled build requires PQWSV, a modified version of MVDSV that OfteN created to speed up integration. <br />
+Pulseczar extended PQWSV to better support features from older progs builds, which previously required the CPQWSV server executable. 
 
-This fork's main goal is to further develop Neo Mode, which ran on the PhoenixLabs ProzacTF servers from roughly 2009 to 2011. It also has a few other goals:
-
- * Get this older build running on a modern server executable, as the parent repo also aims to do.
+The main goal of this repo is to further develop Neo Mode, which ran on the PhoenixLabs ProzacTF servers from roughly 2009 to 2011. It also has a few other goals:
+ * ~~Get this older build running on a modern server executable, as the parent repo also aims to do.~~ ✔️
+   * This has now effectively been achieved; full backporting of PQWSV is as modern as it gets as of now, and the progs have fundamentally changed to a point that it can no longer be considered an "older build"; though it is the basis for the build, so it is effectively a blend of post-classic and modern Prozac-TF builds with Neo-specific additions.
  * Backporting features from newer MVDSV builds than the one PQWSV is based on.
- * Backporting features from newer ProzacTF builds, as well as PQWSV itself when/if needed.
+ * Backporting features from newer ProzacTF builds, as well as PQWSV itself, when/if needed.
+ * Adding additional quality-of-life features.
 
-Forked from Pulse's repository: https://github.com/Pulseczar1/Shaka-CustomTF-2009<br />
 
 ## Setting Up
 
