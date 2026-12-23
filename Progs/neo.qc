@@ -178,19 +178,131 @@ string() Neo_HazeLine =
 	return "(look for gibs amongst a green haze)";
 };
 
+// STAL: the welcome line glitches and alternates colors for a few seconds
+#define NEO_WELCOME_TEXT "Welcome to the Matrix, Agent Smith."
+#define NEO_WELCOME_LEET "w3LC0M3 T0 7H3 m4TR1X, 4G3N7 5M!7H."
+#define NEO_WELCOME_PLAIN  1 // seconds of plain text first
+#define NEO_WELCOME_GLITCH 5 // seconds of glitching after that
+
+// random color alternates between black, dark green, light green, grey or white
+string() Neo_WelcomeColor =
+{
+	local float gpick;
+
+	gpick = random() * 5;
+	if (gpick < 1)
+		return "&c000";
+	if (gpick < 2)
+		return "&c060";
+	if (gpick < 3)
+		return "&c6f6";
+	if (gpick < 4)
+		return "&c888";
+	return "&cfff";
+};
+
+// 2 colors every letter, 1 one color per line, 0 none (centerprint can't show codes)
+float(entity who) Neo_WelcomeColorKind =
+{
+	local string st, stpre;
+	local float kind;
+
+	if (!textcolors)
+		return 0;
+	kind = JK_TiltClient(who);
+	if (kind == 2)
+		return 2; // FTE and FortressOne 1.1+
+	st = infokey(who, "*client");
+	stpre = substr(st, 0, 11);
+	if (stpre == "FortressOne")
+		return 1; // FortressOne 1.0
+	stpre = substr(st, 0, 7);
+	if (stpre != "ezQuake" && stpre != "EZQuake")
+		return 0;
+	stpre = substr(st, 7, 3); // the major version only; stof misreads a second dot
+	kind = stof(stpre);
+	if (kind >= 3)
+		return 1; // ezQuake 3.x cuts a centerprint line at 40 bytes, codes included
+	return 0;
+};
+
+// glitches the welcome line's characters from gpos up to gend
+string(float gpos, float gend, float gkind) Neo_WelcomeGlitchPart =
+{
+	local string gout, gch, gcol, glast;
+
+	gout = "";
+	glast = "";
+	while (gpos < gend)
+	{
+		if (random() < 0.5)
+			gch = substr(#NEO_WELCOME_LEET, gpos, 1);
+		else
+			gch = substr(#NEO_WELCOME_TEXT, gpos, 1);
+		if (gkind == 2 && gch != " ")
+		{
+			gcol = Neo_WelcomeColor();
+			if (gcol != glast)
+			{
+				gout = strcat(gout, gcol);
+				glast = gcol;
+			}
+		}
+		gout = strcat(gout, gch);
+		gpos = gpos + 1;
+	}
+	return gout;
+};
+
+// plain at first, glitching for a while, then plain again
+string() Neo_WelcomeLine =
+{
+	local float gtime, gkind;
+	local string gout, gpart;
+
+	if (!self.neo_welcome_time)
+		self.neo_welcome_time = time;
+	gtime = time - self.neo_welcome_time;
+	if (gtime < #NEO_WELCOME_PLAIN || gtime >= #NEO_WELCOME_PLAIN + #NEO_WELCOME_GLITCH)
+		return "Welcome to the Matrix, Agent Smith.\n";
+
+	self.menu_count = #MENU_REFRESH_RATE - 12; // redraw twice as often while it glitches
+	// in parts, so no function holds too many strcat buffers
+	gkind = Neo_WelcomeColorKind(self);
+	gout = Neo_WelcomeGlitchPart(0, 7, gkind);
+	gpart = Neo_WelcomeGlitchPart(7, 14, gkind);
+	gout = strcat(gout, gpart);
+	gpart = Neo_WelcomeGlitchPart(14, 21, gkind);
+	gout = strcat(gout, gpart);
+	gpart = Neo_WelcomeGlitchPart(21, 28, gkind);
+	gout = strcat(gout, gpart);
+	gpart = Neo_WelcomeGlitchPart(28, 35, gkind);
+	gout = strcat(gout, gpart);
+	if (gkind == 2)
+		gout = strcat(gout, "&r");
+	else if (gkind == 1)
+	{
+		// one code and 35 letters fill the 40 bytes; ezQuake resets the color each line
+		gpart = Neo_WelcomeColor();
+		gout = strcat(gpart, gout);
+	}
+	return strcat(gout, "\n");
+};
+
 // STAL: the class menu with Neo_introducePlayer's news above it, lines cut to 40 for centerprint
 void(string mtext, string btext) Neo_ClassMenu =
 {
-	local string haze;
+	local string haze, welcome;
 
+	welcome = Neo_WelcomeLine();
 	if (neoLives)
 	{
 		haze = Neo_HazeLine();
-		CenterPrint7(self, "Welcome to the Matrix, Agent Smith.\n", neoLives.netname,
+		CenterPrint7(self, welcome, neoLives.netname,
 			" is currently Neo.\nFind and destroy him!\n", haze, "\n\n", mtext, btext);
 	}
 	else
-		CenterPrint4(self, "Welcome to the Matrix, Agent Smith.\n",
+		CenterPrint4(self, welcome,
 			"First player to kill another player\nbecomes Neo.\n\n", mtext, btext);
 };
 
@@ -797,5 +909,66 @@ void() Neo_errorCheck =
 			bprint(#PRINT_HIGH, #NEO_ERROR_MESSAGE);
 			bprint(#PRINT_HIGH, "Error: Neo does not have all 4 runes.\n");
 		}
+	}
+};
+
+//=========================================================================
+// STAL: Neo's camlook jumps him through his security camera, which is then destroyed (once a life)
+
+void() NeoCameraJump =
+{
+	local entity camera, oself;
+	local vector spot;
+	local float clear;
+
+	if (self.health <= 0 || self.deadflag != #DEAD_NO)
+		return;
+	if (ceasefire || intermission_running || prematch >= time)
+		return;
+	if (self.done_custom & #CUSTOM_BUILDING)
+		return;
+	if (self.is_feigning || self.is_building || self.is_haxxxoring || self.is_detpacking || self.is_toffingadet)
+	{
+		sprint(self, #PRINT_HIGH, "You can't use your camera to glitch through The Matrix right now.\n");
+		return;
+	}
+
+	camera = find(world, classname, "building_camera");
+	while (camera != world && camera.real_owner != self)
+		camera = find(camera, classname, "building_camera");
+
+	if (camera == world)
+		return;
+	if (!camera.has_sentry) // not set up yet
+		return;
+
+	clear = CameraJumpRoomClear(camera.origin);
+	if (!clear)
+	{
+		sprint(self, #PRINT_HIGH, "There's no room to use your camera to glitch through The Matrix.\n");
+		return;
+	}
+
+	spot = camera.origin + #CAMERA_JUMP_OFS;
+
+	sprint(self, #PRINT_HIGH, "You use your camera to glitch through The Matrix!\n");
+	self.neo_camjump = #TRUE;
+
+	oself = self;
+	self = camera;
+	Security_Camera_Die();
+	self = oself;
+
+	spawn_tfog(self.origin);
+	spawn_tdeath(spot, self);
+	makeImmune(self, time + 2);
+	setorigin(self, spot);
+	self.velocity = '0 0 0';
+	spawn_tfog(spot);
+
+	if (IsOutWorld(self))
+	{
+		deathmsg = #DMSG_TELEOUTWORLD;
+		TF_T_Damage(self, self, self, 1000, 0, #TF_TD_OTHER);
 	}
 };

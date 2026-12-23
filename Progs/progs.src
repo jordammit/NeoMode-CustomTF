@@ -42,6 +42,8 @@ grunty.qcp
 wizard.qcp
 fish.qcp
 gremlin.qcp
+dog.qcp
+zombie.qcp
 haxxx.qcp
 sentry.qcp
 tesla.qcp
@@ -86,7 +88,9 @@ airstrke.qcp
 hl_break.qcp
 hl_push.qcp
 multfrag.qcp
+camlook.qcp
 miniturr.qcp
+ccenter.qcp
 neo.qcp
 vwep.qcp
 indicator.qcp
@@ -95,4 +99,5 @@ colortxt.qcp
 zg_gun.qcp
 aagun.qcp
 jumpkit.qcp
+idleobs.qcp
 awards.qcp

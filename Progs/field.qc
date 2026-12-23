@@ -267,6 +267,12 @@ void() Field_touch_SUB =
 	if (FieldIsMalfunctioning(self) & #SCREWUP_THREE) // reduce output
 		self.dmg = 1;
 
+	// April 2022
+	#ifndef CAMLOOK_DISABLED
+	if (IsDummie(other))
+		other = SwitchDummie(other);
+	#endif
+
 	#ifdef GIBABLE_CORPSES
 	if (other.#corpseflag == #STRFLAG_CORPSE) // Corpses
 	{
@@ -283,7 +289,7 @@ void() Field_touch_SUB =
 	}
 	else 
 	#endif
-	if (other.classname == "player" && other.health > 0) // PLAYERS (alive)
+	if (other.classname == "player" && other.health > 0 && !other.is_cameraviewing) // PLAYERS (alive)
 	{
 		if (other.playerclass == #PC_UNDEFINED) // Observers (they have 1 hp)
 			return; 		

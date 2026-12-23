@@ -51,6 +51,22 @@ For vote entity:
 ===============================================================================================*/
 
 void() PunishClientCycle;
+// STAL backport: misc votes, modern Prozac's numbers. No runes (0, 1), no switch team (9)
+#define MISCVOTE_FRAGL_ON    2
+#define MISCVOTE_FRAGL_OFF   3
+#define MISCVOTE_NIGHT_ON    4
+#define MISCVOTE_NIGHT_OFF   5 // Restores the default daylight value (12)
+#define MISCVOTE_DAYLIGHT    6 // Requires a parameter on vote entity .group_no
+#define MISCVOTE_ENDGAME     7
+#define MISCVOTE_MONEY       8 // Requires a parameter on vote entity .group_no
+
+#define NIGHT_BRIGHTNESS_ONVOTE   3//January 2024 was -> 4 // 0 was too rough
+
+void() NextLevel;
+void(float command) CmdHelp;
+void(string text1, string badarg, string text2) CmdBadArg;
+entity(float brightness, float fadetime, float delaytime, float factor) FadeWorld;
+
 void() StartPunishmentVote;
 void() CleanClientVotes;
 void() ResetClientsMenu;
@@ -81,7 +97,22 @@ void() Player_Punish =
 {
 	if (self.playerclass == #PC_UNDEFINED && self.classname == "player") // Observers
 		return;
+
+	// 2020 June
+	if (self.classname == "spec" && !specs_vote)
+	{
+		sprint(self,#PRINT_HIGH,"Spectators vote is disabled!\n");
+		return;
+	}
+	// End 2020 June
 	
+	// June 2023 - Disallow start voting for suspicious ip's
+	if (self.cutf2_flags & #CUTF2_SUSPICIOUS)
+	{
+		sprint(self,#PRINT_HIGH,"You can't vote from several clients!\n");
+		return;
+	}
+
 	if (current_voteent != world)
 	{
 		sprint(self,#PRINT_HIGH,"Already running a vote!\n");
@@ -216,7 +247,22 @@ void() Player_VoteMap =
 {
 	if (self.playerclass == #PC_UNDEFINED && self.classname == "player") // Observers
 		return;
+
+	// 2020 June
+	if (self.classname == "spec" && !specs_vote)
+	{
+		sprint(self,#PRINT_HIGH,"Spectators vote is disabled!\n");
+		return;
+	}
+	// End 2020 June
 	
+	// June 2023 - Disallow start voting for suspicious ip's
+	if (self.cutf2_flags & #CUTF2_SUSPICIOUS)
+	{
+		sprint(self,#PRINT_HIGH,"You can't vote from several clients!\n");
+		return;
+	}
+
 	if (current_voteent != world)
 	{
 		sprint(self,#PRINT_HIGH,"Already running a vote!\n");
@@ -461,6 +507,8 @@ void(float input) Menu_VoteMap_Input =
 
 void() bprintVoteIssue =
 {
+	local string st;
+
 	if (current_voteent.has_sentry == #VOTE_PUNISH)
 	{
 		if (current_voteent.dont_do_triggerwork) // Special ban (client has left)
@@ -527,6 +575,79 @@ void() bprintVoteIssue =
 	}
 	// PZ - end AGR code
 	// Gizmo - use object voting
+	else if (current_voteent.has_sentry == #VOTE_TIMELIMIT) // From here below May 2023
+	{
+		st = ftos(current_voteent.group_no);
+
+		st = colstr(st, #COLSTR_NUMBER);
+
+		bprint(#PRINT_HIGH," ®change ÙÈÌÂÏÈÌÈÙ to ");
+		bprint(#PRINT_HIGH,st);
+		bprint(#PRINT_HIGH," minutes©");
+	}
+	else if (current_voteent.has_sentry == #VOTE_EXTEND)
+	{
+		st = ftos(current_voteent.group_no);
+
+		st = colstr(st, #COLSTR_NUMBER);
+
+		bprint(#PRINT_HIGH," ®timelimit Â¯ÙÂÓ‰ by ");
+		bprint(#PRINT_HIGH,st);
+		bprint(#PRINT_HIGH," minutes©");
+	}
+	else if (current_voteent.has_sentry == #VOTE_SHRINK)
+	{
+		st = ftos(current_voteent.group_no);
+
+		st = colstr(st, #COLSTR_NUMBER);
+
+		bprint(#PRINT_HIGH," ®timelimit ÛËÚÈÓÎ by ");
+		bprint(#PRINT_HIGH,st);
+		bprint(#PRINT_HIGH," minutes©");
+	}
+
+	// December 2023
+	else if (current_voteent.has_sentry == #VOTE_MISC)
+	{
+		st = ftos(current_voteent.group_no);
+		st = colstr(st, #COLSTR_NUMBER);
+
+		if (current_voteent.g_a == #MISCVOTE_FRAGL_ON)
+		{
+			bprint(#PRINT_HIGH," ®set frag-limit to ");
+			bprint(#PRINT_HIGH,st);
+			bprint(#PRINT_HIGH," frags©");
+		}
+		else if (current_voteent.g_a == #MISCVOTE_FRAGL_OFF)
+		{
+			bprint(#PRINT_HIGH," ®disable frag-limit©");
+		}
+		else if (current_voteent.g_a == #MISCVOTE_NIGHT_ON)
+		{
+			bprint(#PRINT_HIGH," ®set night-mode©");
+		}
+		else if (current_voteent.g_a == #MISCVOTE_NIGHT_OFF)
+		{
+			bprint(#PRINT_HIGH," ®return to default brightness©");
+		}
+		else if (current_voteent.g_a == #MISCVOTE_DAYLIGHT)
+		{
+			bprint(#PRINT_HIGH," ®set brightness to ");
+			bprint(#PRINT_HIGH,st);
+			bprint(#PRINT_HIGH,"Ø25 value©");
+		}
+		else if (current_voteent.g_a == #MISCVOTE_MONEY)
+		{
+			bprint(#PRINT_HIGH," ®set custom money to ");
+			bprint(#PRINT_HIGH,st);
+			bprint(#PRINT_HIGH," dollars©");
+		}
+		else if (current_voteent.g_a == #MISCVOTE_ENDGAME)
+		{
+			bprint(#PRINT_HIGH," ®end current map©");
+		}
+	}
+
 	else if ( current_voteent.has_sentry == #VOTE_USEOBJECT ) {
 		local string objectName;
 
@@ -547,9 +668,24 @@ void() Player_VoteYes =
 	if (self.playerclass == #PC_UNDEFINED && self.classname == "player") // Observers
 		return;
 
+	// 2020 June
+	if (self.classname == "spec" && !specs_vote)
+	{
+		sprint(self,#PRINT_HIGH,"Spectators vote is disabled!\n");
+		return;
+	}
+	// End 2020 June
+
 	if (current_voteent == world)
 	{
 		sprint(self,#PRINT_HIGH,"Not voting currently!\n");
+		return;
+	}
+
+	// June 2023 - Disallow start voting for suspicious ip's
+	if (self.cutf2_flags & #CUTF2_SUSPICIOUS)
+	{
+		sprint(self,#PRINT_HIGH,"You can't vote from several clients!\n");
 		return;
 	}
 
@@ -601,6 +737,14 @@ void() Player_VoteNo =
 
 	if (self.playerclass == #PC_UNDEFINED && self.classname == "player") // Observers
 		return;
+
+	// 2020 June
+	if (self.classname == "spec" && !specs_vote)
+	{
+		sprint(self,#PRINT_HIGH,"Spectators vote is disabled!\n");
+		return;
+	}
+	// End 2020 June
 	
 	if (current_voteent == world)
 	{
@@ -608,6 +752,13 @@ void() Player_VoteNo =
 		return;
 	}
 	
+	// June 2023 - Disallow start voting for suspicious ip's
+	if (self.cutf2_flags & #CUTF2_SUSPICIOUS)
+	{
+		sprint(self,#PRINT_HIGH,"You can't vote from several clients!\n");
+		return;
+	}
+
 	#ifndef VOTING_TEST
 
 	//WK Allow voting "no" on self in <= 4 player games
@@ -708,11 +859,24 @@ void() PunishClientCycle =
 		self.admin_kick = te;
 };
 
+// STAL: no "voting ends" warning for a vote that is over
+
+void() RemoveVoteWarning =
+{
+	local entity te;
+
+	te = find(world, classname, "warnvote");
+	if (te)
+		dremove(te);
+};
+
 //========================================================================
 // deletes current vote entity, if it exists, and performs clean up
 
 void() ResetVoteEnt =
 {
+	RemoveVoteWarning();
+
 	if (current_voteent.classname == "voteent")
 	{
 		//WK 5-15-08 Added NEO to this
@@ -741,7 +905,10 @@ void() ResetVoteEnt =
 
 float() GetNoClients =
 {
-	return num_players + num_specs;
+	if (!specs_vote)
+		return num_players;
+	else
+		return num_players + num_specs;
 
 	/*local entity te;
 	local float clients;
@@ -804,6 +971,14 @@ void() StartPunishmentVote =
 		return;
 	}
 
+	// 2020 June
+	if (self.classname == "spec" && !specs_vote)
+	{
+		sprint(self,#PRINT_HIGH,"Spectators vote is disabled!\n");
+		return;
+	}
+	// End 2020 June
+
 	if (self.classname != "player" && self.classname != "spec")
 	{
 		sprint(self,#PRINT_HIGH,"You can't vote still, join the game first!\n");
@@ -816,6 +991,21 @@ void() StartPunishmentVote =
 		return;
 	}
 	
+	// January 2024
+	if (self.cutf2_flags & #CUTF2_SUSPICIOUS)
+	{
+		sprint(self,#PRINT_HIGH,"You can not vote from several clients!\n");
+		return;
+	}
+
+	// April 2026 disallow mutiny
+	if (self.admin_kick.admin_flag)
+	{
+		sprint(self, #PRINT_HIGH, "You can not punish server admins!\n");
+		return;
+	}
+	// End April 2026
+
 	BackFlash(self,1);
 
 	CleanClientVotes();
@@ -823,6 +1013,7 @@ void() StartPunishmentVote =
 	//WK Broadcast a warning to the server that the vote is going to end in 15 seconds
 	local entity warnent;
 	warnent = spawn();
+	warnent.classname = "warnvote";
 	warnent.think = WarnVote_Think;
 	warnent.nextthink = time + #WARN_TIME;
 	warnent.owner = world;
@@ -911,6 +1102,14 @@ void(float nummap, string themap) StartVoteMap =
 		return;
 	}
 
+	// 2020 June
+	if (self.classname == "spec" && !specs_vote)
+	{
+		sprint(self,#PRINT_HIGH,"Spectators vote is disabled!\n");
+		return;
+	}
+	// End 2020 June
+
 	if (self.classname != "player" && self.classname != "spec")
 	{
 		sprint(self,#PRINT_HIGH,"You can't vote still, join the game first!\n");
@@ -923,6 +1122,13 @@ void(float nummap, string themap) StartVoteMap =
 		return;
 	}
 	
+	// January 2024
+	if (self.cutf2_flags & #CUTF2_SUSPICIOUS)
+	{
+		sprint(self,#PRINT_HIGH,"You can not vote from several clients!\n");
+		return;
+	}
+
 	if (mutedtime(self))
 	{
 		sprint(self,#PRINT_HIGH,"You can't start a vote while muted!\n");
@@ -958,6 +1164,7 @@ void(float nummap, string themap) StartVoteMap =
 	//WK Broadcast a warning to the server that the vote is going to end in 15 seconds
 	local entity warnent;
 	warnent = spawn();
+	warnent.classname = "warnvote";
 	warnent.think = WarnVote_Think;
 	warnent.nextthink = time + #WARN_TIME;
 	warnent.owner = world;
@@ -1128,15 +1335,401 @@ void() VoteMap_Think =
 
 //=================================================================
 
-void() StartUseObjectVote = {
-	local string objectName, objectAction;
+// STAL: the setup our newer votes share
 
-	// STAL backport: the checks our punishment vote makes
+void(float kindvote) NewVoteEnt =
+{
+	local entity warnent;
+	local entity voteent;
+
+	BackFlash(self,1);
+
+	CleanClientVotes();
+
+	warnent = spawn();
+	warnent.classname = "warnvote";
+	warnent.think = WarnVote_Think;
+	warnent.nextthink = time + #WARN_TIME;
+	warnent.owner = world;
+
+	voteent = spawn();
+	voteent.think = PunishVote_Think;
+	voteent.nextthink = time + #VOTE_TIME;
+	voteent.classname = "voteent";
+	voteent.owner = world;
+	voteent.all_active = 1;
+	voteent.has_holo = 0;
+	voteent.has_sentry = kindvote;
+
+	self.goal_no = time + #VOTE_DELAY;
+	self.owned_by = #VOTED_YES; // we already voted yes
+
+	current_voteent = voteent;
+};
+
+// Starts a vote for timelimit changes
+
+void(float kindvote, float minutes) Start_TimeChange_Vote =
+{
+	// 2020 June
+	if (self.classname == "spec" && !specs_vote)
+	{
+		sprint(self,#PRINT_HIGH,"Spectators vote is disabled!\n");
+		return;
+	}
+	// End 2020 June
+
 	if (self.classname != "player" && self.classname != "spec")
 	{
 		sprint(self,#PRINT_HIGH,"You can't vote still, join the game first!\n");
 		return;
 	}
+
+	if (self.goal_no > time)
+	{
+		CmdMsg("You just have ran a vote!\n");
+		return;
+	}
+
+	if (current_voteent != world)
+	{
+		CmdMsg("Already running a vote!\n");
+		return;
+	}
+
+	#ifndef VOTING_TEST
+	if (time/60 < #MIN_MINUTES_TOTIMECHANGE)
+	{
+		sprint(self,#PRINT_HIGH,"Too early for a timelimit changing vote!\n");
+		return;
+	}
+	#endif
+
+	if (mutedtime(self))
+	{
+		sprint(self,#PRINT_HIGH,"You can't start a vote while muted!\n");
+		return;
+	}
+
+	// January 2024
+	if (self.cutf2_flags & #CUTF2_SUSPICIOUS)
+	{
+		sprint(self,#PRINT_HIGH,"You can not vote from several clients!\n");
+		return;
+	}
+	// End January 2024
+
+	// STAL: without a timelimit these would end the match
+	if (timelimit <= 0 && kindvote != #VOTE_TIMELIMIT)
+	{
+		sprint(self,#PRINT_HIGH,"There is no timelimit to change, use cmd vote timelimit!\n");
+		return;
+	}
+
+	minutes = floor(minutes);
+
+	if (minutes <= 0)
+	{
+		if (kindvote == #VOTE_TIMELIMIT)
+		{
+			sprint(self,#PRINT_HIGH,"You must specify an integer positive value for the timelimit vote!\n");
+			return;
+		}
+		else if (kindvote == #VOTE_EXTEND)
+			minutes = #VOTEDEFAULT_EXTEND;
+		else if (kindvote == #VOTE_SHRINK)
+			minutes = #VOTEDEFAULT_SHRINK;			
+	}
+
+	minutes = bound(1, minutes, #VOTEMAX_TIMELIMIT);
+
+	NewVoteEnt(kindvote);
+	current_voteent.group_no = minutes;
+
+	BroadcastSound("misc/medkey");
+
+	local string st;
+	st = ftos(minutes);
+	st = colstr(st, #COLSTR_NUMBERV);
+
+	bprint(#PRINT_HIGH,"Votingç ",self.netname);
+
+	if (kindvote == #VOTE_TIMELIMIT)
+		bprint(#PRINT_HIGH," wants to set ", st, " as ÙÈÌÂÏÈÌÈÙ for this map"); // timelimit
+	else if (kindvote == #VOTE_EXTEND)
+		bprint(#PRINT_HIGH," wishes to Â¯ÙÂÓ‰ timelimit by ", st, " minutes");
+	else if (kindvote == #VOTE_SHRINK)
+		bprint(#PRINT_HIGH," wishes to ÛËÚÈÓÎ timelimit by ", st, " minutes");
+
+	// STAL: the new limit is already over
+	local float newlimit;
+	newlimit = minutes * 60;
+	if (kindvote == #VOTE_EXTEND)
+		newlimit = timelimit + newlimit;
+	else if (kindvote == #VOTE_SHRINK)
+		newlimit = timelimit - newlimit;
+	if (newlimit <= time)
+		bprint(#PRINT_HIGH,", which ends the match");
+
+	bprint(#PRINT_HIGH,", type ¢VoteYes¢ or ¢VoteNo¢ to vote\n");
+
+	ResetClientsMenu(); // reset menus on players/specs which r on MENU_PUNISH or MENU_VOTEMAP
+	CheckVoting(#FALSE); // If we are the only player on server must check
+};
+
+// Starts a miscellaneous vote, December 2023 
+// STAL: no runes, no switch team
+
+void(float kindvote, float parameter) StartMiscVote =
+{
+	local float fl;
+	local string st;
+	local entity te;
+
+	fl = floor(parameter);
+
+	// Check if invalid/miss on vote request...
+	if (kindvote == #MISCVOTE_FRAGL_ON && fraglimit == fl)
+	{
+		CuTFMenuSound(#MENUSOUND_WRONG);
+		sprint(self, #PRINT_HIGH, "The Frag-limit setting is already set to that value!\n");
+		return;
+	}
+	else if (kindvote == #MISCVOTE_FRAGL_OFF && fraglimit == 0)
+	{
+		CuTFMenuSound(#MENUSOUND_WRONG);
+		sprint(self, #PRINT_HIGH, "No Frag-limit already!\n");
+		return;
+	}
+	else if (kindvote == #MISCVOTE_NIGHT_ON || kindvote == #MISCVOTE_NIGHT_OFF || kindvote == #MISCVOTE_DAYLIGHT)
+	{
+		if (daytime != 0) // STAL: the day cycle would undo it, as the admin command
+		{
+			CuTFMenuSound(#MENUSOUND_WRONG);
+			sprint(self,#PRINT_HIGH,"Unable to adjust brightness with DayTime enabled!\n");
+			return;
+		}
+
+		if (kindvote == #MISCVOTE_NIGHT_ON && daylight <= #NIGHT_BRIGHTNESS_ONVOTE)
+		{
+			CuTFMenuSound(#MENUSOUND_WRONG);
+			sprint(self, #PRINT_HIGH, "Already in Night-mode!\n");
+			return;
+		}
+
+		if (kindvote == #MISCVOTE_NIGHT_OFF && daylight > #NIGHT_BRIGHTNESS_ONVOTE)
+		{
+			CuTFMenuSound(#MENUSOUND_WRONG);
+			sprint(self, #PRINT_HIGH, "Not in Night-mode currently!\n");
+			return;
+		}
+
+		if (kindvote == #MISCVOTE_DAYLIGHT && daylight == fl)
+		{
+			CuTFMenuSound(#MENUSOUND_WRONG);
+			sprint(self, #PRINT_HIGH, "Server has already that brightness applied for the map!\n");
+			return;
+		}
+	}
+	else if (kindvote == #MISCVOTE_MONEY && custom_money == fl)
+	{
+		CuTFMenuSound(#MENUSOUND_WRONG);
+		sprint(self, #PRINT_HIGH, "Server is already set to that amount of money!\n");
+		return;
+	}
+	else if (kindvote == #MISCVOTE_ENDGAME)
+	{
+		if (time/60 < #MIN_MINUTES_TOTIMECHANGE) // STAL: as the timelimit votes
+		{
+			sprint(self,#PRINT_HIGH,"Too early for a vote to end the map!\n");
+			return;
+		}
+
+		if (ServerUpdating()) // STAL: as the admin command
+		{
+			sprint(self,#PRINT_HIGH,"Unable to end the map during a server update!\n");
+			return;
+		}
+	}
+
+	// 2020 June
+	if (self.classname == "spec" && !specs_vote)
+	{
+		sprint(self,#PRINT_HIGH,"Spectators vote is disabled!\n");
+		return;
+	}
+	// End 2020 June
+
+	if (self.classname != "player" && self.classname != "spec")
+	{
+		sprint(self,#PRINT_HIGH,"You can't vote still, join the game first!\n");
+		return;
+	}
+
+	if (self.goal_no > time)
+	{
+		CmdMsg("You just have ran a vote!\n");
+		return;
+	}
+
+	if (current_voteent != world)
+	{
+		CmdMsg("Already running a vote!\n");
+		return;
+	}
+
+	if (mutedtime(self))
+	{
+		sprint(self,#PRINT_HIGH,"You can't start a vote while muted!\n");
+		return;
+	}
+
+	// January 2024
+	if (self.cutf2_flags & #CUTF2_SUSPICIOUS)
+	{
+		sprint(self,#PRINT_HIGH,"You can not vote from several clients!\n");
+		return;
+	}
+	// End January 2024
+
+	NewVoteEnt(#VOTE_MISC);
+	current_voteent.g_a = kindvote;
+	current_voteent.group_no = fl;
+	if (kindvote == #MISCVOTE_FRAGL_ON)
+		current_voteent.volume = fraglimit;
+
+	BroadcastSound("misc/medkey");
+
+	st = ftos(fl);
+	st = colstr(st, #COLSTR_NUMBER);
+
+	bprint(#PRINT_HIGH,"Votingç ",self.netname);
+
+	if (kindvote == #MISCVOTE_FRAGL_ON)
+	{
+		bprint(#PRINT_HIGH," wishes to set frag-limit to ", st, " frags");
+
+		// STAL: someone is over the new limit
+		te = find(world, classname, "player");
+		while (te)
+		{
+			if (te.frags >= fl)
+			{
+				bprint(#PRINT_HIGH,", which ends the match");
+				te = world;
+			}
+			else
+				te = find(te, classname, "player");
+		}
+	}
+	else if (kindvote == #MISCVOTE_FRAGL_OFF)
+		bprint(#PRINT_HIGH," wants to disable frag-limit");
+	else if (kindvote == #MISCVOTE_NIGHT_ON)
+		bprint(#PRINT_HIGH," proposes to play this map with decreased lights (Night-mode)");
+	else if (kindvote == #MISCVOTE_NIGHT_OFF)
+		bprint(#PRINT_HIGH," wants to restablish standard brightness");
+	else if (kindvote == #MISCVOTE_DAYLIGHT)
+		bprint(#PRINT_HIGH," wishes to set map brightness to ", st, " (25 is max and 0 is black)");
+	else if (kindvote == #MISCVOTE_MONEY)
+		bprint(#PRINT_HIGH," wishes to set custom available money to ", st, " dollars");
+	else if (kindvote == #MISCVOTE_ENDGAME)
+		bprint(#PRINT_HIGH," proposes to end the current map");
+
+	bprint(#PRINT_HIGH,", type ¢VoteYes¢ or ¢VoteNo¢ to vote\n");
+
+	ResetClientsMenu(); // reset menus on players/specs which r on MENU_PUNISH or MENU_VOTEMAP
+	CheckVoting(#FALSE); // If we are the only player on server must check
+};
+
+// Subroutine for misc votes, for not having to mess with the giant cmnd.qc
+
+void(string param1, string param2) CommandToStartMiscVote =
+{
+	local float fl;
+
+	if (param1 == "" && param2 == "")
+	{
+		CmdHelp(43); // 43 = #CMDHELP_MISC sorry for the magic number!
+		return;
+	}
+
+	fl = stof(param2);
+	fl = floor(fl);
+
+	if (!strcasecmp(param1, "fraglimit"))
+	{
+		if (!strcasecmp(param2, "off") || param2 == "0")
+			StartMiscVote(#MISCVOTE_FRAGL_OFF, 0);
+		else if (fl <= 0 || fl > 9999) // STAL: no number isn't a vote for no limit
+		{
+			sprint(self, #PRINT_HIGH, "Valid frag-limits range from 0 to 9999! (use 0 for no frag-limit)\n");
+			CuTFMenuSound(#MENUSOUND_WRONG);
+		}
+		else
+			StartMiscVote(#MISCVOTE_FRAGL_ON, fl);
+	}
+	else if (!strcasecmp(param1, "night"))
+	{
+		if (!strcasecmp(param2, "on") || param2 == "1" || param2 == "")
+			StartMiscVote(#MISCVOTE_NIGHT_ON, 1);
+		else if (!strcasecmp(param2, "off") || param2 == "0")
+			StartMiscVote(#MISCVOTE_NIGHT_OFF, 1);
+		else
+		{
+			sprint(self,#PRINT_HIGH, "Valid night-vote values are 1, 0, \"on\" or \"off\".\n");
+			CuTFMenuSound(#MENUSOUND_WRONG);
+		}
+	}
+	else if (!strcasecmp(param1, "daylight") || !strcasecmp(param1, "light"))
+	{
+		if (fl < 0 || fl > 25 || (fl == 0 && param2 != "0")) // STAL: text isn't a vote for black
+		{
+			sprint(self,#PRINT_HIGH, "Valid light/brightness values range from 0 to 25!\n");
+			CuTFMenuSound(#MENUSOUND_WRONG);
+		}
+		else
+			StartMiscVote(#MISCVOTE_DAYLIGHT, fl);
+	}
+	else if (!strcasecmp(param1, "money"))
+	{
+		if (fl < 0 || fl > 99999 || (fl == 0 && param2 != "0"))
+		{
+			sprint(self,#PRINT_HIGH,"Valid cash/money for customizing ranges from 0 to 99999!\n");
+			CuTFMenuSound(#MENUSOUND_WRONG);
+		}
+		else
+			StartMiscVote(#MISCVOTE_MONEY, fl);
+	}
+	else if (!strcasecmp(param1, "endgame") || !strcasecmp(param1, "end"))
+		StartMiscVote(#MISCVOTE_ENDGAME, 1);
+	else // Unknown command
+		CmdBadArg("ÕÈÛ„: Bad subcommand ¢",param1,"¢ passed in!\nType ¢cmd vote misc¢ to see possible choices.\n");
+};
+
+void() StartUseObjectVote = {
+	local string objectName, objectAction;
+
+	// STAL backport: the checks our punishment vote makes
+	// 2020 June
+	if (self.classname == "spec" && !specs_vote)
+	{
+		sprint(self,#PRINT_HIGH,"Spectators vote is disabled!\n");
+		return;
+	}
+	// End 2020 June
+
+	if (self.classname != "player" && self.classname != "spec")
+	{
+		sprint(self,#PRINT_HIGH,"You can't vote still, join the game first!\n");
+		return;
+	}
+	// January 2024
+	if (self.cutf2_flags & #CUTF2_SUSPICIOUS)
+	{
+		sprint(self,#PRINT_HIGH,"You can not vote from several clients!\n");
+		return;
+	}
+
 	if (mutedtime(self))
 	{
 		sprint(self,#PRINT_HIGH,"You can't start a vote while muted!\n");
@@ -1168,6 +1761,7 @@ void() StartUseObjectVote = {
 	// STAL backport: our 15 s warning, as the other votes
 	local entity warnent;
 	warnent = spawn();
+	warnent.classname = "warnvote";
 	warnent.think = WarnVote_Think;
 	warnent.nextthink = time + #WARN_TIME;
 	warnent.owner = world;
@@ -1252,6 +1846,137 @@ void() ResetClientsMenu =
 };
 
 //==========================================================================
+// STAL backport: a misc vote that passed, December 2023
+
+void() ApplyMiscVote =
+{
+	local string st, st2;
+	local entity te;
+
+	bprint(#PRINT_HIGH,"Votingç Success° ");
+
+	st = ftos(current_voteent.group_no);
+	st = colstr(st, #COLSTR_NUMBER);
+
+	if (current_voteent.g_a == #MISCVOTE_FRAGL_ON)
+	{
+		if (!current_voteent.volume) // fraglimit was disabled
+			bprint(#PRINT_HIGH,"Restoring frag-limit to ", st, "...\n");
+		else
+		{
+			st2 = ftos(current_voteent.volume);
+			st2 = colstr(st2, #COLSTR_NUMBER);
+			bprint(#PRINT_HIGH,"Changing frag-limit from ", st2, " to ", st, "...\n");
+		}
+
+		st2 = ftos(current_voteent.group_no);
+		cvar_set("fraglimit", st2);
+	}
+	else if (current_voteent.g_a == #MISCVOTE_FRAGL_OFF)
+	{
+		bprint(#PRINT_HIGH, "Disabling frag-limit...\n");
+		cvar_set("fraglimit", "0");
+	}
+	else if (current_voteent.g_a == #MISCVOTE_NIGHT_ON)
+	{
+		bprint(#PRINT_HIGH, "Enabling night-mode...\n");
+		te = FadeWorld(#NIGHT_BRIGHTNESS_ONVOTE,0,0,0);
+		if (te)
+			te.has_teleporter = 3; // Set daylight along with fade
+	}
+	else if (current_voteent.g_a == #MISCVOTE_NIGHT_OFF)
+	{
+		bprint(#PRINT_HIGH, "Restoring standard brightness...\n");
+		te = FadeWorld(12,0,0,0);
+		if (te)
+			te.has_teleporter = 3; // Set daylight along with fade
+	}
+	else if (current_voteent.g_a == #MISCVOTE_DAYLIGHT)
+	{
+		bprint(#PRINT_HIGH, "Setting map brightness to ", st,"Ø25...\n");
+		te = FadeWorld(current_voteent.group_no,0,0,0);
+		if (te)
+			te.has_teleporter = 3; // Set daylight along with fade
+	}
+	else if (current_voteent.g_a == #MISCVOTE_MONEY)
+	{
+		if (custom_money > money_peak)
+			money_peak = custom_money;
+
+		if (current_voteent.group_no > money_peak) // STAL: down and up again pays nobody twice
+		{
+			te = find(world, classname, "player");
+			while (te)
+			{
+				if (te.is_connected)
+				if (te.playerclass == #PC_CUSTOM || te.done_custom & #CUSTOM_BUILDING)
+					te.money = te.money + (current_voteent.group_no - money_peak);
+
+				te = find(te, classname, "player");
+			}
+
+			money_peak = current_voteent.group_no;
+			voted_money = current_voteent.group_no;
+		}
+
+		if (current_voteent.group_no > custom_money)
+			bprint(#PRINT_HIGH, "Custom available money is increased to ", st, " dollars.\n");
+		else // STAL backport: nobody's class is reset
+			bprint(#PRINT_HIGH, "Custom available money is decreased to ", st, " dollars, for new classes.\n");
+
+		custom_money = current_voteent.group_no;
+	}
+	else if (current_voteent.g_a == #MISCVOTE_ENDGAME)
+	{
+		bprint(#PRINT_HIGH, "Game ends right now°\n");
+		if (!intermission_running)
+		{
+			ceasefire = #FALSE; // STAL: as the admin command
+			NextLevel();
+		}
+	}
+};
+
+//==========================================================================
+// STAL backport: a timelimit vote that passed, May 2023
+
+void() ApplyTimeVote =
+{
+	local string st;
+	local float tmpf;
+
+	tmpf = cvar("timelimit");
+
+	if (current_voteent.has_sentry == #VOTE_TIMELIMIT)
+		tmpf = current_voteent.group_no;
+	else if (tmpf <= 0) // removed while voting
+	{
+		bprint(#PRINT_HIGH,"There is no timelimit to change anymore!\n");
+		return;
+	}
+	else if (current_voteent.has_sentry == #VOTE_EXTEND)
+		tmpf = tmpf + current_voteent.group_no;
+	else
+	{
+		tmpf = tmpf - current_voteent.group_no;
+		tmpf = bound(0.1, tmpf, 1200);
+	}
+
+	st = ftos(tmpf);
+	cvar_set("timelimit",st);
+
+	st = ftos(current_voteent.group_no);
+	st = colstr(st, #COLSTR_NUMBERV);
+
+	if (current_voteent.has_sentry == #VOTE_TIMELIMIT)
+		bprint(#PRINT_HIGH,"Votingç Success° Setting timelimit to ", st, " minutes\n");
+	else if (current_voteent.has_sentry == #VOTE_EXTEND)
+		bprint(#PRINT_HIGH,"Votingç Success° Extending timelimit by ", st, " minutes\n");
+	else
+		bprint(#PRINT_HIGH,"Votingç Success° Shrinking timelimit by ", st, " minutes\n");
+};
+
+//==============================================================================
 // called after each vote (yes or no) to see if its a succesfull vote
 
 float(float final) CheckVoting =
@@ -1264,14 +1989,20 @@ float(float final) CheckVoting =
 		return #TRUE;
 	}	 
 
-	local float num_for, num_against, num_total;
+	local float num_for, num_against, num_total, num_cheat;
 	local entity te;
 	
 	// Count the number of votes for, against and total clients.
 	te = nextent(world);
 	while (te != world) {
-		if (te.classname == "player" || te.classname == "spec") {
-			num_total = num_total + 1;
+		if (te.classname == "player" || (te.classname == "spec" && specs_vote)) { // STAL backport: specs_vote
+			if (te.cutf2_flags & #CUTF2_SUSPICIOUS) // STAL: can't vote, so not counted
+			{
+				if (te.classname == "player")
+					num_cheat = num_cheat + 1;
+			}
+			else
+				num_total = num_total + 1;
 			if (te.owned_by == #VOTED_YES) {
 				num_for = num_for + 1;
 			} else if (te.owned_by == #VOTED_NO) {
@@ -1305,6 +2036,7 @@ float(float final) CheckVoting =
 	
 	//numclients = GetNoClients();
 	numclients = TeamFortress_GetNoPlayers(); //WK 4/27/7 Just count players, not spects for reaching a quorum.
+	numclients = numclients - num_cheat;
 
 	//WK 4/27/7 Require a quorum of 40% votes to succeed
 	if (final) {
@@ -1339,6 +2071,20 @@ float(float final) CheckVoting =
 			return #TRUE;
 		}
 		
+		// April 2026 - Disallow mutiny
+		if (current_voteent.admin_kick.admin_flag)
+		{
+			bprint(#PRINT_HIGH,"Votingç Vote failed, ");
+			bprint(#PRINT_HIGH,current_voteent.admin_kick.netname);
+			bprint(#PRINT_HIGH," is an admin\n");
+
+			BroadcastSound("doors/runeuse");
+			ResetVoteEnt();
+
+			return #TRUE;
+		}
+		// End April 2026
+
 		if (current_voteent.g_a == #PUNISH_CURSE) // Curse
 		{
 			if (num_for > num_total * #VOTESNEEDED_CURSE) // success?
@@ -1738,6 +2484,50 @@ float(float final) CheckVoting =
 	} 
 	// PZ - end AGR code
 	// Gizmo - use object voting
+	else if (current_voteent.has_sentry == #VOTE_TIMELIMIT ||
+	current_voteent.has_sentry == #VOTE_EXTEND ||
+	current_voteent.has_sentry == #VOTE_SHRINK) // May 2023
+	{
+		if (num_for > num_total * #VOTESNEEDED_TIMELIMIT) // STAL backport: our vote count
+		{
+			ApplyTimeVote();
+			BroadcastSound("misc/runekey");
+			ResetVoteEnt(); // removes current vote entity
+			return #TRUE;
+		}
+		else if (num_against >= num_total * (1 - #VOTESNEEDED_TIMELIMIT))
+		{
+			bprint(#PRINT_HIGH,"Votingç Timelimit change vote failed");
+			bprintVoteIssue();
+			bprint(#PRINT_HIGH,"\n");
+
+			BroadcastSound("misc/runekey");
+
+			ResetVoteEnt();
+		}
+	}
+
+	else if (current_voteent.has_sentry == #VOTE_MISC) // December 2023
+	{
+		if (num_for > num_total * #VOTESNEEDED_MISC) // STAL backport: our vote count
+		{
+			ApplyMiscVote();
+			BroadcastSound("misc/runekey");
+			ResetVoteEnt(); // removes current vote entity
+			return #TRUE;
+		}
+		else if (num_against >= num_total * (1 - #VOTESNEEDED_MISC))
+		{
+			bprint(#PRINT_HIGH,"Votingç Miscellaneous change vote failed");
+			bprintVoteIssue();
+			bprint(#PRINT_HIGH,"\n");
+
+			BroadcastSound("misc/runekey");
+
+			ResetVoteEnt();
+		}
+	}
+
 	else if ( current_voteent.has_sentry == #VOTE_USEOBJECT ) {
 		local string objectAction;
 
@@ -1851,6 +2641,7 @@ void() VoteToSleep =
 	current_voteent = world;
 
 	votesleeping = #TRUE;
+	RemoveVoteWarning();
 };
 
 void() VoteSleep_think =

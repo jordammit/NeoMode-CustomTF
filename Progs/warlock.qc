@@ -19,6 +19,7 @@
 #define MONSTER_GREMLIN  4
 #define MONSTER_SHAMBLER 5
 #define MONSTER_ARMY     6
+#define MONSTER_DOG      7
 
 // Monster health settings
 #define SHAMBLER_MAX_HP          4000
@@ -46,6 +47,14 @@
 #define SCRAG_MAX_MEAT           120
 #define FISH_MAX_MEAT            120
 
+#define GREMLIN_GIB_BELOWTHIS	-40
+#define DOG_GIB_BELOWTHIS       -35
+#define DOG_YAWSPEED        27
+#define SECONDS_GREMLIN_MAD_OFFENSE  20
+#define GREMLIN_CHANCE_STEALSUCCESS_ONTOUCH 0.85
+
+#define stamina_lvl   airstrike_time
+
 // monster HP regeneration
 #define SCRAG_MAXREGEN      3
 #define SCRAG_REGENRATE     1.5
@@ -64,6 +73,9 @@
 
 #define AURA_ARMY_REGEN       3
 #define AURA_ARMY_REGENRATE   1.5
+
+#define DOG_REGEN             5
+#define DOG_REGENRATE         1
 
 //#define AURA_REGEN_MINHEAL    3
 
@@ -178,6 +190,7 @@ void() fish_walk1;
 void() fish_run1;
 void() fish_attack1;
 void() fish_toss1;
+void() fish_shock1; // August 2020
 void(entity attacker, float damage) fish_pain;
 
 void() gremlin_main_stand;
@@ -222,6 +235,7 @@ void() flymonster_start_go;
 void() Menu_Demon =
 {
 	local string st,st3,st2,st4,st5,st6,st7;
+	local string tmpstr;
 	
     local float knifekills;
     knifekills = GetHearts(self);
@@ -292,6 +306,69 @@ void() Menu_Demon =
         }
 		else
 			st2 = st4 = "";
+
+		// February 2021
+		#ifdef WARLOCK_EXTRAINFO
+		st5 = ftos(soul.frags);
+		st5 = colstr(st5,#COLSTR_NUMBERV);
+		st4 = strcat(st4,"Kills∫ ");
+		st4 = strcat(st4,st5);
+		
+		if (soul.enemy) // Attacking/having target?
+		{
+			if (soul.#monster_type == #MONSTER_GREMLIN)
+			{
+				if (soul.last_push)
+					tmpstr = "Gorging  ";
+				else
+					tmpstr = "Attacking";
+			}
+			else
+				tmpstr = "Attacking";
+		}
+		else
+		{
+			if (soul.penance_time == 0)
+				tmpstr = "Idling   ";
+			else if (soul.penance_time == 1)
+				tmpstr = "Following";
+			else if (soul.penance_time == 2)
+				tmpstr = "On Patrol";
+		}
+
+		st4 = strcat(st4," ç Status∫ ");
+		
+		if (self.#cprint_fx & 1)
+			tmpstr = colstr(tmpstr,#COLSTR_RED);
+		
+		st4 = strcat(st4,tmpstr);
+				
+		st4 = strcat(st4,"\n\n");
+		
+		#ifdef HEALTH_BARS
+		// Draw HP bar
+		tmpstr = "Health∫ ";
+		st5 = FormatSliderBar(14,soul.health/soul.max_health);
+		st4 = strcat(st4,tmpstr);
+		st4 = strcat(st4,st5);
+
+		st5 = ftos(rint((soul.health/soul.max_health)*100));
+
+		local float strlength;
+		strlength = strlen(st5);
+		if (strlength == 3)
+			st4 = strcat(st4," ");
+		else if (strlength == 2)
+			st4 = strcat(st4,"  ");
+		else
+			st4 = strcat(st4,"   ");
+
+		st4 = strcat(st4, st5);
+		st4 = strcat(st4,"•\n\n");
+		#endif // HEALTH_BARS
+
+		#endif // WARLOCK_EXTRAINFO
+		// END February 2021
         
         st6 = ftos(GetMeat(self));
 
@@ -330,7 +407,18 @@ void() Menu_Demon =
         
         st5 = strcat(st5,st7);
 
-        CenterPrint7(self, soul.netname," º",st,"æ", st2,st4, st5);
+		// February 2021
+		tmpstr = strcat("\n\n",soul.netname);
+		
+		if (self.#cprint_fx & 1)
+			st = colstr(st,#COLSTR_MIX1);
+		else
+			st = colstr(st,#COLSTR_MIX2);
+
+		self.#cprint_fx = self.#cprint_fx + 1;
+
+        //CenterPrint7(self, soul.netname," º",st,"æ", st2,st4, st5);
+		CenterPrint7(self, tmpstr," º",st,"æ", st2,st4, st5);
     }
     else
     {        
@@ -503,7 +591,7 @@ void() SummonThink =
 	oself = self;
 	self = self.owner;
 	SetCurrentSoul(self, oself.increase_team1); // summon into the slot chosen in the menu
-	custom_demon_create(oself.has_tesla,oself.has_fieldgen);
+	custom_demon_create(oself.has_tesla,oself.has_fieldgen,oself);
     //spawnFOG(oself.origin); MOVED
 
     self = oself;
@@ -792,6 +880,12 @@ void(float inp) Menu_Demon_Input =
     // TEMP
     points = 5;
 
+	// March 2023 - Store hearts used to restore if fails summon
+	local float oldblood, oldknife; // STAL backport: GetDemonBlood(self, jobslot) in modern Prozac
+	oldblood = self.demon_blood;
+	oldknife = #FALSE;
+	// End March 2023
+
 	// Gizmo - renabled this, if the monster goes inside a wall, we'll give the hearts back
 	// it's done like this so the warlock will lose hearts if he dies while summoning
 	// but not lose hearts if there's not enough room
@@ -800,7 +894,10 @@ void(float inp) Menu_Demon_Input =
 	if (!neededhearts)
 	{
 		if (HasJobAndBits(self, #JOB_WARLOCK, #JOB_BLOODY_KNIFE) && (inp == 1 || inp == 2))
+		{
+			oldknife = #TRUE; // March 2023
 			SetBitflagOnJob(self, #JOB_WARLOCK, #JOB_BLOODY_KNIFE, #FALSE); //- OfN - caused bug
+		}
         
 		if (self.current_weapon == #WEAP_AXE && (inp == 1 || inp == 2))
 		{
@@ -828,6 +925,11 @@ void(float inp) Menu_Demon_Input =
     SummonTimer.heat = 0;
     SummonTimer.has_fieldgen = inp;
     SummonTimer.increase_team1 = currentsoul; // the soul slot chosen now (the selector may change meanwhile)
+
+	// March 2023 - Store hearts used to restore if fails summon
+	SummonTimer.volume = oldblood;
+	SummonTimer.distance = oldknife;
+	// End March 2023
     SetSpecificJobFinished(self, #JOB_WARLOCK, time + 5); //Delay if summon goes bad SB reduced to 5
     self.attack_finished = time + 2.1;
 };
@@ -1357,7 +1459,21 @@ void(entity monster) MakeMonsterName =
 };
 
 
-void (float points, float type) custom_demon_create = 
+void(entity tmonster) RestoreWarlockFromFailedSummon;
+
+// STAL: skin of the colored monster models; in Neo Mode the rule our army soldiers use
+float(entity monst) MonsterTeamSkin =
+{
+	if (neo)
+	{
+		if (monst.real_owner == neoLives)
+			return 0;
+		return 3;
+	}
+	return monst.team_no - 1;
+};
+
+void (float points, float type, entity s_ent) custom_demon_create = 
 {
 	local float slotnum;
     slotnum = GetCurrentSoul(self);
@@ -1395,27 +1511,47 @@ void (float points, float type) custom_demon_create =
 	if (type == 1)
 	{
 		newmis.classname = "monster_wizard";
-        newmis.mdl = "progs/wizard.mdl";
+        #ifdef SCRAG_COLORED
+		newmis.mdl = "progs/tf_wiz2.mdl";
+		#else
+		newmis.mdl = "progs/wizard.mdl";
+		#endif
 	}
 	else if (type == 2)
 	{
 		newmis.classname = "monster_fish";
-        newmis.mdl = "progs/fish.mdl";        
+		#ifdef FISH_COLORED
+        newmis.mdl = "progs/fisht.mdl";
+		#else
+		newmis.mdl = "progs/fish.mdl";
+		#endif
 	}
 	else if (type == 3)
 	{
         newmis.classname = "monster_demon1";
-        newmis.mdl = "progs/demon.mdl";
+        #ifdef FIEND_COLORED
+		newmis.mdl = "progs/demont.mdl";
+		#else
+		newmis.mdl = "progs/demon.mdl";
+		#endif
 	}
     else if (type == 4)
 	{
 		newmis.classname = "monster_gremlin";
+		#ifdef GREMLIN_COLORED
+		newmis.mdl = "progs/gremlint.mdl";
+		#else
         newmis.mdl = "progs/grem.mdl";
+		#endif
 	}
     else if (type == 5)
 	{
 		newmis.classname = "monster_shambler";
+		#ifdef SHAMBLER_COLORED
+        newmis.mdl = "progs/shamblrt.mdl";
+		#else
         newmis.mdl = "progs/shambler.mdl";
+		#endif
 	}
 	
     newmis.team_no = self.team_no; //Go team red! ;)
@@ -1426,6 +1562,10 @@ void (float points, float type) custom_demon_create =
     newmis.increase_team1 = slotnum; //slot
     newmis.increase_team2 = GetNameType(self,newmis.increase_team1,#FALSE);
     newmis.#monster_type = type; // kind of monster
+
+	// March 2023 - Store original hearts in demon_blood for restoring in case of failure
+	newmis.volume = s_ent.volume;
+	newmis.distance = s_ent.distance;
 
     MakeMonsterName(newmis);
 
@@ -1545,6 +1685,9 @@ void (float points, float type) custom_demon_create =
 		
         //newmis.touch = SUB_Null;
 
+		#ifdef FIEND_COLORED
+		newmis.skin = MonsterTeamSkin(newmis); // STAL backport: team_no - 1, Neo Mode as our soldiers
+		#endif
    		sprint(self, #PRINT_HIGH, "You summon a fiend.\n");
 	}
 	//else if ( newmis.classname == "monster_shambler" )
@@ -1570,6 +1713,9 @@ void (float points, float type) custom_demon_create =
 		////newmis.real_owner.demon_blood = 0; marduk bug
         //newmis.th_missile = sham_xmas1; // OfN
         newmis.demon_three = world;
+		#ifdef SHAMBLER_COLORED
+		newmis.skin = MonsterTeamSkin(newmis); // STAL backport: team_no - 1, Neo Mode as our soldiers
+		#endif
 		sprint(self, #PRINT_HIGH, "You summon a shambler.\n");
 	}
 	//else if (newmis.classname == "monster_fish")
@@ -1583,11 +1729,15 @@ void (float points, float type) custom_demon_create =
     	newmis.th_die = fish_death;
     	newmis.th_pain = fish_pain;
     	newmis.th_melee = fish_attack1;
+		newmis.th_missile = fish_shock1; // August 2020
     	newmis.nextthink = time + 0.05;
     	newmis.think = fish_toss1;
     	
         newmis.dmgtime = time + 5;
 
+		#ifdef FISH_COLORED
+		newmis.skin = MonsterTeamSkin(newmis); // STAL backport: team_no - 1, Neo Mode as our soldiers
+		#endif
         sprint(self, #PRINT_HIGH, "You summon a piranha.\n");
         //total_monsters = total_monsters + 1;
 	    //set_monster_health();
@@ -1611,6 +1761,9 @@ void (float points, float type) custom_demon_create =
 
         newmis.yaw_speed = 20;
 
+		#ifdef SCRAG_COLORED
+		newmis.skin = MonsterTeamSkin(newmis); // STAL backport: team_no - 1, Neo Mode as our soldiers
+		#endif
 		sprint(self, #PRINT_HIGH, "You summon a scrag.\n");
     }
     else if (type == 4)
@@ -1626,6 +1779,9 @@ void (float points, float type) custom_demon_create =
         newmis.think = walkmonster_start;
 		newmis.nextthink = time + 1;
 
+		#ifdef GREMLIN_COLORED
+		newmis.skin = MonsterTeamSkin(newmis); // STAL backport: team_no - 1, Neo Mode as our soldiers
+		#endif
         sprint(self,#PRINT_HIGH,"You summon a gremlin.\n");
 
         //newmis.health = #GREMLIN_HP;
@@ -1649,6 +1805,46 @@ void (float points, float type) custom_demon_create =
 	newmis.health = GetHPforMeat(newmis);
 	newmis.max_health = newmis.health;
 
+	if (type == 4) // STAL backport: in the gremlin branch upstream, but our level is set only here
+	{
+		SetGremlinMaxAmmos(newmis);
+
+		newmis.view_ofs = '0 0 25';	// Added August 2020
+
+		// Extra weapons for testing?
+		#ifdef GREMLIN_STARTING_WEAPS
+		
+		newmis.weapons_carried = #GREMLIN_STARTING_WEAPS;
+		#ifdef GREMLIN_AMMO_AMOUNT_TEST
+		newmis.ammo_shells = #GREMLIN_AMMO_AMOUNT_TEST;
+		newmis.ammo_nails = #GREMLIN_AMMO_AMOUNT_TEST;
+		newmis.ammo_rockets = #GREMLIN_AMMO_AMOUNT_TEST;
+		newmis.ammo_cells = #GREMLIN_AMMO_AMOUNT_TEST;
+		#else
+		newmis.ammo_shells = 999;
+		newmis.ammo_nails = 999;
+		newmis.ammo_rockets = 999;
+		newmis.ammo_cells = 999;		
+		#endif
+		
+		#else // standard code follows
+
+		// Gremlins get different loads of weaponry depending on level (heads when summoned)
+		GREM_SetInitialLoadout(newmis); // February 2021
+		
+		// If any weapons, give it a minimum ammo loadout
+		if (newmis.weapons_carried) 
+		{
+			newmis.ammo_shells = newmis.maxammo_shells * #GREM_INITAMMO_FACT;//newmis.maxammo_shells/2;
+			newmis.ammo_nails = newmis.maxammo_nails * #GREM_INITAMMO_FACT;//newmis.maxammo_nails/2;
+			newmis.ammo_rockets = newmis.maxammo_rockets * #GREM_INITAMMO_FACT;//newmis.maxammo_rockets/2;
+			newmis.ammo_cells = newmis.maxammo_cells * #GREM_INITAMMO_FACT;//newmis.maxammo_cells/2;
+		}
+		#endif // Normal code end
+
+		BoundGremlinAmmo(newmis);
+	}
+
     newmis.penance_time = 0; // Start in standing mode
 
     #ifdef MONSTERS_AURA
@@ -1671,14 +1867,75 @@ void (float points, float type) custom_demon_create =
     newmis.is_connected = #TRUE;
     newmis.flags = newmis.flags | #FL_MONSTER;
 
+	local float tmpf;
+	local string strt;
+	local string st; // STAL backport: declared with the team message in modern Prozac
+
+	#ifdef SUMMONS_TEXTCOLOR
+
+	st = GetStartPurpleColorTextString(1 - newmis.#monster_level);
+	tmpf = floor(newmis.#monster_level * 100);
+	strt = ftos(tmpf);
+	strt = colstr(strt,#COLSTR_NUMBERV);
+	sprint(self,#PRINT_HIGH,"Your summoned monster has a ",strt,"• ",st,"level&r and a ");
+	tmpf = floor(newmis.#stamina_lvl * 100);
+	strt = ftos(tmpf);
+	strt = colstr(strt,#COLSTR_NUMBERV);
+	st = GetStartPurpleColorTextString(1 - newmis.#stamina_lvl);
+	sprint(self,#PRINT_HIGH,strt,"• ",st,"stamina&r\n");
+
+	#else
+
+	tmpf = floor(newmis.#monster_level * 100);
+	strt = ftos(tmpf);
+	strt = colstr(strt,#COLSTR_NUMBERV);
+	sprint(self,#PRINT_HIGH,"Your summoned monster has a ",strt,"• level and a ");
+	tmpf = floor(newmis.#stamina_lvl * 100);
+	strt = ftos(tmpf);
+	strt = colstr(strt,#COLSTR_NUMBERV);
+	sprint(self,#PRINT_HIGH,strt,"• stamina\n");
+
+	#endif
+
 	// for Neo mode
 	if (neo && newmis.real_owner == neoLives)
 		newmis.effects = newmis.effects | (#EF_BRIGHTLIGHT | #EF_BLUE);
 };
 
+//===============================================================================================================
+// Restores original hearts, meat and heads in case of failure summon
+
+void(entity tmonster) RestoreWarlockFromFailedSummon =
+{
+	if (tmonster.real_owner.classname != "player")
+		return;
+
+	if (!HasJob(tmonster.real_owner, #JOB_WARLOCK)) // STAL backport: our slot helpers
+		return;
+
+	tmonster.real_owner.demon_blood = tmonster.volume;
+
+	if (tmonster.distance)
+	{
+		SetBitflagOnJob(tmonster.real_owner, #JOB_WARLOCK, #JOB_BLOODY_KNIFE, #TRUE);
+
+		if (tmonster.real_owner.current_weapon == #WEAP_AXE && !tmonster.real_owner.deadflag)
+        {
+            tmonster.real_owner.weaponmode = 1; // Put blood on the knife
+			tmonster.real_owner.weaponmodel = "progs/v_knife2.mdl";
+        }
+	}
+
+	SetSpecificJobFinished(tmonster.real_owner, #JOB_WARLOCK, time + 2.5);
+};
+
 void () custom_demon_precache =
 {
-    precache_model ("progs/demon.mdl");
+	#ifdef FIEND_COLORED
+	precache_model ("progs/demont.mdl");
+    #else
+	precache_model ("progs/demon.mdl");
+	#endif
 
 	precache_model ("progs/h_demon.mdl");
 
@@ -1702,7 +1959,11 @@ void () custom_demon_precache =
 	precache_sound ("soldier/sattck1.wav");
 	precache_sound ("soldier/sight1.wav");*/ // OfN Unused
 	
+	#ifdef SHAMBLER_COLORED
+    precache_model ("progs/shamblrt.mdl");
+	#else
     precache_model ("progs/shambler.mdl");
+	#endif
 
 	precache_model ("progs/s_light.mdl");
 	precache_model ("progs/h_shams.mdl");
@@ -1988,6 +2249,52 @@ void() MonsterTouch =
     local entity Bio;
 	local string tmps;
 
+	if (self.classname == "monster_gremlin")
+	{
+		local float stealdone;
+		stealdone = #FALSE;
+		
+		#ifndef MAD_MONSTERS
+		if (other.classname == "player") // ADDED APRIL 2020
+		if (!Teammate(other, self)) // STAL backport: our Teammate(a, b)
+		//if (!(other.classname == "player" && Teammate(self.team_no,other.undercover_team)))
+		if (other.undercover_team != self.team_no)
+		{
+		#endif		
+			// Gremlin's steal stuff
+			local entity oenemy;
+			oenemy = self.enemy;
+			self.enemy = other;
+			GremlinAttemptWeaponSteal(#GREMLIN_CHANCE_STEALSUCCESS_ONTOUCH);
+			self.enemy = oenemy;
+			stealdone = #TRUE;
+		#ifndef MAD_MONSTERS
+		}		
+		#endif
+		
+		if (!stealdone && self.event == "attacking_owner" && self.real_owner == other)
+		{
+			// Gremlin's steal stuff
+			local entity oenemy;
+			oenemy = self.enemy;
+			self.enemy = other;
+			GremlinAttemptWeaponSteal(#GREMLIN_CHANCE_STEALSUCCESS_ONTOUCH);
+			self.enemy = oenemy;
+			stealdone = #TRUE;
+		}
+
+		if (!stealdone && self.event == "attacking_teammate" && Teammate(other, self) && other.classname == "player")
+		{
+			// Gremlin's steal stuff
+			local entity oenemy;
+			oenemy = self.enemy;
+			self.enemy = other;
+			GremlinAttemptWeaponSteal(#GREMLIN_CHANCE_STEALSUCCESS_ONTOUCH);
+			self.enemy = oenemy;
+		}
+	}
+
+
     if (self.tfstate & #TFSTATE_INFECTED)
     {
         if (other.classname == "player")
@@ -2076,6 +2383,9 @@ void() MonsterTouch =
     }
 };
 
+void() dog_walk1;
+void() dog_stand1;
+
 //=========================================================================
 // The following is used to "route" any monster to appropiate animation
 
@@ -2091,6 +2401,8 @@ void (entity themonster) PutMonsterStand =
         themonster.think=fish_stand1;     
     else if (themonster.classname=="monster_gremlin")
         themonster.think=gremlin_main_stand;
+	else if (themonster.classname == "monster_dog")
+		themonster.think = dog_stand1;
 };
 
 void (entity themonster) PutMonsterWalk =
@@ -2105,6 +2417,8 @@ void (entity themonster) PutMonsterWalk =
         themonster.think=fish_walk1;  
     else if (themonster.classname=="monster_gremlin")
         themonster.think=gremlin_main_walk;
+	else if (themonster.classname == "monster_dog")
+		themonster.think = dog_walk1;
 };
 
 //=====================================================
@@ -2113,6 +2427,17 @@ void (entity themonster) PutMonsterWalk =
 void (entity themonster) MonsterIdle =
 {
     if (themonster.health <= 0) return;
+
+	if (themonster.classname == "monster_dog")
+	{
+		if (themonster.movetarget)
+		{
+			PutMonsterWalk(themonster);
+			themonster.nextthink = time + 0.1;
+			themonster.goalentity = themonster.movetarget;
+			return;
+		}
+	}
 
     if (themonster.penance_time == 0) // Stand
     {
@@ -2483,6 +2808,8 @@ float(entity monster) GetHPforMeat =
         }
         else
             hp = rint(#SHAMBLER_MIN_HP + ((#SHAMBLER_MAX_HP - #SHAMBLER_MIN_HP)*(meatused/#SHAMBLER_MAX_MEAT)));
+
+		monster.#stamina_lvl = meatused/#SHAMBLER_MAX_MEAT; // September 2020
     }
     else if (type == #MONSTER_GREMLIN)
     {
@@ -2493,6 +2820,8 @@ float(entity monster) GetHPforMeat =
         }
         else
             hp = rint(#GREMLIN_MIN_HP + ((#GREMLIN_MAX_HP - #GREMLIN_MIN_HP)*(meatused/#GREMLIN_MAX_MEAT)));
+
+		monster.#stamina_lvl = meatused/#GREMLIN_MAX_MEAT; // September 2020
     }
     else if (type == #MONSTER_DEMON)
     {
@@ -2503,6 +2832,8 @@ float(entity monster) GetHPforMeat =
         }
         else
             hp = rint(#DEMON_MIN_HP + ((#DEMON_MAX_HP - #DEMON_MIN_HP)*(meatused/#DEMON_MAX_MEAT)));
+
+		monster.#stamina_lvl = meatused/#DEMON_MAX_MEAT; // September 2020
     }
     else if (type == #MONSTER_SCRAG)
     {
@@ -2513,6 +2844,8 @@ float(entity monster) GetHPforMeat =
         }
         else
             hp = rint(#SCRAG_MIN_HP + ((#SCRAG_MAX_HP - #SCRAG_MIN_HP)*(meatused/#SCRAG_MAX_MEAT)));
+
+		monster.#stamina_lvl = meatused/#SCRAG_MAX_MEAT; // September 2020
     }
 //    else if (type == #MONSTER_FISH)
 	else
@@ -2524,6 +2857,8 @@ float(entity monster) GetHPforMeat =
         }
         else
             hp = rint(#FISH_MIN_HP + ((#FISH_MAX_HP - #FISH_MIN_HP)*(meatused/#FISH_MAX_MEAT)));
+
+		monster.#stamina_lvl = meatused/#FISH_MAX_MEAT; // September 2020
     }
 
     // Decrease our used meat ammount
@@ -2579,6 +2914,8 @@ void() monster_head_touch =
                 sprint(other,#PRINT_HIGH," piranha");
             else if (self.increase_team1 == #MONSTER_ARMY)            
                 sprint(other,#PRINT_HIGH,"n army soldier");
+			else if (self.increase_team1 == #MONSTER_DOG)            
+                sprint(other,#PRINT_HIGH," dog");
             else sprint(other,#PRINT_HIGH," monster"); // default, shouldnt be used anyway
 
             sprint(other,#PRINT_HIGH," head\n");
@@ -2957,6 +3294,11 @@ float(entity ai_entity) AI_Regenerate =
         heal = #AURA_ARMY_REGEN;
         rate = #AURA_ARMY_REGENRATE;
     }
+	else if (ai_entity.#monster_type == #MONSTER_DOG)
+	{
+		heal = #DOG_REGEN;
+		rate = #DOG_REGENRATE;
+	}
 
     if (ai_entity.aura == #AURA_REGEN && ai_entity.#monster_type != #MONSTER_ARMY)
         heal = heal * #AURA_MONSTER_REGEN_FACTOR;

@@ -23,6 +23,8 @@ void() Indicator_Update; //STAL: Friend/foe
 void(entity p) Indicator_Remove; //STAL: Friend/foe
 void() JK_PreThink; // STAL: JK = Jump Kit
 void() ZG_CarriedPreThink;
+void() Idle_Start;
+void() Idle_Check;
 float() JK_AirJump;
 void() JK_PostThink;
 void() JK_StopRun;
@@ -373,6 +375,8 @@ void() SetChangeParms =
         parm16 = self.max_health;
 #endif
         parm17 = self.cutf3_items; // STAL: Nail/Rail upgrades
+        parm23 = voted_money; // STAL backport: June 2024, the money the class was built with
+        parm24 = self.spec_options; // STAL backport: parm9 byte 3 in modern Prozac
         return;
     }
     // === END BACKPORT ===
@@ -425,6 +429,7 @@ void() SetChangeParms =
 #ifdef QUAKE_WORLD
     parm15 = self.admin_flag;
 #endif
+    parm24 = self.spec_options; // STAL backport: parm9 byte 3 in modern Prozac
 };
 
 void() SetNewParms =
@@ -751,6 +756,13 @@ void() DecodeLevelParms =
         career.max_health = parm8 - (floor(parm8 / 16) * 16);   // low nibble
         career.custom_speed = floor(parm8 / 16);                // high nibble
         career.armorvalue = parm16;  // hijacked field: holds original max_health
+
+        // STAL backport: a class bought with voted money stays on its map
+        if (parm23 > custom_money)
+        {
+            sprint(self, #PRINT_HIGH, "Your class was built with voted money, build a new one!\n");
+            dremove(career);
+        }
     }
     else
     {
@@ -1054,6 +1066,8 @@ void() DecodeLevelParms =
 	if (parm15)
 		self.admin_flag = parm15; //CH Admin status :)
 #endif
+	if (parm24)
+		self.spec_options = parm24; // June 2023
 };
 
 // STAL BACKPORT: rebuild maxammo_* from saved class fields
@@ -2054,6 +2068,10 @@ void() ClientKill =
 		return;
 	}
 
+	#ifndef CAMLOOK_DISABLED
+	SwitchMeFromCamera(self);
+	#endif
+
 	if (prematch < time)
 	{
 		bprint (#PRINT_MEDIUM, self.netname);
@@ -2555,6 +2573,7 @@ void() PutClientInServer =
 	self.touch = player_touch;
 	self.classname = "player";
 	Award_Spawn(); // STAL: awards, life length
+	Idle_Start(); // STAL: idle players to observer
 	if (self.playerclass != #PC_CUSTOM)
 	{
 		self.max_health = 100;
@@ -2586,6 +2605,7 @@ void() PutClientInServer =
 	// OfN
 	self.has_holo = 0;
 	self.is_killed = #FALSE;
+	self.neo_camjump = #FALSE; // STAL: Neo's camera jump, once a life
 
 	// STAL: clear rtd cooldown on respawn so player can
 	// immediately use `rtd` cmd or pick up a die after
@@ -2884,6 +2904,7 @@ void() PutClientInServer =
 	//WK Give them invincibility if they are a normal class or bought it
     //STAL 2026-05-06: No RG for stock classes when Neo Mode is enabled (already 
     //disabled in custom menu for custom playerclasses)
+	if (!respawnguard_off) // Late November 2021
 	if ((self.playerclass >= #PC_SCOUT && self.playerclass <= #PC_RANDOM && !neo) ||
 	self.tf_items & #NIT_RESPAWN_GUARD) {
 		self.items = self.items | #IT_INVULNERABILITY; // prozac 48cddff: was + not |
@@ -3419,6 +3440,8 @@ void() PlayerPreThink =
 	if (self.flags & #FL_FINALIZED)
 		return;
 
+	Idle_Check(); // STAL: no class for too long, go to observer
+
 	//WK 4/27/7 Save our last frame's velocity for player_touch ramming.
 	self.last_frame_velocity = self.velocity;
 
@@ -3522,6 +3545,7 @@ void() PlayerPreThink =
 	//WK Supercharged observer mode!
 	if (self.playerclass == #PC_UNDEFINED)
 	{
+		self.maxspeed = 0; // STAL: no wasd, fly by holding fire
 		if (self.button0)
 		{
 			//WK Nifty code to push through walls only if we really want to
@@ -3578,7 +3602,7 @@ void() PlayerPreThink =
         }
         // END BACKPORT 
 */
-        if ((self.button2 || self.velocity_z > 0) && self.current_menu == #MENU_CLASS)
+        if (self.button2 && self.current_menu == #MENU_CLASS) // STAL: flying up is not jump
         {
             // === BACKPORT: jump-to-resume career ===
             if (!self.button0)
@@ -3873,7 +3897,12 @@ void() CheckPowerups =
 		self.modelindex = modelindex_eyes;
 	}
 	else
+	{ // September 2020
+		if (self.is_cameraviewing)
+			self.modelindex = modelindex_null;
+		else
 		self.modelindex = modelindex_player;	// don't use eyes
+	}
 
 	// invincibility
 	if (self.invincible_finished)
@@ -4300,6 +4329,7 @@ void() ClientConnect =
 
 	self.goal_activation = #FALSE; // Job initialized flag
 	self.airstrike_ready = #FALSE; // August 2020 - Airstrike flag
+	self.is_cameraviewing = #FALSE; // September 2020
 	self.airstrike_time = 0; // August 2020
 	self.#runes = 0; // Runes, 0 = none
 
@@ -4371,6 +4401,12 @@ void() ClientConnect =
 
 	//- OfN Player joined event
 	PlayerJoined();
+
+	// June 2023 - Check for vote cheat with multiple clients from same ip
+	if (IsSuspicious(self))
+		self.cutf2_flags = self.cutf2_flags | #CUTF2_SUSPICIOUS;
+	else
+		self.cutf2_flags = self.cutf2_flags - (self.cutf2_flags & #CUTF2_SUSPICIOUS);
 };
 
 /*
@@ -4395,6 +4431,9 @@ void() ClientDisconnect =
 	if (gameover)
 		return;
 #endif
+
+	// September 2020
+	SwitchFromCamera(#FALSE);
 
 	Indicator_Remove(self);	// STAL: friend/enemy triangle
 	JK_StopRun(); // STAL: Jump Kit stand-in for bodyswap

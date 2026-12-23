@@ -448,6 +448,16 @@ void() grunty_rocket =
 	}
 };
 
+// October 2023 Gets the nail speed for our soldier
+float() GetGruntyNailSpeed =
+{
+	local float nail_speed; // October 2023
+
+	nail_speed = 1100+1100*(self.has_sensor/17); // STAL backport: CuTF 09 rank-based speed kept
+
+	return nail_speed;
+};
+
 //- ofn - this to compensate no prediction
 //- GRUNTY'S NAILS GO FASTER AS HIS RANK IS INCREASED (upto 2200)-//
 void(vector org, vector dir) grunty_spike =
@@ -468,7 +478,8 @@ void(vector org, vector dir) grunty_spike =
 	setsize (newmis, #VEC_ORIGIN, #VEC_ORIGIN); 	
 	setorigin (newmis, org);
 
-	newmis.velocity = dir*(1100+1100*(self.has_sensor/17));
+//	newmis.velocity = dir*(1100+1100*(self.has_sensor/17));
+	newmis.velocity = dir * GetGruntyNailSpeed();
 };
 
 // Grunty uses the nailgun
@@ -521,6 +532,8 @@ vector () Grunty_LeadShot =
 {
 	local vector pvel, dir, loc;//, lead;
 	local vector src, targ;
+	local vector lead_dir, final_dir; // October 2023
+	local float mspeed;
 	
 	src = self.origin + '0 0 16';
 	targ = self.enemy.origin;
@@ -577,8 +590,16 @@ vector () Grunty_LeadShot =
 	}
 
 	dir = normalize (loc - src);
-	
-	return dir;
+
+	if (self.current_weapon == #WEAP_NAILGUN)
+		mspeed = GetGruntyNailSpeed();
+	else
+		mspeed = 900; // STAL backport: CuTF 09 rocket speed
+
+	lead_dir = LeadShot(src, loc, self.enemy.velocity, mspeed); // STAL backport: leads Gizmo's aim spot
+	final_dir = InterpolateDirs(dir, lead_dir, random());
+
+	return final_dir;
 };
 
 /* ---------------------------------------------------------------------------------- */
@@ -683,6 +704,12 @@ entity( entity scanner ) LookAroundGrunty = {
 			// Gizmo - use this function instead of the code commented out below
 			if ( IsValidGruntyTarget( client, scanner ) )
 				return client;
+
+			#ifndef CAMLOOK_DISABLED
+			// April 2022
+			if (IsEnemyDummie(client, scanner))
+				return client;
+			#endif
 		}
 		
 		client = client.chain;
@@ -720,7 +747,9 @@ void() GruntyScanTargets =
 	local string	st;
 
 	if (self.enemy != world)
-		if (self.enemy.health <= 0 || !self.enemy.is_connected)
+		//if (self.enemy.health <= 0 || !self.enemy.is_connected)
+		// September 2020
+		if ((self.enemy.health <= 0 || !self.enemy.is_connected) && self.enemy.classname != "cam_dummie")
 		{
 
 			self.enemy = world;
@@ -811,11 +840,16 @@ void() GruntyScanTargets =
 		if (targ == world)
 			return;
 
+		local string tstr; // OfN - September 2020
+		tstr = targ.netname;
+		if (targ.classname == "cam_dummie")
+			tstr = targ.real_owner.netname;
+
 		if (!self.is_detpacking || ceasefire)//infokey(world,"ceasefire")=="on")
 		{
 			if (!IsBuilding(targ) && self.super_time < time && targ.netname != "land_mine")
 			{
-				st = strcat("i can see ",targ.netname);
+				st = strcat("i can see ",tstr);// September 2020 // ,targ.netname);
 				st = strcat(st," around there...\n");
 
 				PrintFromSoldier(self,self.real_owner,st,#PRINT_HIGH);
@@ -831,7 +865,7 @@ void() GruntyScanTargets =
 			//local string targetstr;
 			//targetstr=GetEnemyName(targ);//targ.netname;
 
-			st = strcat("Target ",targ.netname);
+			st = strcat("Target ",tstr);// September 2020 //,targ.netname);
 			st = strcat(st, " spotted!\n Engaging target...\n");
 			PrintFromSoldier(self,self.real_owner,st,#PRINT_HIGH);
 

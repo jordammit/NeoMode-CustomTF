@@ -88,6 +88,14 @@ void () Grapple_Track =
 			return;
 		}
 
+		#ifndef CAMLOOK_DISABLED
+		if (IsInCameraView(self.enemy))
+		{
+			Reset_Grapple(self);
+			return;
+		}
+		#endif
+
 	//WK
 	  if (self.enemy.classname == "player" && Teammate(self.enemy, self.owner)) {
 		Reset_Grapple (self);
@@ -311,6 +319,11 @@ void () Anchor_Grapple =
 
 	self.velocity = '0 0 0';
 	self.avelocity = '0 0 0';
+
+	#ifndef CAMLOOK_DISABLED
+	if (IsDummie(other))
+		other = SwitchDummie(other);
+	#endif
 
 	// conveniently clears the sound channel of the CHAIN1 sound,
 	// which is a looping sample and would continue to play. Tink1 is

@@ -61,6 +61,9 @@ wizard.qc
 fish.qc
 gremlin.qc
 
+dog.qc
+zombie.qc
+
 
 haxxx.qc
 
@@ -114,7 +117,9 @@ airstrke.qc
 hl_break.qc
 hl_push.qc
 multfrag.qc
+camlook.qc
 miniturr.qc
+ccenter.qc
 neo.qc
 vwep.qc
 indicator.qc
@@ -123,6 +128,7 @@ colortxt.qc
 zg_gun.qc
 aagun.qc
 jumpkit.qc
+idleobs.qc
 awards.qc
 
 #endlist

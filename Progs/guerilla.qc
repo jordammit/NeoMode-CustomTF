@@ -538,6 +538,9 @@ void() GuerillaExplode =
 			   
 			   while (te)
 			   {
+			   	#ifndef CAMLOOK_DISABLED
+			   	te = SwitchDummieInList(te); // STAL backport: modern Prozac acts on the stand-in's player
+			   	#endif
 					if (te.classname == "player")
 					if (CanDamage (te, self))
 					if (te.health > 0)
@@ -818,7 +821,7 @@ void() GuerillaThink = //Every second see if we have enemy nearby
 	}
 	head = findradius(self.origin,#GUERILLA_RADIUS);//OfN it was 150
 	while (head != world && !finished) {
-		if (head.classname == "player" && head.health > 0)
+		if (head.classname == "player" && head.health > 0 && !head.is_cameraviewing)
 		{
 			if (head.playerclass != #PC_UNDEFINED) // skip Observers
 			{
@@ -868,6 +871,15 @@ void() GuerillaThink = //Every second see if we have enemy nearby
 			GuerillaExplode();
 			finished = 1;
 		}
+		#ifndef CAMLOOK_DISABLED
+		else if (IsDummie(head)) // STAL backport: nested, cpqccx sees only the last call of an expression
+		if (!Teammate(head.real_owner, self.owner))
+		if (CanDamage(head,self)) {
+			self.has_tesla = 1; //- display no message on GuerillaExplode
+			GuerillaExplode();
+			finished = 1;
+		}
+		#endif
 		head = head.chain;
 	}
 	//if (finished && self.has_sensor)
@@ -893,7 +905,12 @@ void() GuerillaTouch =
 		return;
 	#endif
 
-	if (other.classname == "player")
+	#ifndef CAMLOOK_DISABLED
+	if (IsDummie(other))
+		other = SwitchDummie(other);
+	#endif
+
+	if (other.classname == "player" && !other.is_cameraviewing)
 	if (other.health > 0)
 	if (other.is_connected)
 	{

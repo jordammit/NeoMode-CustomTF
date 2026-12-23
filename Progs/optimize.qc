@@ -174,6 +174,8 @@ float(entity targ, entity checker, float chkvis, float chkrng, float istesla, fl
 			return #FALSE;
 		if (!targ.is_connected)
 			return #FALSE;
+		if (targ.is_cameraviewing)
+			return #FALSE;
 
 		if (teamplay) {
 			if (Teammate(targ, checker)) {
@@ -953,6 +955,129 @@ float(entity e1, entity e2) DistanceBetween =
 	res = vlen(e1.origin - e2.origin);
 
 	return res;
+};
+
+//===============================================================================================================
+// Calculates the direction a projectile should lead to, predicting position of enemy given its velocity
+
+vector(vector org, vector enorg, vector envel, float speedm) LeadShot =
+{
+	local float t;
+	local vector d, result;
+	
+	t = vlen(enorg - org) / speedm;
+	d = enorg + t * envel;
+
+	result = normalize(d - org);
+
+	return result;
+};
+
+//=====================================================================================
+// Lightning effect only sent to one client
+
+void(entity client, vector start, vector end, float ltype) ClientEntLightning =
+{
+	local float lkind;
+	local entity te;
+
+	if (ltype == 1)
+		lkind = #TE_LIGHTNING1;
+	else if (ltype == 2)
+		lkind = #TE_LIGHTNING2;
+	else if (ltype == 3)
+		lkind = #TE_LIGHTNING3;
+	else
+	{
+		lkind = #TE_LIGHTNING1;
+		RPrint("Invalid lightning type on ClientEntLightning()!\n");
+	}
+
+	msg_entity = client;
+	te = spawn();
+	te.origin_x = start_x;
+	te.origin_y = start_y;
+	te.origin_z = start_z;
+	WriteByte (#MSG_ONE, #SVC_TEMPENTITY);
+	WriteByte (#MSG_ONE, lkind);
+	WriteEntity (#MSG_ONE, te);
+	WriteCoord (#MSG_ONE, te.origin_x);
+	WriteCoord (#MSG_ONE, te.origin_y);
+	WriteCoord (#MSG_ONE, te.origin_z);
+	WriteCoord (#MSG_ONE, end_x);
+	WriteCoord (#MSG_ONE, end_y);
+	WriteCoord (#MSG_ONE, end_z);
+	dremove(te);
+};
+
+// STAL: for a findradius loop: a camera stand-in becomes its player, who takes its place in the list
+entity(entity ent) SwitchDummieInList =
+{
+	local entity nxt, plyr;
+	local float isdum;
+
+	isdum = IsDummie(ent);
+	if (!isdum)
+		return ent;
+
+	nxt = ent.chain;
+	plyr = SwitchDummie(ent);
+	plyr.chain = nxt;
+
+	return plyr;
+};
+
+//=======================================================================================
+// Interpolates 2 direction vectors and normalizes result prior return
+
+vector(vector vec1, vector vec2, float value) InterpolateDirs =
+{
+	local vector result;
+
+	result = vec1 + (vec2 - vec1) * value;
+
+	result = normalize(result);
+
+	return result;
+};
+
+// STAL backport: from modern Prozac's particle.qc (STANDARD_PS is MULTICAST_PHS there)
+void(vector org) SpawnKnightSpikeHit =
+{
+	WriteByte (#MSG_MULTICAST, #SVC_TEMPENTITY);
+	WriteByte (#MSG_MULTICAST, #TE_KNIGHTSPIKE);
+	WriteCoord (#MSG_MULTICAST, org_x);
+	WriteCoord (#MSG_MULTICAST, org_y);
+	WriteCoord (#MSG_MULTICAST, org_z);
+	multicast (org, #MULTICAST_PHS);
+};
+
+void(entity caster, vector start, vector end, float ltype) StdLightning =
+{
+	local float lkind;
+
+	if (ltype == 1)
+		lkind = #TE_LIGHTNING1;
+	else if (ltype == 2)
+		lkind = #TE_LIGHTNING2;
+	else if (ltype == 3)
+		lkind = #TE_LIGHTNING3;
+	else
+	{
+		lkind = #TE_LIGHTNING1;
+		RPrint("Invalid lightning type on StdLightning()!\n");
+	}
+
+	WriteByte (#MSG_MULTICAST, #SVC_TEMPENTITY);
+	WriteByte (#MSG_MULTICAST, lkind);
+	WriteEntity (#MSG_MULTICAST, caster);
+	WriteCoord (#MSG_MULTICAST, start_x);
+	WriteCoord (#MSG_MULTICAST, start_y);
+	WriteCoord (#MSG_MULTICAST, start_z);
+	WriteCoord (#MSG_MULTICAST, end_x);
+	WriteCoord (#MSG_MULTICAST, end_y);
+	WriteCoord (#MSG_MULTICAST, end_z);
+    multicast (start, #MULTICAST_PHS);
 };
 
 //=======================================================================================================

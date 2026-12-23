@@ -44,7 +44,7 @@ float modelindex_eyes, modelindex_player, modelindex_null;
 void(float inAuto) W_FireMedikit;
 void(float inAuto) TeamFortress_ID;
 void(float range,float inAuto) TeamFortress_Scan;
-void(float points, float type) custom_demon_create;
+void(float points, float type, entity s_ent) custom_demon_create;
 void() kill_my_demons;
 void() player_assaultcannondown1;
 void (entity rhook) Reset_Grapple;
@@ -326,6 +326,7 @@ void() ChaplanInspire = {
 			}
 		}
 		else if (head.classname == "player" &&	//Person who is...
+			   !head.is_cameraviewing &&
 			   head.health > 0 && // OfN Alive
 			   Teammate(head, self) && //Same Team
 			   head != self &&			//Not me
@@ -715,6 +716,11 @@ void() JobJudoka =
 		return;
 	}
 
+	#ifndef CAMLOOK_DISABLED
+	if (IsDummie(trace_ent))
+		trace_ent = SwitchDummie(trace_ent);
+	#endif
+
 	
 	if (trace_ent)
 	if (trace_ent.classname == "player") {
@@ -748,7 +754,7 @@ void() JobJudoka =
 		}
 	}
 
-	if (trace_ent.classname == "player" && !Teammate(trace_ent, self) && trace_ent.playerclass != #PC_UNDEFINED)
+	if (trace_ent.classname == "player" && !Teammate(trace_ent, self) && trace_ent.playerclass != #PC_UNDEFINED && !trace_ent.is_cameraviewing)
 	{
 		if (trace_ent.current_weapon == #WEAP_SNIPER_RIFLE && trace_ent.cutf2_items & #CUTF2_SHINIGAMI) {
 			sprint(self,#PRINT_HIGH,"He is wielding the Shinigami, and cannot be disarmed!\n");

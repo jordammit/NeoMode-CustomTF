@@ -5,7 +5,7 @@
  ProZac Message Of The Day (MOTD) and un/related stuff :)
 =========================================================*/
                                              // v2608w1
-#define MSG_OFTEN_CUTFVERSION "Running Îåï Íïäå ö”˜’š÷“\nForked from progs build 272 Û02¯02¯2009İ\n"
+#define MSG_OFTEN_CUTFVERSION "Running Îåï Íïäå ö”™’“÷“\nBuilt from a combination of the following progs:\n build 272 Û02¯02¯2009İ\n build 418 Û09¯11¯2026İ"
 
 #define MSG_INFO "\nType ¢cmd help¢ to see additional client commands.\n"
 
@@ -60,21 +60,30 @@ void() PrintProzacMOTD =
 	self.#cprint_fx = self.#cprint_fx + 1;
 };
 
-void() PrintProzacIntro =
+void(float helpinfo) PrintProzacIntro =
 {
-	if (!no_votemap && !no_punish)
-		sprint(self,#PRINT_HIGH,"\nVoting You can issue a vote by using the ¢VoteMap¢ and ¢Punish¢ aliases.\n");
-	else
+	if (helpinfo)
 	{
-		if (!no_punish)
-			sprint(self,#PRINT_HIGH,"\nVoting You can issue a vote by using ¢VoteMap¢ alias.\n");
-		else if (!no_votemap)
-			sprint(self,#PRINT_HIGH,"\nVoting You can issue a vote by using ¢Punish¢ alias.\n");
+		if (!no_votemap && !no_punish)
+			sprint(self,#PRINT_HIGH,"\nVoting You can issue a vote by using the ¢VoteMap¢ and ¢Punish¢ aliases.\n");
+		else
+		{
+			if (!no_votemap) // STAL backport: March 2024 fix, the two hints were swapped
+				sprint(self,#PRINT_HIGH,"\nVoting You can issue a vote by using ¢VoteMap¢ alias.\n");
+			else if (!no_punish)
+				sprint(self,#PRINT_HIGH,"\nVoting You can issue a vote by using ¢Punish¢ alias.\n");
+		}
 	}
+
+	local string infostr;
+	infostr = "";
+
+	if (helpinfo)
+		infostr = #MSG_INFO;
 
 	//sprint(self, #PRINT_HIGH, #MSG_INFO, "\n",#MSG_OFTEN_CUTFVERSION, "\nŸ ", #MSG_CUTFVERSION, " Ÿ\n       Éîæïòíáôéïî èïíåğáçå:\n     www®telefragged®com¯shaka\nŸ\n\n");
 	// PZ: Changed from www.customtf.org/forums to quakeworld.nu/wiki/Prozac-TF, and added Prozac Discord invitation link.
-	sprint(self, #PRINT_HIGH, #MSG_INFO, "\n", #MSG_OFTEN_CUTFVERSION, #MSG_NEO_ON, #MSG_CUTFVERSION, " Ÿ\n          Éîæïòíáôéïî èïíåğáçå:\n       quakeworld®nu¯wiki¯Prozac-TF\n            discord®gg¯fp9sSZ5\nŸ\n");
+	sprint(self, #PRINT_HIGH, infostr, "\n", #MSG_OFTEN_CUTFVERSION, #MSG_NEO_ON, #MSG_CUTFVERSION, " Ÿ\n          Éîæïòíáôéïî èïíåğáçå:\n       quakeworld®nu¯wiki¯Prozac-TF\n            discord®gg¯fp9sSZ5\nŸ\n");
 
 	// PZ - Attackers Go Red mode
 	if (agr) { AGR_introducePlayer(); sprint(self, #PRINT_HIGH, "\n"); }
@@ -82,3 +91,9 @@ void() PrintProzacIntro =
 	// for Neo mode
 	if (neo) { Neo_introducePlayer(); sprint(self, #PRINT_HIGH, "\n"); }
 };
+
+#ifdef COMMAND_CENTER
+.entity ccenter;
+void() CC_Display;
+void(float inp) CC_Input;
+#endif

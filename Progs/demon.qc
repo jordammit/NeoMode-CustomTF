@@ -1,4 +1,4 @@
-void (float points, float type) custom_demon_create;
+void (float points, float type, entity s_ent) custom_demon_create;
 void () custom_demon_precache;
 void () custom_grunt_die;
 void () custom_shambler_die;

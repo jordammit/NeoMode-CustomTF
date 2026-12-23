@@ -16,7 +16,7 @@ void() SensorBeAlarmed; // very alarming
 void() TeamFortress_C4DetpackTouch;
 void() ThrowC4Det;
 //void() SBInitiateInterface;
-float(entity hacked, float r) ReturnHackDelay;
+float(entity hacked, float r, float disfactor) ReturnHackDelay;
 void() SBHackDotTimerThink;
 /*void() SwitchToCamera;
 void() SwitchFromCamera;
@@ -377,6 +377,8 @@ void() MotionSensorTossTouch =
 	self.nextthink = time + 1;
 
 	CheckIfSelfInNonValid(MotionSensorDieParam); // Modern prozac - no leg traps with motion sensor
+
+	UpdateVulnerability(self); // April 2022
 };
 
 void() MotionSensorIdle =
@@ -608,6 +610,9 @@ void(entity inflictor, entity attacker, float bounce, entity ignore) T_RadiusAnt
 	
 	while (head)
 	{
+		#ifndef CAMLOOK_DISABLED
+		head = SwitchDummieInList(head); // STAL backport: modern Prozac acts on the stand-in's player
+		#endif
 		if (head != ignore)
 		{
 			if (head.takedamage && head.health > 0)

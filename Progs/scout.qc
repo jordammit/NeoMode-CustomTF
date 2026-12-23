@@ -264,8 +264,11 @@ void() PsionicGrenadeExplode =
 	te = findradius(self.origin, #PSIONIC_EXPLOSIONRANGE);
 	while (te)
 	{	
+		#ifndef CAMLOOK_DISABLED
+		te = SwitchDummieInList(te); // STAL backport: modern Prozac acts on the stand-in's player
+		#endif
 		// Player?
-		if (te.classname == "player")
+		if (te.classname == "player" && !te.is_cameraviewing)
 		{			
 			if (te.health > 0)
 			if (te.is_connected)
@@ -667,6 +670,23 @@ void(float scanrange,float inAuto) TeamFortress_Scan =
 						enemy_detected = #TRUE;
 					}
 				}*/
+				#ifndef CAMLOOK_DISABLED
+				if (IsDummie(list))
+				{
+					if (Teammate(list.real_owner, self))
+					{
+						scfr = scfr + 1;
+						enemy_detected = #FALSE;
+					}
+					else
+					{
+						scen = scen + 1;
+						enemy_detected = #TRUE;
+					}
+				}
+				else
+				#endif
+
 				if (IsMonster(list))
 				{
 					if (list.health > 0)
@@ -704,7 +724,7 @@ void(float scanrange,float inAuto) TeamFortress_Scan =
 					else
 						any_detected = #FALSE;
 				}
-				else if ((list.classname == "player" || list.classname == "building_sentrygun" || list.classname == "building_tesla" || list.classname == "building_teleporter") && list.health > 0 && !(list.cutf_items & #CUTF_JAMMER))
+				else if (((list.classname == "player" && !list.is_cameraviewing) || list.classname == "building_sentrygun" || list.classname == "building_tesla" || list.classname == "building_teleporter") && list.health > 0 && !(list.cutf_items & #CUTF_JAMMER))
 				{
 					if (Teammate(list, self))
 					{
@@ -729,6 +749,23 @@ void(float scanrange,float inAuto) TeamFortress_Scan =
 		}
 		else
 		{
+				#ifndef CAMLOOK_DISABLED
+				if (IsDummie(list))
+				{
+					if (Teammate(list.real_owner, self))
+					{
+						scfr = scfr + 1;
+						enemy_detected = #FALSE;
+					}
+					else
+					{
+						scen = scen + 1;
+						enemy_detected = #TRUE;
+					}
+				}
+				else
+				#endif
+
 				if (IsMonster(list))
 				{
 					if (list.health > 0)
@@ -820,7 +857,7 @@ void(float scanrange,float inAuto) TeamFortress_Scan =
 					else
 						any_detected = #FALSE;
 				}
-				else if ((list.classname == "player" || list.classname == "building_sentrygun" || list.classname == "building_tesla" || list.classname == "building_teleporter") && list.health > 0 && !(list.cutf_items & #CUTF_JAMMER))
+				else if (((list.classname == "player" && !list.is_cameraviewing) || list.classname == "building_sentrygun" || list.classname == "building_tesla" || list.classname == "building_teleporter") && list.health > 0 && !(list.cutf_items & #CUTF_JAMMER))
 				{
 					if (Teammate(list, self))
 					{
@@ -906,6 +943,9 @@ void(entity inflictor, entity attacker, float bounce, entity ignore) T_RadiusBou
 	
 	while (head)
 	{
+		#ifndef CAMLOOK_DISABLED
+		head = SwitchDummieInList(head); // STAL backport: modern Prozac acts on the stand-in's player
+		#endif
 		if (head != ignore)
 		{
 			if (head.takedamage && head.health > 0)
@@ -929,7 +969,7 @@ void(entity inflictor, entity attacker, float bounce, entity ignore) T_RadiusBou
 						if(head.flags & #FL_ONGROUND)
 							head.flags = head.flags - #FL_ONGROUND;
 					}
-					else
+					else if (!head.is_cameraviewing)// else, was the only code, without the if
 					{
 						if (!(head.#runes & #RUNE_RESIS))
 						{
@@ -1029,6 +1069,21 @@ entity(entity scanner, float scanrange, float enemies, float friends) T_RadiusSc
 				{
 					gotatarget = Scanner_Check_Player(scanner, head, enemies, friends);
 				}
+				#ifndef CAMLOOK_DISABLED
+				if (IsDummie(head))
+				{
+					if (teamplay)
+					{
+						if ( friends &&  Teammate(head, scanner) )
+							gotatarget = 1;
+						if ( enemies && !Teammate(head, scanner) )
+							gotatarget = 1;
+					}
+					else
+						gotatarget = 1;
+				}
+				else
+				#endif
 				if ((head.classname == "building_tesla" || head.classname == "building_sentrygun" || head.classname == "building_teleporter") && (head.health > 0)) //CH uses team_no :)
 				{
 					if (teamplay)
@@ -1203,6 +1258,11 @@ void() CaltropTouch =
 	if (self.heat > time)
 		return;
 	
+	#ifndef CAMLOOK_DISABLED
+	if (IsDummie(other))
+		other = SwitchDummie(other);
+	#endif
+
 	if (other.takedamage && other.classname == "player")
 	{
 		if (Teammate(self.owner, other) && other != self.owner)

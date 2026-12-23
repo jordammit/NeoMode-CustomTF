@@ -126,6 +126,7 @@ entity (entity crusader) Crusader_FindIdiot =
 	local entity matched;
 	local vector store;
 	local float matchlevel, oldmatch;
+	local float isdum; // STAL: cpqccx sees only the last call of an expression
 	
 	matchlevel = 0;
 	matched = crusader;
@@ -134,7 +135,8 @@ entity (entity crusader) Crusader_FindIdiot =
 	guy = findradius(crusader.origin, 250);
 	while (guy)
 	{
-		if ((guy.classname == "player" && guy.health > 0) || IsMonster(guy))
+		isdum = IsDummie(guy);
+		if ((guy.classname == "player" && !guy.is_cameraviewing && guy.health > 0) || IsMonster(guy) || isdum)
 		{
 			//WK 8/4/7 Fix crusader bug allowing giving aura through walls
 			traceline (crusader.origin, guy.origin, #TL_BSP_ONLY, crusader);
@@ -175,6 +177,11 @@ void(float aur) AddAura =
 	
 	targ = Crusader_FindIdiot(self);
 	
+	#ifndef CAMLOOK_DISABLED
+	if (IsDummie(targ))
+		targ = targ.real_owner;
+	#endif
+	
 	#ifndef CRUSADER_TEST
 	if (self == targ)
 	{
@@ -191,6 +198,13 @@ void(float aur) AddAura =
 
 	if (IsMonster(targ))
 	{
+        // ADDME/FIXME: Allow auras on dogs
+		if (targ.classname == "monster_dog")
+		{
+			sprint(self, #PRINT_HIGH, "You cannot bestow an aura to a dog!\n");
+			return;
+		}
+		
 		if (aur == #AURA_HASTE)
 		{
 			if (targ.classname == "monster_army")
@@ -389,6 +403,14 @@ void() CrusaderAddInvisibility =
 	
 	targ = Crusader_FindIdiot(self);
 	
+	#ifndef CAMLOOK_DISABLED
+	if (IsDummie(targ))
+	{
+		sprint(self, #PRINT_HIGH, "This guy is too concentrated on his security camera\n");
+		return;
+	}
+	#endif
+	
 	if (self == targ)
 	{
 		sprint(self, #PRINT_HIGH, "There is nobody there to bestow an aura upon\n");
@@ -498,6 +520,7 @@ void() CrusaderMassHeal =
 	{
 		if (te.classname == "player")
 		{
+			if (!te.is_cameraviewing) // April 2022
 			if (te.is_connected)
 			if (te != self) // Skip crusader casting this heal
 			if (te.health > 0) // alive?
@@ -644,6 +667,12 @@ void() CrusaderDispel =
 	te = findradius(self.origin, 1000);
 	while (te)
 	{
+		#ifndef CAMLOOK_DISABLED
+		if (IsDummie(te)) // STAL backport: modern Prozac dispels an enemy stand-in's player
+		if (!Teammate(self, te))
+			te = SwitchDummieInList(te);
+		#endif
+
 		if (!Teammate(self, te))
 			/*if (te.classname == "monster_demon1")
 				TF_T_Damage(te, self, self, 500, 0, #TF_TD_OTHER);

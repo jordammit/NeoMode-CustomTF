@@ -1280,6 +1280,7 @@ void() DropFromCustomClassGen =
 	self.impulse = 0;
 
 	//Make them invincible if they bought respawn protection
+	if (!respawnguard_off) // Late November 2021
 	if (self.tf_items & #NIT_RESPAWN_GUARD) {
 		self.items = self.items | #IT_INVULNERABILITY; // prozac 48cddff: was + not |
 		self.invincible_time = 1;
@@ -2175,6 +2176,9 @@ void() KracGrenadeExplode =
 	te = findradius(self.origin, 150);
 	while (te)
 	{	
+		#ifndef CAMLOOK_DISABLED
+		te = SwitchDummieInList(te); // STAL backport: modern Prozac acts on the stand-in's player
+		#endif
 		if (te != world) {
 		//WK 1/7/7 Krac nerf
 		//Deals 200, tapers off linearly with radius (min 75)
@@ -2185,7 +2189,7 @@ void() KracGrenadeExplode =
 		if (damage < 75) damage = 75;
 		if (te.armorclass & #AT_SAVEMELEE) damage = floor(damage / 2);
 		// Player?
-		if (te.classname == "player" && te.health > 0)
+		if (te.classname == "player" && te.health > 0 && !te.is_cameraviewing)
 		{
 			//WW: Kracs disable detpack
 			oldself = self;
@@ -2768,6 +2772,33 @@ float(entity tester) IsBuilding =
 	return #FALSE;
 };
 
+//===================================================================================
+// Extended IsBuilding() for use with the Command Center
+
+float(entity tester) IsBuildingEx =
+{
+	if (tester.classname == "building_sentrygun")
+		return #BUILDING_SENTRY;
+	if (tester.classname == "building_tesla")
+		return #BUILDING_TESLA;
+	if (tester.classname == "building_dispenser")
+		return #BUILDING_DISPENSER;
+	if (tester.classname == "building_camera")
+		return #BUILDING_CAMERA;
+	if (tester.classname == "building_teleporter")
+		return #BUILDING_TELEPORTER;
+   	if (tester.classname == "building_fieldgen")
+		return #BUILDING_FIELDGEN;
+	if (tester.classname == "building_sensor")
+		return #BUILDING_SENSOR;
+	if (tester.classname == "building_miniturret")
+		return #BUILDING_MINI;
+	if (tester.classname == "monster_turret")// && tester.health > 0)
+		return #BUILDING_MAPT;
+
+	return #BUILDING_NO;
+};
+
 void() UpdateWeaponItems =
 {
 	//#ifdef CUSTOM_PC_USES_ITEMS
@@ -2813,6 +2844,9 @@ float(float inp) CanBuyItem =
 	local float mnu_offset;
 	local float mnu_num;
 	local float itm_num;
+
+	if (respawnguard_off && self.current_menu == #MENU_OPTION && inp == 2)
+		return #FALSE; // STAL backport: Respawn Guard, no dstuff bit reaches this page
 
 	mnu_offset = self.current_menu - #MENU_SNIPER_WEAPON;
 	mnu_num = mnu_offset - (floor(mnu_offset/3))*3;

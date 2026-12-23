@@ -158,7 +158,17 @@ void Con_Printf (char *fmt, ...)
 
 	// dumb error message to log file if
 	if (sv_error)
-		SV_Write_Log(ERROR_LOG, 1, msg);
+	{
+		SV_Write_Log(ERROR_LOG, 1, msg); // This was the only statement on this if before May 2023
+
+		if (sv_errorlog.value)
+		{
+			if (!error_log_file)
+				SV_StartErrorLog();
+
+			SV_WriteToErrorLog(msg);
+		}
+	}
 }
 
 /*

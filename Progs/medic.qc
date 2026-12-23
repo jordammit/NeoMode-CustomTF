@@ -159,7 +159,10 @@ void() BioGrenadeExplode =
 	dier = findradius(self.origin, #BIO_GREN_RADIUS);
 	while (dier)
 	{
-		if (dier.classname == "player" && dier.health > 0) {
+		#ifndef CAMLOOK_DISABLED
+		dier = SwitchDummieInList(dier); // STAL backport: modern Prozac acts on the stand-in's player
+		#endif
+		if (dier.classname == "player" && dier.health > 0 && !dier.is_cameraviewing) {
 			if (CanDamage(dier,self)) {
 				if (dier.takedamage) {
 					BioInfect(dier, self.owner, 1, self); // was 0.7

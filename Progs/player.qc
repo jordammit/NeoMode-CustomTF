@@ -1983,6 +1983,11 @@ void() PlayerDie =
 	local float i,finished;
 	local entity te;
 	//WK Stop orff
+	
+	// September 2020
+	if (self.is_cameraviewing)
+		SwitchFromCamera(#FALSE);
+	
 	//sound (self, #CHAN_MUSIC, "items/r_item1.wav", 0.1, #ATTN_NORM);
 	sound (self, #CHAN_MUSIC, "misc/null.wav", 0.1, #ATTN_NORM);
 	//WK Stop glows!

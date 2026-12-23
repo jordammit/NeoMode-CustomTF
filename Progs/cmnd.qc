@@ -125,6 +125,8 @@ game
 ==========================================================================================*/
 
 float(string mapstr) validatemap;
+void(string subst) SpawnMapListEnt;
+float(float chk_af, float chk_det, float chk_job, float chk_cf, float chk_cam) SelfIsInValidState;
 float(float itemnum, float page, float permanent) DisableItem;
 float(float itemnum, float page, float permanent) EnableItem;
 
@@ -193,6 +195,7 @@ void(string text) CmdMsg =
 	#define CMDHELP_ADMIN_ENDGAME	25
 	#define CMDHELP_ADMIN_CHECK 	26
     #define CMDHELP_ADMIN_SKIN		27
+	#define CMDHELP_ADMIN_SETLEFT	28 // STAL backport
 
 // Voting
 #define CMDHELP_VOTE				32
@@ -203,9 +206,17 @@ void(string text) CmdMsg =
 	#define CMDHELP_MUTE			37
 	#define CMDHELP_CURSE			38
 	#define CMDHELP_CUFF			39
+	// May 2023
+	#define CMDHELP_TIMELIMIT			40
+	#define CMDHELP_EXTEND			41
+	#define CMDHELP_SHRINK			42
+	#define CMDHELP_MISC			43 // December 2023
 
 // Misc
 #define CMDHELP_CHEATER 			64
+#define CMDHELP_TIME				81
+#define CMDHELP_VERSION				82
+#define CMDHELP_MAPLIST				83
 
 // Game commands
 #define CMDHELP_GAME				128
@@ -213,18 +224,33 @@ void(string text) CmdMsg =
 //	  #define CMDHELP_SUMMON		  130
 	#define CMDHELP_SNAME			131
 	#define CMDHELP_DROP			132
+	#define CMDHELP_SETTINGS		133
+	#define CMDHELP_SCORE			134
+	#define CMDHELP_WEAPON			135
+	#define CMDHELP_DISGUISE		136
 
 // Special commands
 #define CMDHELP_SPECIAL 			160
 	#define CMDHELP_GETLIT			161
+	#define CMDHELP_INFO			164
 
 
 //=========================================================================
 // Displays help about specific command or subcommand
 
+float special_cmdhelp; // This TRUE if strcat() is not enough for the help strings
+
 void(string cmdstr, string helpstr, string cmdlist, string finalstr) CmdHelpParse =
 {
 	local string xstr;
+
+	if (special_cmdhelp) // STAL backport: pieces, strcat() stops at 254 characters
+	{
+		cmdlist = colstr(cmdlist,#COLSTR_RED);
+		sprint(self,#PRINT_HIGH,"Command ¢",cmdstr,"¢ description:\n",helpstr);
+		sprint(self,#PRINT_HIGH,"[",cmdlist,"]\n",finalstr);
+		return;
+	}
 
 	xstr = "";
 
@@ -252,16 +278,21 @@ void(string cmdstr, string helpstr, string cmdlist, string finalstr) CmdHelpPars
 	CmdMsg(xstr);
 };
 
-#define CMDS "Help Game Vote Admin Special Cheater"
-#define CMDS_ADMIN_ADMIN "LogOut OnLine Get Team Skin Kick Ban Mute Cuff CeaseFire Use Rtd"
+#define CMDS "Help Game Vote Admin Special Cheater Time MapList Version"
+#define CMDS_ADMIN_ADMIN "LogOut OnLine Get Team Skin Kick Ban Mute Cuff CeaseFire Use Rtd SetLeft SetNext Mask PM EndVote GetError"
 #define CMDS_ADMIN_USER "OnLine Tell LogIn LogOut"
 #define CMDS_BUILD "Sentry Tesla MiniTurret Camera Sensor Teleporter Dispenser FieldGen"
-#define CMDS_GAME "Drop SName Build DelMini" // summon
-#define CMDS_VOTE "Map NextMap Kick Ban Mute Curse Cuff Use"
-#define CMDS_SPECIAL "GetLit GetSky GetHRT"
+#define CMDS_GAME "Drop Weapon Disguise SName Build DelMini Settings Score" // summon
+#define CMDS_WEAPON "Hook Axe Medikit Knife Spanner Rifle AutoRifle PlasmaGun Shotgun SuperShotgun Nailgun LightAssault Grenades Pipes Flamethrower Rocketlauncher Cluster Incendiary Assault Lightning Daedalus Tranq Railgun Mauser Airfist LaserCannon ZGGun SuperNailgun"
+#define CMDS_DISGUISE "Scout Sniper Soldier Demo Medic HWGuy Pyro Spy Engineer"
+#define CMDS_VOTE "Map NextMap Kick Ban Mute Curse Cuff Use TimeLimit Extend Shrink Misc"
+#define CMDS_MISC "FragLimit Night Daylight Money EndGame"
+#define CMDS_SPECIAL "Info GetLit GetSky GetHRT"
 
 void(float command) CmdHelp =
 {
+	special_cmdhelp = #FALSE;
+
 	if (command == #CMDHELP_DEFAULT)
 		CmdHelpParse("","Possible client commands are∫\n",#CMDS,"To get help on specific commands just type ¢cmd help COMMAND¢\n");
 	else if (command == #CMDHELP_BUILD)
@@ -308,8 +339,16 @@ void(float command) CmdHelp =
 		CmdHelpParse("EndGame","Ends the current map.\n","","");
 	else if (command == #CMDHELP_ADMIN_CHECK)
 		CmdHelpParse("Check","Prints information about the specified client.\n","","");
+	else if (command == #CMDHELP_ADMIN_SETLEFT)
+        CmdHelpParse("SetLeft","Adjusts timelimit cvar on server to match the specified time left.\nSyntax∫ cmd admin setleft (desiredTimeLeft)\n","","");
 	else if (command == #CMDHELP_CHEATER)
 		CmdHelpParse("Cheater","Accuses given player of cheating, warning other users and logging it on server.\nSyntax∫ cmd cheater (user) [\"Reasons for accusation\"]\n","","");
+	else if (command == #CMDHELP_TIME)
+        CmdHelpParse("Time","Displays the server local time.\n","","");
+	else if (command == #CMDHELP_MAPLIST)
+		CmdHelpParse("MapList","List available maps, if an argument is given, it displays files matching that substring.\n","","");
+	else if (command == #CMDHELP_VERSION)
+        CmdHelpParse("Version","Displays the version of the running mod.\n","","");
 	else if (command == #CMDHELP_VOTE)
 		CmdHelpParse("Vote","Commands for starting several kind of votes.\nAvaliable vote types are:\n",#CMDS_VOTE,"");
 	else if (command == #CMDHELP_MAP)
@@ -326,16 +365,40 @@ void(float command) CmdHelp =
 		CmdHelpParse("Mute","Proposes to mute the specified client.\nSyntax∫ cmd vote mute (user)\n","","");
 	else if (command == #CMDHELP_CUFF)
 		CmdHelpParse("Cuff","Proposes to cuff the specified player.\nSyntax∫ cmd vote cuff (user)\n","","");
+	else if (command == #CMDHELP_TIMELIMIT)
+        CmdHelpParse("TimeLimit","Starts a vote for setting a new timelimit on current map, a minutes argument should be supplied.\n","","");
+	else if (command == #CMDHELP_EXTEND)
+        CmdHelpParse("Extend","Starts a vote for extending current timelimit, default with no argument is 15 minutes.\n","","");
+	else if (command == #CMDHELP_SHRINK)
+        CmdHelpParse("Shrink","Starts a vote for shrinking current timelimit, default with no argument is 5 minutes.\n","","");
+	else if (command == #CMDHELP_MISC)
+		CmdHelpParse("Misc", "Miscellaneous vote kinds, accepted vote types are:\n", #CMDS_MISC,"In some cases the vote kind requires an obvious parameter.\n");
 	else if (command == #CMDHELP_GAME)
 		CmdHelpParse("Game","Several in-game related commands.\nAvaliable commands are:\n",#CMDS_GAME,"");
 	else if (command == #CMDHELP_SNAME)
 		CmdHelpParse("SName","Displays or changes the custom names for summons and army soldiers.\nSyntax∫ cmd game sname n [\"CustomName\"]\n","","");
 	else if (command == #CMDHELP_DROP)
 		CmdHelpParse("Drop","Drops items, runes or ammo. Depending on what to be dropped a number should be specified.\nSyntax∫ cmd game drop (items|runes|rune n|shells n|nails n|rockets n|cells n)\n","","");
+	else if (command == #CMDHELP_DISGUISE)
+	{
+		special_cmdhelp = #TRUE;
+		CmdHelpParse("Disguise","When having spy features, disguises to enemy color and to the specified class. Only works on maps with 2 teams.\nSyntax∫ cmd game disguise (ClassName)\nValid Class-Names are:\n",#CMDS_DISGUISE,"");
+	}
+	else if (command == #CMDHELP_WEAPON)
+	{
+		special_cmdhelp = #TRUE;
+		CmdHelpParse("Weapon","Selects the specified weapon. The argument this command takes should be a selectable weapon. Valid items are:\n",#CMDS_WEAPON,"");
+	}
+	else if (command == #CMDHELP_SETTINGS)
+		CmdHelpParse("Settings","Display the current game server settings\n","",""); 
+	else if (command == #CMDHELP_SCORE)
+		CmdHelpParse("Score","Displays your current game valuation. Red number means lame, golden means awesome.\n","","");
 	else if (command == #CMDHELP_SPECIAL)
 		CmdHelpParse("Special","Several special actions, a subcommand must be one of:\n",#CMDS_SPECIAL,"");
 	else if (command == #CMDHELP_GETLIT)
 		CmdHelpParse("GetLit","Attempts to download a coloured lighting file for current map, if it exists.\n","","");
+	else if (command == #CMDHELP_INFO)
+        CmdHelpParse("Info","Displays the currently available map \"extra\" files, like LIT, SKY and HRT downloads. The last 2 require PROZAC client support.\n","","");
 };
 
 //========================================================================
@@ -540,6 +603,35 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 	}
 	#endif
 
+	//============ Standarization commands =================
+	if (!strcasecmp(arg1,"version") || !strcasecmp(arg1,"ver"))
+	{
+		PrintProzacIntro(#FALSE); // STAL backport: current compiler being used has no build date strings yet
+		return #TRUE;
+	}
+
+	if (!strcasecmp(arg1,"time"))
+	{
+		local string localtime;
+		localtime = getlocaltime();
+		localtime = colstr(localtime,#COLSTR_NUMBER);
+		localtime = colstr(localtime,#COLSTR_RED);		
+		sprint(self,#PRINT_HIGH,"”ÂÚˆÂÚ local ÙÈÌÂ is ", localtime, "\n");
+		return #TRUE;
+	}
+	if (!strcasecmp(arg1,"maplist"))
+	{
+		if (FindMy(self, "maplist_timer"))
+		{
+			sprint(self, #PRINT_HIGH, "Don't flood-spam the server please!\n");
+			return #TRUE;
+		}
+
+		if (getmaplist(0,arg2))
+			SpawnMapListEnt(arg2);
+		return #TRUE;
+	}
+
 	local entity targ;
 	local string st;
 	local float tmpf, tmpf2;
@@ -590,7 +682,7 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 				else
 				{
 					PrintAdmins(#FALSE,#TRUE); // show our colleagues, if any					 
-					sprint(self,#PRINT_HIGH,"Loginç You logged in as admin.\n");
+					sprint(self,#PRINT_PRIVATE,"Loginç You logged in as admin.\n");
 					PlayClientSound(self,"doors/baseuse.wav");
 					AdminLoggedIn(self);
 					self.admin_flag = #TRUE;
@@ -681,20 +773,20 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 					self.admin_kick = targ; //Set current selected person
 
 					if (self.admin_kick.classname == "spec")
-						sprint(self, #PRINT_HIGH, "√ÏÈÂÓÙ ®Spectator©: ");
+						sprint(self, #PRINT_PRIVATE, "√ÏÈÂÓÙ ®Spectator©: ");
 					else
-						sprint(self, #PRINT_HIGH, "√ÏÈÂÓÙ: ");
+						sprint(self, #PRINT_PRIVATE, "√ÏÈÂÓÙ: ");
 
-					sprint(self, #PRINT_HIGH, self.admin_kick.netname);
-					sprint(self, #PRINT_HIGH, " selected ®");
+					sprint(self, #PRINT_PRIVATE, self.admin_kick.netname);
+					sprint(self, #PRINT_PRIVATE, " selected ®");
 
 					st = ftos(getuid(self.admin_kick));
 					st = colstr(st,#COLSTR_NUMBER);
 
-					sprint(self, #PRINT_HIGH, "’ÛÂÚ…ƒ∫",st," …–∫"); 
+					sprint(self, #PRINT_PRIVATE, "’ÛÂÚ…ƒ∫",st," …–∫"); 
 					st = infokey(self.admin_kick,"ip");
 					st = colstr(st,#COLSTR_NUMBER);
-					sprint(self,#PRINT_HIGH,st,"©\n");
+					sprint(self,#PRINT_PRIVATE,st,"©\n");
 
 					return #TRUE;
 				}
@@ -1099,6 +1191,47 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 					return #TRUE;
 				}
 			}
+			else if (!strcasecmp(arg2,"mask"))// September 2023
+			{
+				if (number_of_teams < 3)
+				{
+					sprint(self,#PRINT_HIGH,"The \"mask\" command only makes sense on games with 3 or 4 teams!\n");
+					return #TRUE;
+				}
+
+				tmpf = stof(arg3);
+				tmpf = floor(tmpf);
+
+				st = ftos(tmpf);
+
+				if (tmpf < 1 || tmpf > 4)
+				{
+					sprint(self,#PRINT_HIGH,"You must provide a team number between 1 and 4!\n");
+					return #TRUE;
+				}
+
+				if (num_args != 4)
+				{
+					sprint(self,#PRINT_HIGH,"Syntax: cmd admin mask (team) (bit-mask)\n");
+					return #TRUE;
+				}
+
+				tmpf2 = stof(arg4);
+				tmpf2 = floor(tmpf2);
+
+				if (tmpf == 1)
+					friends1_mask = tmpf2;
+				else if (tmpf == 2)
+					friends2_mask = tmpf2;
+				else if (tmpf == 3)
+					friends3_mask = tmpf2;
+				else
+					friends4_mask = tmpf2;
+
+				sprint(self,#PRINT_HIGH,"Team friendly mask for team ", st, " is set to ", arg4, "\n");
+
+				return #TRUE;
+			}
 			else if (!strcasecmp(arg2,"ceasefire"))
 			{
 				// No argument.. so just toggle it
@@ -1190,6 +1323,106 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 				else
 					sprint(self,#PRINT_HIGH,"Frag logging is currently disabled.\n");
 				return #TRUE;
+			}
+			else if (!strcasecmp(arg2,"setnext"))
+			{
+				if (num_args != 3 || arg3 == "")
+				{
+					sprint(self,#PRINT_HIGH,"You must specify a map name!\n");
+					return #TRUE;
+				}
+
+				if (IsBmodelBSP(arg3))
+				{
+					sprint(self,#PRINT_HIGH,"Not a valid bsp map!\n");
+					return #TRUE;
+				}
+
+				if (validatemap(arg3))
+				{
+					st = colstr(arg3,#COLSTR_RED);
+					sprint(self,#PRINT_HIGH,"Setting ",st, " as next map!\n");
+					// STAL: always Neo Mode, as our map votes
+					localcmd("localinfo agr \"\"\n");
+					localcmd("localinfo neo 1\n");
+					localcmd("localinfo nmap ");
+					localcmd(arg3);
+					localcmd("\n");
+					return #TRUE;
+				}
+				else
+				{
+					sprint(self,#PRINT_HIGH,"Server doesn't have the ",arg3,".bsp map file\n");
+					return #TRUE;
+				}
+			}
+			// May 2023 - Private messaging
+			else if (!strcasecmp(arg2,"private") || !strcasecmp(arg2,"pm"))
+			{
+				if (num_args == 2)
+				{
+					sprint(self,#PRINT_HIGH,"Private message command syntax: cmd admin private \"quoted text\" [user]\n");
+					return #TRUE;
+				}
+
+				if (num_args == 3)
+				{
+					Admin_Private(self.admin_kick, arg3);
+					return #TRUE;
+				}
+
+				if (num_args > 4)
+				{
+					CmdMsg("Use your message text inside \"quotes like this\"!\n");
+					return #TRUE;
+				}
+
+				targ = getclient(arg4);
+
+				if (targ)
+				{
+					self.admin_kick = targ;
+
+					Admin_Private(self.admin_kick,arg3);
+					return #TRUE;
+				}
+				else
+				{
+					CmdClientErr(arg4);
+					return #TRUE;
+				}
+			}
+			// June 2023
+			else if (!strcasecmp(arg2,"endvote"))
+			{
+				if (!ValidVoteEnt())
+				{
+					sprint(self, #PRINT_HIGH, "Not voting currently!\n");
+					return #TRUE;
+				}
+				
+				bprint(#PRINT_HIGH,"Votingç The admin ", self.netname, " ends the current vote!\n");
+				BroadcastSound("misc/runekey");
+			    ResetVoteEnt();
+				return #TRUE;
+			}
+			// December 2024 - Download crashes.log
+			else if (!strcasecmp(arg2,"geterror"))
+			{
+				st = "fraglogs/crashes.log";
+				if (!validatefile(st))
+				{
+					sprint(self,#PRINT_HIGH,"No error log present!\n");
+					return #TRUE;
+				}
+				else
+				{
+					sprint(self,#PRINT_HIGH,"Attempting to download \"crashes.log\"...\n");
+					st = strcat("download ",st);
+					st = strcat(st,"\n");
+					stuffcmd2(self, st);
+					return #TRUE;
+				}
 			}
 			else if (!strcasecmp(arg2,"team")) // Team assignmnent
 			{
@@ -1396,6 +1629,36 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 				}
 
 			}
+			else if (!strcasecmp(arg2,"setleft")) // SetLeft (adjusts timelimit cvar to match the specified time left)
+			{
+				if (num_args == 2)
+				{
+					CmdHelp(#CMDHELP_ADMIN_SETLEFT);
+					return #TRUE;					
+				}
+
+				local float desiredleft, fresult, minselapsed;
+				local string result;
+
+				desiredleft = stof(arg3);
+
+				if (desiredleft < 0) // sanity check
+					desiredleft = 0;
+
+				minselapsed = (timelimit - time)/60;
+				fresult = desiredleft + ((timelimit/60) - minselapsed);
+
+				if (fresult < 0) // sanity check
+					fresult = 0;
+
+				result = ftos(fresult);
+
+				cvar_set("timelimit",result);
+
+				sprint(self,#PRINT_HIGH,"Adjusting time limit for ", arg3, " minutes left, resulting in a ", result," timelimit cvar value on the server\n"); 
+
+				return #TRUE;
+			}
 			else if (!strcasecmp(arg2,"stuff")) // Stuff
 			{
 				if (num_args == 2)
@@ -1598,7 +1861,23 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 			return #TRUE;
 		}*/
 
-		if (!strcasecmp(arg2,"special"))
+		if (!strcasecmp(arg2,"maplist"))
+		{
+			CmdHelp(#CMDHELP_MAPLIST);
+			return #TRUE;
+		}
+
+		if (!strcasecmp(arg2,"version") || !strcasecmp(arg2,"ver"))
+		{
+			CmdHelp(#CMDHELP_VERSION);
+			return #TRUE;
+		}
+		else if (!strcasecmp(arg2,"time"))
+		{
+			CmdHelp(#CMDHELP_TIME);
+			return #TRUE;
+		}
+		else if (!strcasecmp(arg2,"special"))
 		{
 			if (num_args == 2)
 			{
@@ -1609,6 +1888,11 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 			if (!strcasecmp(arg3,"getlit"))
 			{
 				CmdHelp(#CMDHELP_GETLIT);
+				return #TRUE;
+			}
+			else if (!strcasecmp(arg3,"info"))
+			{
+				CmdHelp(#CMDHELP_INFO);
 				return #TRUE;
 			}
 
@@ -1641,6 +1925,26 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 			else if (!strcasecmp(arg3,"drop"))
 			{
 				CmdHelp(#CMDHELP_DROP);
+				return #TRUE;
+			}
+			else if (!strcasecmp(arg3,"disguise"))
+			{
+				CmdHelp(#CMDHELP_DISGUISE);
+				return #TRUE;
+			}
+			else if (!strcasecmp(arg3,"weapon"))
+			{
+				CmdHelp(#CMDHELP_WEAPON);
+				return #TRUE;
+			}
+			else if (!strcasecmp(arg3,"settings"))
+			{
+				CmdHelp(#CMDHELP_SETTINGS);
+				return #TRUE;
+			}
+			else if (!strcasecmp(arg3,"score"))
+			{
+				CmdHelp(#CMDHELP_SCORE);
 				return #TRUE;
 			}
 
@@ -1692,6 +1996,26 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 				return #TRUE;
 			}
 
+			else if (!strcasecmp(arg3,"timelimit"))
+			{
+				CmdHelp(#CMDHELP_TIMELIMIT);
+				return #TRUE;
+			}
+			else if (!strcasecmp(arg3,"extend"))
+			{
+				CmdHelp(#CMDHELP_EXTEND);
+				return #TRUE;
+			}
+			else if (!strcasecmp(arg3,"shrink"))
+			{
+				CmdHelp(#CMDHELP_SHRINK);
+				return #TRUE;
+			}
+			else if (!strcasecmp(arg3,"misc"))
+			{
+				CmdHelp(#CMDHELP_MISC);
+				return #TRUE;
+			}
 			else if (!strcasecmp(arg3,"use")) // STAL: help for the ported use vote
 			{
 				CmdMsg("Aim at a door, plat, train or button and type cmd vote use to vote to work it.\n");
@@ -1771,6 +2095,36 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 				return #TRUE;
 			}
 
+			else if (!strcasecmp(arg3,"setleft"))
+			{
+				CmdHelp(#CMDHELP_ADMIN_SETLEFT);
+				return #TRUE;
+			}
+			else if (!strcasecmp(arg3,"setnext"))
+			{
+				CmdMsg("Sets the next map. Syntax: cmd admin setnext (MapName)\n");
+				return #TRUE;
+			}
+			else if (!strcasecmp(arg3,"mask"))
+			{
+				CmdMsg("Sets the friends of a team: 1 blue, 2 red, 4 yellow, 8 green, added up. Syntax: cmd admin mask (team) (bit-mask)\n");
+				return #TRUE;
+			}
+			else if (!strcasecmp(arg3,"pm"))
+			{
+				CmdMsg("Sends a private message. Syntax: cmd admin pm \"quoted text\" [user]\n");
+				return #TRUE;
+			}
+			else if (!strcasecmp(arg3,"endvote"))
+			{
+				CmdMsg("Cancels the vote in progress, if any.\n");
+				return #TRUE;
+			}
+			else if (!strcasecmp(arg3,"geterror"))
+			{
+				CmdMsg("Downloads crashes.log, the errors that stopped the server.\n");
+				return #TRUE;
+			}
 			else if (!strcasecmp(arg3,"use")) // STAL: help for the ported admin use
 			{
 				CmdMsg("Aim at a door, plat, train or button and type cmd admin use to work it.\n");
@@ -1875,6 +2229,60 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 			CmdMsg("You are muted, unable to vote!\n");
 			return #TRUE;
 		}		 
+
+		// June 2023 - Disallow start voting for suspicious ip's
+		if (self.cutf2_flags & #CUTF2_SUSPICIOUS)
+		{
+			sprint(self,#PRINT_HIGH,"You can't vote from several clients!\n");
+			return #TRUE;
+		}
+
+		// December 2023 - Anyone doubts I'm for democracy?
+		if (!strcasecmp("misc", arg2))
+		{
+			CommandToStartMiscVote(arg3, arg4);
+			return #TRUE;
+		}
+		// End December 2023
+
+		// May 2023
+		if (!strcasecmp("timelimit", arg2) || !strcasecmp("time", arg2))
+		{
+			if (num_args == 2)
+			//	Start_TimeChange_Vote(#VOTE_TIMELIMIT, -1); // -1 means default use
+				sprint(self,#PRINT_HIGH,"You must specify a desired timelimit for the voting!\n");
+			else
+			{
+				tmpf = stof(arg3);
+				Start_TimeChange_Vote(#VOTE_TIMELIMIT, tmpf);
+			}
+
+			return #TRUE;
+		}
+		else if (!strcasecmp("extend", arg2))
+		{
+			if (num_args == 2)
+				Start_TimeChange_Vote(#VOTE_EXTEND, -1); // -1 means default use
+			else
+			{
+				tmpf = stof(arg3);
+				Start_TimeChange_Vote(#VOTE_EXTEND, tmpf);
+			}
+
+			return #TRUE;
+		}
+		else if (!strcasecmp("shrink", arg2))
+		{
+			if (num_args == 2)
+				Start_TimeChange_Vote(#VOTE_SHRINK, -1); // -1 means default use
+			else
+			{
+				tmpf = stof(arg3);
+				Start_TimeChange_Vote(#VOTE_SHRINK, tmpf);
+			}
+
+			return #TRUE;
+		}
 
 		if (!strcasecmp("nextmap",arg2))
 		{
@@ -2179,6 +2587,56 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 			return #TRUE;
 		}
 		
+		else if (!strcasecmp(arg2,"info"))
+		{
+			sprint(self,#PRINT_HIGH,"\nQuerying server for any map \"extra\" files:\n");
+			local float haslit, hassky, hashrt;
+
+			haslit = validatelit();
+			hassky = validatesky();
+			hashrt = validatehrt();
+
+			if (!haslit && !hassky && !hashrt)
+			{
+				sprint(self,#PRINT_HIGH,"No additional map files available at the moment.\n");
+			}
+			else
+			{
+				if (haslit)
+				{
+					sprint(self,#PRINT_HIGH,"Coloured lighting Ã…‘ file is available (type \"cmd special GetLIT\" to start downloading it).\n");
+				}
+
+				if (hassky)
+				{
+					if (self.cltype != #CLTYPE_PROZACQW)
+					{
+						sprint(self,#PRINT_HIGH,"Sky-Box texture packed ”ÀŸ file is available for this map, but you need client support to load or download it.\n");
+					}
+					else
+					{
+						sprint(self,#PRINT_HIGH,"Sky-Box ”ÀŸ file is available.\n");
+					}
+				}
+
+				if (hashrt)
+				{
+					if (self.cltype != #CLTYPE_PROZACQW)
+					{
+						sprint(self,#PRINT_HIGH,"High Resolution Textures »“‘ packed file is available for this map, but you need client support to load or download it.\n");
+					}
+					else
+					{
+						sprint(self,#PRINT_HIGH,"High Resolution Textures »“‘ file is available.\n");
+					}
+				}
+			}
+
+			sprint(self,#PRINT_HIGH,"\n");
+
+			return #TRUE;
+		}
+		
 		// Unknown/invalid special command
 		CmdBadArg("”Â„È·Ï: Unknown special command ¢",arg2,"¢ passed in!\nType ¢cmd help special¢ to see possible commands.\n");
 		return #TRUE;
@@ -2313,6 +2771,146 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 
 			return #TRUE;
 		}
+		else if (!strcasecmp(arg2,"disguise"))
+		{
+			if (num_args == 2)
+			{
+				CmdHelp(#CMDHELP_DISGUISE);
+				return #TRUE;
+			}
+
+			if (!SelfIsInValidState(#FALSE,#TRUE,#FALSE,#FALSE,#FALSE))
+			{
+				CmdMsg("Command not available in your current game state!\n");
+				return #TRUE;
+			}
+
+			if (!(self.cutf_items & #CUTF_SPY_KIT))
+			{
+				CmdMsg("You are no Spy class and don't have the spy-kit either!\n");
+				return #TRUE;
+			}			
+
+			if (number_of_teams != 2 || teamplay == 0 || self.team_no == 0)
+			{
+				CmdMsg("This command only works on maps with 2 teams!\n");
+				return #TRUE;
+			}
+
+			if (num_args > 3)
+			{
+				CmdMsg("Error on 'ƒÈÛÁıÈÛÂ' command. Too many arguments passed in!\n");
+				return #TRUE;
+			}
+
+			if (!strcasecmp(arg3, "scout"))
+				tmpf2 = 1;
+			else if (!strcasecmp(arg3, "sniper"))
+				tmpf2 = 2;
+			else if (!strcasecmp(arg3, "soldier"))
+				tmpf2 = 3;
+			else if (!strcasecmp(arg3, "demo") || !strcasecmp(arg3, "demoman"))
+				tmpf2 = 4;
+			else if (!strcasecmp(arg3, "medic"))
+				tmpf2 = 5;
+			else if (!strcasecmp(arg3, "hwguy"))
+				tmpf2 = 6;
+			else if (!strcasecmp(arg3, "pyro"))
+				tmpf2 = 7;
+			else if (!strcasecmp(arg3, "spy"))
+				tmpf2 = 8;
+			else if (!strcasecmp(arg3, "engineer"))
+				tmpf2 = 9;
+			else
+			{
+				CmdBadArg("ƒÈÛÁıÈÛÂ: Wrong class-name ¢",arg3,"¢ passed in!\nUse ¢cmd help game disguise¢ to see possible choices.\n");
+				return #TRUE;
+			}
+
+			if (self.effects & (#EF_DIMLIGHT | #EF_BRIGHTLIGHT))
+			{
+				CmdMsg("You can't go undercover while glowing.\n");
+				return #TRUE;
+			}
+			if (self.is_unabletospy == 1 || invis_only == #TRUE) // STAL backport: no disguises then
+			{
+				CmdMsg( "You can't go undercover right now.\n");
+				return #TRUE;
+			}			
+
+			if (self.is_undercover == 2)
+			{
+				CmdMsg("Already disguising!\n");
+				return #TRUE;
+			}
+
+			local float action, disdelay;
+			action = 0;
+			disdelay = 0;
+
+			if (self.undercover_team == 0) // No undercover color
+			{
+				if (self.team_no == 1) // We are blue, turning red
+					tmpf = 2;
+				else if (self.team_no == 2) // We are red, turning blue
+					tmpf = 1;
+
+				action = action | 1;
+				disdelay = #PC_SPY_GO_UNDERCOVER_TIME;
+			}
+			
+			if (self.playerclass == #PC_SPY && tmpf2 == #PC_SPY && self.undercover_skin != #PC_SPY)
+			{
+				sprint (self, #PRINT_HIGH, "Skin reset.\n");
+				self.undercover_skin = 0;
+				TeamFortress_SetSkin(self);
+			}
+			else if (self.undercover_skin != tmpf2)
+			{
+				action = action | 2;
+				disdelay = disdelay + #PC_SPY_GO_UNDERCOVER_TIME;
+			}
+
+			if (!action)
+			{
+				CmdMsg("No changes on disguise.\n");
+				return #TRUE;
+			}
+			
+			if ((action & 3) == 3) // Both skin/class and team/color
+			{
+				sprint(self, #PRINT_HIGH, "Going undercover... (disguising both class and to enemy's color)\n");
+			}
+			else if (action & 2) // skin/class only
+			{
+				st = TeamFortress_GetClassName(tmpf2);
+				sprint(self, #PRINT_HIGH, "Going undercover... (disguising to ", st, " class only)\n");
+			}
+			else // Should be team/color only then..
+			{
+				st = GetTrueTeamName(tmpf);
+				sprint(self, #PRINT_HIGH, "Going undercover... (disguising to ", st, " team color only)\n");
+			}
+
+			self.is_undercover = 2;
+
+			// Start a timer, which changes the spy's disguise (color and/or skin) to the chosen ones
+			targ = spawn();
+			targ.classname = "timer";
+			targ.owner = self;
+			targ.think = TeamFortress_SpyUndercoverThink;
+			targ.nextthink = time + disdelay;
+			
+			// Are we changing color?
+			if (action & 1)
+				targ.team = tmpf;
+
+			// Are we changing skin?
+			if (action & 2)
+				targ.skin = tmpf2;
+		
+			return #TRUE;
+		}
 		else if (!strcasecmp(arg2,"build")) // BUILD
 		{
 			if (num_args == 2) // We didnt specify something to build
@@ -2366,6 +2964,53 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 			
 			// Not a valid item to build
 			CmdBadArg("¬ıÈÏ‰: Bad item ¢",arg3,"¢ passed in!\nUse ¢cmd help game build¢ to see possible choices.\n");
+			return #TRUE;
+		}
+		else if (!strcasecmp(arg2,"settings"))
+		{
+			PrintGameSettings(#FALSE);
+			return #TRUE;
+		}
+		else if (!strcasecmp(arg2,"score"))
+		{
+			local float score;
+			local string tstr;
+			local string descscore;
+			score = GetPersonalScore(self);
+
+			tstr = ftos(score);
+
+			if (score <= #CROWD_LAME_BELOW)
+			{
+				tstr = colstr(tstr, #COLSTR_RED);
+				descscore = "®lame score!©";
+				#ifdef CROWDY_SOUNDS
+				local float volsnd;
+				volsnd = GetVolumeForCrowdReaction(score);
+				PlayClientSoundEx(self, "crowd/boo.wav",volsnd);
+				#endif
+			}
+			else if (score >= #CROWD_COOL_ABOVE)
+			{
+				tstr = colstr(tstr, #COLSTR_NUMBER);
+				descscore = "®cool score!©";
+				#ifdef CROWDY_SOUNDS
+				local float volsnd;
+				volsnd = GetVolumeForCrowdReaction(score);
+				PlayClientSoundEx(self, "crowd/ovation.wav",volsnd);
+				#endif
+			}
+			else
+				descscore = "®not relevant©";
+
+			local string todisp;
+			todisp = strcat("ŸÔıÚ „ıÚÚÂÓÙ Á·ÌÂ ˆ·Ïı·ÙÈÔÓ ÈÛ: ",tstr);
+			todisp = strcat(todisp," ");
+			todisp = strcat(todisp,descscore);
+			todisp = strcat(todisp,"\n");
+
+			//CmdMsg(todisp);
+			sprint(self,#PRINT_HIGH,todisp);
 			return #TRUE;
 		}
 		else if (!strcasecmp(arg2,"sname"))
@@ -2743,6 +3388,449 @@ float(float num_args, string arg1, string arg2, string arg3, string arg4, string
 			return #TRUE;
 		}
 
+		else if(!strcasecmp(arg2,"weapon"))
+		{
+			if (num_args == 2)
+			{
+				CmdHelp(#CMDHELP_WEAPON);
+				return #TRUE;
+			}
+
+			if (!SelfIsInValidState(#TRUE,#TRUE,#FALSE,#FALSE,#TRUE)) // Observers and people customizing
+			{
+				CmdMsg("Command not available in your current game state!\n");
+				return #TRUE;
+			}
+
+			// STAL backport: CuTF 09 weapon keys refuse these too
+			local float chaplaning;
+			chaplaning = HasJobAndActive(self, #JOB_CHAPLAN);
+			if (chaplaning || self.is_building || self.is_feigning || self.penance_time > time)
+			{
+				CmdMsg("Command not available in your current game state!\n");
+				return #TRUE;
+			}
+
+			local float success, hasweapon, enoughammo;
+			success = #FALSE;
+			hasweapon = #TRUE;
+			enoughammo = #TRUE;
+
+			if (!strcasecmp(arg3,"hook") || !strcasecmp(arg3,"grapple"))
+			{
+				if (!(self.weapons_carried & #WEAP_HOOK))
+					hasweapon = #FALSE;
+				else
+				{
+					self.current_weapon = #WEAP_HOOK;
+					success = #TRUE;
+				}
+			}
+			else if (!strcasecmp(arg3,"medikit"))
+			{
+				if (!(self.weapons_carried & #WEAP_MEDIKIT))
+					hasweapon = #FALSE;
+				else
+				{
+					self.current_weapon = #WEAP_MEDIKIT;
+					success = #TRUE;
+				}
+			}
+			else if (!strcasecmp(arg3,"spanner"))
+			{
+				if (!(self.weapons_carried & #WEAP_SPANNER))
+					hasweapon = #FALSE;
+				else
+				{
+					self.current_weapon = #WEAP_SPANNER;
+					success = #TRUE;
+				}
+			}
+			else if (!strcasecmp(arg3,"axe")||!strcasecmp(arg3,"knife"))
+			{
+				if (!(self.weapons_carried & #WEAP_AXE)) // STAL backport: as CuTF 09 keys
+					hasweapon = #FALSE;
+				else
+				{
+					self.current_weapon = #WEAP_AXE;
+					success = #TRUE;
+				}				
+			}
+			else if (!strcasecmp(arg3,"rifle"))
+			{
+				if (!(self.weapons_carried & #WEAP_SNIPER_RIFLE))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_shells < 1)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_SNIPER_RIFLE;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"autorifle"))
+			{
+				if (!(self.weapons_carried & #WEAP_AUTO_RIFLE)) // STAL backport: its own weapon here
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_shells < 1)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_AUTO_RIFLE;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"plasmagun"))
+			{
+				if (!(self.weapons_carried & #WEAP_PLASMAGUN))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_cells < 1)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_PLASMAGUN;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"shotgun"))
+			{
+				if (!(self.weapons_carried & #WEAP_SHOTGUN))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_shells < 1)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_SHOTGUN;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"supershotgun"))
+			{
+				if (!(self.weapons_carried & #WEAP_SUPER_SHOTGUN))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_shells < 2)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_SUPER_SHOTGUN;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"nailgun"))
+			{
+				if (!(self.weapons_carried & #WEAP_NAILGUN))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_nails < 1)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_NAILGUN;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"lightassault"))
+			{
+				if (!(self.weapons_carried & #WEAP_LIGHT_ASSAULT))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_shells < 1)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_LIGHT_ASSAULT;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"grenades"))
+			{
+				if (!(self.weapons_carried & #WEAP_GRENADE_LAUNCHER))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_rockets < 1)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_GRENADE_LAUNCHER;
+						self.weaponmode = #GL_NORMAL;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"pipes"))
+			{
+				if (!(self.weapons_carried & #WEAP_GRENADE_LAUNCHER))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_rockets < 1)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_GRENADE_LAUNCHER;
+						self.weaponmode = #GL_PIPEBOMB;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"flamethrower"))
+			{
+				if (!(self.weapons_carried & #WEAP_FLAMETHROWER))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_cells < 1)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_FLAMETHROWER;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"rocketlauncher"))
+			{
+				if (!(self.weapons_carried & #WEAP_ROCKET_LAUNCHER))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_rockets < 1)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_ROCKET_LAUNCHER;
+						self.cluster_mode = #FALSE;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"cluster"))
+			{
+				if (!(self.weapons_carried & #WEAP_ROCKET_LAUNCHER)||!(self.tf_items & #NIT_CLUSTER_ROCKETS))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_rockets < 1)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_ROCKET_LAUNCHER;
+						self.cluster_mode = #TRUE;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"incendiary"))
+			{
+				if (!(self.weapons_carried & #WEAP_INCENDIARY))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_rockets < 3) // STAL backport: as our keys
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_INCENDIARY;
+						self.cluster_mode = #FALSE;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"assault"))
+			{
+				if (!(self.weapons_carried & #WEAP_ASSAULT_CANNON))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_shells < 1 || self.ammo_cells < 4)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_ASSAULT_CANNON;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"lightning"))
+			{
+				if (!(self.weapons_carried & #WEAP_LIGHTNING))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_cells < 1)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_LIGHTNING;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"daedalus"))
+			{
+				if (!(self.weapons_carried & #WEAP_DAEDALUS))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_cells < 5)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_DAEDALUS;
+						self.cluster_mode = #FALSE;
+						success = #TRUE;
+					}
+				}
+			}
+			#ifdef ZG_GUN
+			else if (!strcasecmp(arg3,"zggun")) // STAL: laser cannon kept
+			{
+				if (!(self.cutf2_items & #CUTF2_ZG_GUN))
+					hasweapon = #FALSE;
+				else
+				{
+					self.current_weapon = #WEAP_ZG_GUN;
+					success = #TRUE;
+				}
+			}
+			#endif
+			else if (!strcasecmp(arg3,"tranq"))
+			{
+				if (!(self.weapons_carried & #WEAP_TRANQ))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_nails < 1)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_TRANQ;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"railgun"))
+			{
+				if (!(self.weapons_carried & #WEAP_RAILGUN))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_nails < 1)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_RAILGUN;
+						self.rail_mode = #RAIL_MODE_CUTF; // STAL: start at CuTF's railgun
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"mauser"))
+			{
+				if (!(self.weapons_carried & #WEAP_MAUSER))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_nails < 1)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_MAUSER;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"airfist"))
+			{
+				if (!(self.weapons_carried & #WEAP_AIRF))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_cells < #AIRFIST_CELLS_COST)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_AIRF;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"lasercannon"))
+			{
+				if (!(self.weapons_carried & #WEAP_LASERCANNON))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_cells < 1)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_LASERCANNON;
+						success = #TRUE;
+					}
+				}
+			}
+			else if (!strcasecmp(arg3,"supernailgun"))
+			{
+				if (!(self.weapons_carried & #WEAP_SNG))
+					hasweapon = #FALSE;
+				else
+				{
+					if (self.ammo_nails < 2)
+						enoughammo = #FALSE;
+					else
+					{
+						self.current_weapon = #WEAP_SNG;
+						success = #TRUE;
+					}
+				}
+			}
+
+			if (success && hasweapon && enoughammo)
+			{
+				W_SetCurrentAmmo();
+				W_PrintWeaponMessage();
+				self.StatusRefreshTime = time + 0.1;
+				return #TRUE;
+			}
+			
+			if (!hasweapon)
+			{
+				CmdMsg("You don't have that specific weapon at the moment!\n");
+				return #TRUE;
+			}
+
+			if (!enoughammo)
+			{
+				CmdMsg("Not enough ammo for the weapon!\n");
+				return #TRUE;
+			}
+
+			// Not a valid weapon to select
+            CmdBadArg("◊Â·ÔÓ: Invalid item ¢",arg3,"¢ passed in!\nYou must specify a correct weapon name. Type ¢cmd help game weapon¢ to see available items.\n");
+			return #TRUE;
+		}
+
 		// Not a recognized game command 
 		CmdBadArg("«·ÌÂ: Unrecognized command ¢",arg2,"¢ passed in!\nUse ¢cmd help game¢ to see avaliable commands.\n");
 		return #TRUE;
@@ -3020,4 +4108,105 @@ float(float itemnum, float page, float permanent) DelFree =
 	}
 	else
 		return #FALSE;
+};
+
+//====================================================================================================
+// Returns TRUE if self is in a normal state as a player, not in special states
+
+float(float chk_af, float chk_det, float chk_job, float chk_cf, float chk_cam) SelfIsInValidState =
+{
+	if (self.playerclass == #PC_UNDEFINED)
+		return #FALSE;
+	if (self.done_custom & #CUSTOM_BUILDING)
+		return #FALSE;
+	if (self.deadflag > #DEAD_NO)
+		return #FALSE;
+	if (self.tfstate & #TFSTATE_RELOADING)
+		return #FALSE;
+	if (self.tfstate & #TFSTATE_AIMING)
+		return #FALSE;
+	if (chk_cam && self.tfstate & #TFSTATE_CANT_MOVE) // Added September 2020
+		return #FALSE;
+	if (self.tfstate & #TFSTATE_PSIONIZED) // Added September 2020
+		return #FALSE;
+	if (chk_cam && self.is_cameraviewing)
+		return #FALSE;
+	if (self.tfstate & (#TFSTATE_GRENPRIMED | #TFSTATE_GRENTHROWING))
+		return #FALSE;
+
+	if (chk_af) // Check for attack_finished
+	if (self.attack_finished > time)
+		return #FALSE;
+
+	if (chk_det) // Check for det's arming states
+	if (self.is_detpacking || self.is_toffingadet)
+		return #FALSE;
+
+	if (chk_job) // Check for job time availability
+	if (self.job_finished > time || self.job_finished2 > time || self.job_finished3 > time)
+		return #FALSE;
+
+	if (chk_cf) // Check for ceasefire
+	if (ceasefire)
+		return #FALSE;
+
+	// Passed all sanity checks
+	return #TRUE;
+};
+
+//===============================================================================================================
+// Map list entity related functions
+
+void() MapList_think =
+{
+	if ((self.owner.classname != "player" && self.owner.classname != "spec") || self.owner.is_connected == #FALSE)
+	{
+		if (self.netname != "")
+			delstr(self.netname);
+		
+		dremove(self);
+		return;
+	}
+
+	local entity tempe;
+
+	tempe = self;
+
+	self = self.owner;
+	if (getmaplist(tempe.has_holo, tempe.netname))
+	{
+		tempe.has_holo = tempe.has_holo + 50;
+		tempe.nextthink = time + 0.2;
+	}
+	else
+	{
+		if (tempe.netname != "")
+			delstr(tempe.netname);
+
+		dremove(tempe);
+	}
+
+	self = tempe;
+};
+
+void(string subst) SpawnMapListEnt =
+{
+	local entity te;
+
+	te = spawn();
+	te.classname = "maplist_timer";
+	te.has_holo = 50;
+	te.owner = self;
+	te.think = MapList_think;
+	te.nextthink = time + 0.2;
+
+	if (subst != "")
+	{
+		local string st;
+
+		st = makestr(subst);
+		te.netname = st;
+	}
+	else
+		te.netname = "";
 };

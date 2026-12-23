@@ -298,6 +298,10 @@ void(entity pl) RefreshStatusBar1 =
 		{
 			s4 = "¥ hp ";
 			s5 = " Ôáòçåô: ";
+			// September 2020
+			if (sent.enemy.classname == "cam_dummie")
+				s6 = sent.enemy.real_owner.netname;
+			else // End September 2020
 			s6 = sent.enemy.netname;
 		}
 		else
@@ -332,6 +336,10 @@ void(entity pl) RefreshStatusBar1 =
 		{
 			s4 = "¥ hp ";
 			s5 = " Ôáòçåô: ";
+			// September 2020
+			if (sent.enemy.classname == "cam_dummie")
+				s6 = sent.enemy.real_owner.netname;
+			else // End September 2020
 			s6 = sent.enemy.netname;
 		}
 		else
@@ -420,6 +428,10 @@ void(entity pl) RefreshStatusBar4 =
 		{
 			s4 = "¥ hp ";
 			s5 = " Ôáòçåô: ";
+			// September 2020
+			if (sent.enemy.classname == "cam_dummie")
+				s6 = sent.enemy.real_owner.netname;
+			else // End September 2020
 			s6 = sent.enemy.netname;
 		}
 		else
@@ -455,6 +467,10 @@ void(entity pl) RefreshStatusBar4 =
 		{
 			s4 = "¥ hp ";
 			s5 = " Ôáòçåô: ";
+			// September 2020
+			if (sent.enemy.classname == "cam_dummie")
+				s6 = sent.enemy.real_owner.netname;
+			else // End September 2020
 			s6 = sent.enemy.netname;
 		}
 		else
@@ -519,6 +535,27 @@ void(entity pl) RefreshStatusBar5 =
 	s1 = GetStatusSize(pl);
 	s6 = ftos(ceil(vlen(self.scaned.origin - self.origin)));
 	s7 = ClipSizeToString100(pl);
+	#ifndef CAMLOOK_DISABLED
+	if (IsDummie(self.scaned))
+	{
+		s2 = GetTrueTeamName(self.scaned.real_owner.team_no);
+		s3 = ": ";
+		if (self.scaned.real_owner.playerclass != #PC_CUSTOM)
+			s4 = TeamFortress_GetClassName(self.scaned.real_owner.playerclass);
+		else 
+			s4 = TeamFortress_GetJobNames(self.scaned.real_owner); // STAL backport: neo job names
+		s5 = "\nRange: ";
+
+		#ifdef STATUS_BAR_APPENDIX
+		local string tbuffer;
+		tbuffer = GetStatusBarAppendix(#FALSE);
+		s7 = strcat(s7,tbuffer);
+		#endif		
+
+		centerprint(pl, s1, s2, s3, s4, s5, s6,s7);
+	}
+	else
+	#endif
 	if (self.scaned.classname == "player" && self.scaned.playerclass != #PC_UNDEFINED)
 	{
 		s2 = GetTrueTeamName(self.scaned.team_no);
@@ -566,6 +603,8 @@ void(entity pl) RefreshStatusBar5 =
 			s3 = ": Piranha (";
 		else if (self.scaned.classname == "monster_gremlin")
 			s3 = ": Gremlin (";
+		else if (self.scaned.classname == "monster_dog") // January 2023
+			s3 = ": Dog (";
 		else 
 			s3 = "!!!ERROR!!!";
 		s4 = self.scaned.real_owner.netname;

@@ -352,6 +352,20 @@ float(entity test) AI_Check_Contents =
 					//custom_shambler_die();
 				}
 			}
+
+			//January 2023
+			else if (self.#monster_type == #MONSTER_DOG)
+			{
+				if (self.dmgtime < time)
+				{
+					self.dmgtime = time + 1;
+					bprint(#PRINT_MEDIUM,"The dog ",self.netname);
+					bprint(#PRINT_MEDIUM," touches water and dies\n");
+					
+					self.health = -1;
+					MonsterDie(self);
+				}
+			}
 		}
 		
 		//if (self.classname == "monster_fish")
@@ -676,6 +690,28 @@ void() HuntTarget =
 	self.nextthink = time + 0.1;
 	//SUB_AttackFinished (1);	// wait a while before first attack
 	Attack_Finished(1); // OfN
+
+	// January 2023
+	if (self.classname == "monster_dog")
+	{
+		if (self.enemy.classname == "player")
+		{
+			if (HasJobAndBits(self.enemy, #JOB_THIEF, #JOB_ACTIVE | #JOB_FULL_HIDE))
+			{
+				sprint(self.enemy, #PRINT_HIGH, "That dog smells you and knows you're hidden!\n");
+
+				teamprefixsprint(self.team_no, world);
+				teamsprint7(self.team_no,"Our dog ", self.netname, " has spotted a hidden enemy thief!\n","","","","");
+			}
+			else if (UndercoverTeammate(self.enemy, self)) // STAL backport: CuTF09 undercover test
+			{
+				sprint(self.enemy, #PRINT_HIGH, "That dog smells you and knows you're a spy!\n");
+
+				teamprefixsprint(self.team_no, world);
+				teamsprint7(self.team_no,"Our dog ", self.netname, " has spotted a disguised enemy spy!\n","","","","");
+			}
+		}
+	}
 };
 
 void() SightSound =
@@ -723,6 +759,8 @@ void() SightSound =
 	  if (self.has_fieldgen == 0)
 		 sound (self, #CHAN_VOICE, "grem/sight1.wav", 1, #ATTN_NORM);
 	  }
+	else if (self.classname == "monster_dog")
+		sound (self, #CHAN_VOICE, "dog/dsight.wav", 1, #ATTN_NORM);
 };
 
 void() FoundTarget =
@@ -750,6 +788,8 @@ void() FoundTarget =
 	SightSound ();
 	HuntTarget ();
 };
+
+entity(entity dog) DogSpecialLookaroundAdd;
 
 //- OfN LookAround for monsters - grunty uses another one in grunty.qc
 entity (entity scanner) LookAround =
@@ -835,6 +875,11 @@ entity (entity scanner) LookAround =
 				if (!Teammate(client.real_owner, scanner.real_owner))
 					gotatarget = 1;
 			}
+			// April 2022
+			else if (IsEnemyDummie(client,scanner))
+			{
+				gotatarget = 1;
+			}
 			////////////////////////////////////////////////////////////////////////
 			//else if (scanner.classname != "monster_army") 
 				//gotatarget = 0;
@@ -856,6 +901,16 @@ entity (entity scanner) LookAround =
 		
 		client = client.chain;
 	}
+
+	if (scanner.classname == "monster_dog")
+	{
+		client = DogSpecialLookaroundAdd(scanner);
+		if (client)
+			return client;
+		else
+			return scanner;
+	}
+
 	return scanner;
 };
 
@@ -1222,12 +1277,18 @@ float() ShamCheckAttack;
 
 
 
+float() FishCheckAttack; // August 2020
+
+float() DogCheckAttack;
+
 float() CheckAnyAttack =
 {
 	if (!enemy_vis)
 		return;
 	if (self.classname == "monster_demon1")
 		return DemonCheckAttack ();
+	else if (self.classname == "monster_fish") // August 2020
+		return FishCheckAttack (); // August 2020
 /*	else if (self.classname == "monster_army")
 		return SoldierCheckAttack ();*/ //- OfN - already commented
 	else if (self.classname == "monster_wizard") ///////////////////////
@@ -1236,6 +1297,8 @@ float() CheckAnyAttack =
 		return ShamCheckAttack ();
 	else if (self.classname == "monster_gremlin")
 	  return GremlinCheckAttack ();
+	else if (self.classname == "monster_dog")
+		return DogCheckAttack();
 
 	return CheckAttack ();
 };
@@ -1493,10 +1556,20 @@ float(entity thing) StillValidEnemy =
 	if (thing == world)
 		return #FALSE;
 
+	#ifndef CAMLOOK_DISABLED
+	if (camlook)
+	if (IsEnemyDummie(thing,self)) // April 2022
+		return #TRUE;
+	#endif
+
 	if (thing.health <= 0)
 		return #FALSE;
 
 	if (!thing.is_connected)
+		return #FALSE;
+
+	if (thing.classname == "player") // STAL backport: the viewer line of modern Prozac's player checks
+	if (thing.is_cameraviewing)
 		return #FALSE;
 
 	return #TRUE;

@@ -199,6 +199,10 @@ cvar_t sv_extlimits = { "sv_extlimits", "2" };
 
 qbool sv_error = false;
 
+// OfN May 2023
+FILE* error_log_file = NULL;
+cvar_t sv_errorlog = { "sv_errorlog","1" }; // May 2023
+
 client_t *WatcherId = NULL; // QW262
 
 // October 2024
@@ -282,6 +286,7 @@ void SV_Error (char *error, ...)
 {
 	static qbool inerror = false;
 	static char string[1024];
+	char map_name[MAP_NAME_LEN];
 	va_list argptr;
 
 	sv_error = true;
@@ -295,7 +300,10 @@ void SV_Error (char *error, ...)
 	vsnprintf (string, sizeof (string), error, argptr);
 	va_end (argptr);
 
+	strlcpy(map_name, sv.mapname, sizeof(map_name));
 	SV_Shutdown (va ("SV_Error: %s\n", string));
+
+	SV_EndErrorLog(string, map_name);
 
 	Sys_Error ("SV_Error: %s", string);
 }
@@ -3231,6 +3239,7 @@ void SV_Frame (double time1)
 	SV_CheckLog ();
 
 	SV_MVDStream_Poll();
+	SV_MVDAutoRecord_Check (); // STAL: demo autorecord
 
 #ifdef SERVERONLY
 	// check for commands typed to the host
@@ -3371,6 +3380,7 @@ void SV_InitLocal (void)
 	Cvar_Register (&sv_maxdownloadrate);
 	Cvar_Register (&sv_serverip);
 	Cvar_Register (&sv_forcespec_onfull);
+	Cvar_Register(&sv_errorlog);// May 2023
     
     //STAL: register forced skin cvars
     Cvar_Register (&sv_force_skin_download);
@@ -4123,6 +4133,9 @@ Gets information from client infokeys, if any, and updates client & version fiel
 
 void SV_RetrieveClientVersion(client_t* theclient)
 {
+	if (fofs_cl_zext) // STAL: SVC_DirectConnect takes *z_ext out of userinfo
+		EdictFieldFloat(theclient->edict, fofs_cl_zext) = (float)theclient->extensions;
+
 	if (!cltype_offset || !clversion_offset)
 		return;
 	else
@@ -4416,4 +4429,49 @@ void QuakeConvertStr(char* str, int mode)
 			if (str[i] >= '0' && str[i] <= '9')
 				str[i] += 98;
 	}
+}
+
+//===================================================================================================================
+// Customized error logging, mainly the same idea as in CPQWSV
+
+void SV_StartErrorLog(void)
+{
+	if (error_log_file)
+		return;
+	
+	char* timestamp;
+	time_t timedata;
+	timedata = time(NULL);
+	timestamp = ctime(&timedata);
+
+	Sys_mkdir(va("%s/fraglogs", fs_gamedir));
+
+	error_log_file = fopen(va("%s/fraglogs/crashes.log", fs_gamedir), "a");
+
+	if (!error_log_file)
+		return;
+
+	SV_WriteToErrorLog("=================================\nCrash on ");
+	SV_WriteToErrorLog(timestamp);
+	SV_WriteToErrorLog("=================================\n");
+}
+
+void SV_EndErrorLog(char* err_name, char* map_name)
+{
+	if (error_log_file)
+	{
+		SV_WriteToErrorLog("---------------------------------\n");
+		SV_WriteToErrorLog(err_name);
+		SV_WriteToErrorLog(" - On map named: ");
+		SV_WriteToErrorLog(map_name); // STAL backport: sv is cleared by now
+		SV_WriteToErrorLog("\n=================================\n\n");
+		fclose(error_log_file);
+		error_log_file = NULL;
+	}
+}
+
+void SV_WriteToErrorLog(char* msg)
+{
+	if (error_log_file)
+		fwrite(msg, strlen(msg), 1, error_log_file);
 }

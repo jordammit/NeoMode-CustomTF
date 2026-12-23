@@ -192,6 +192,13 @@ void(float timer) TeamFortress_SetDetpack =
 		return;
 	}
 
+	// OfN October 2020
+	if (self.is_cameraviewing)
+	{
+		sprint (self, #PRINT_HIGH, "You can't set detpacks while looking through your camera.\n");
+		return;
+	}
+
 	if (self.is_detpacking || self.is_toffingadet)
 		return;
 

@@ -269,6 +269,10 @@ void() ApplyMapFlags =
 		custom_mode = 2;
 	if (world.#mapflags & #MAPFLAG_NOSTOCK)
 		stock_mode = 2;
+
+	// April 2021
+	if (world.#mapflags & #MAPFLAG_NOTEAMSCORE)
+		no_teamscore = 1;
 	
 	// Make sure 1 of them is enabled at least
 	if (custom_mode == 2 && stock_mode == 2)
@@ -299,6 +303,19 @@ void() ApplyMapFlags =
 		givenstuff4 = world.#givenstuff4;
 		givenstuff5 = world.#givenstuff5;
 	}
+
+	// Late november 2021
+	if (world.#mapflags & #MAPFLAG_GUARDOFF)
+		respawnguard_off = #TRUE; // STAL backport: the shop checks this in CanBuyItem
+
+	// April 2025 - Abe's idea
+	if (world.#mapflags & #MAPFLAG_NOSTATS)
+	{
+		bprint(#PRINT_HIGH,"Map Infoç Quake Gods decided stats to be disabled for this map...\n");
+		stats_off_formap = #TRUE;
+	}
+	else
+		stats_off_formap = #FALSE; // Default
 };
 
 //===================================================================
@@ -1188,6 +1205,9 @@ void(entity thing) UpdateVulnerability =
 	thing.#earthquakeflag = #STRFLAG_EARTHQUAKE_TARGET;
 
 	thing.is_connected = #TRUE;
+
+	// April 2022
+	thing.#machineflag = #STRFLAG_MACHINE;
 };
 
 //======================================================================

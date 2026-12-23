@@ -413,6 +413,11 @@ void() W_FireAxe =
 	}
 	#endif
 
+	#ifndef CAMLOOK_DISABLED
+	if (IsDummie(trace_ent))
+		trace_ent = SwitchDummie(trace_ent);
+	#endif
+
 	if (trace_ent.takedamage)
 	{
 		trace_ent.axhitme = 1;
@@ -586,6 +591,11 @@ void() W_FireSpanner =
 		return;
 	}
 
+	#ifndef CAMLOOK_DISABLED
+	if (IsDummie(trace_ent))
+		trace_ent = SwitchDummie(trace_ent);
+	#endif
+
 	if (trace_ent.takedamage)
 	{
 		// Engineer can repair/use his buildings
@@ -745,6 +755,11 @@ void(float inAuto) W_FireMedikit =
 
 	if (!trace_ent) // OfN - Fixes crash?
 		return;
+
+	#ifndef CAMLOOK_DISABLED
+	if (IsDummie(trace_ent))
+		trace_ent = SwitchDummie(trace_ent);
+	#endif
 
 	if (trace_ent.takedamage)
 	{
@@ -2273,6 +2288,11 @@ void() W_FireSniperRifle =
 		newmis.nextthink = time + 0.05;
 		return;
 	}
+
+	#ifndef CAMLOOK_DISABLED
+	if (IsDummie(trace_ent)) // STAL backport: switched here, as for melee (sniper code is the original from CuTF 09)
+		trace_ent = SwitchDummie(trace_ent);
+	#endif
 
 	if (trace_ent)
 	{
@@ -4057,6 +4077,11 @@ void() spike_touch =
 	//WK Sweep mines at point of impact
 	GuerillaMineSweep(self.origin);
 
+	#ifndef CAMLOOK_DISABLED
+	if (IsDummie(other))
+		other = SwitchDummie(other);
+	#endif
+
 	// hit something that bleeds
 	if (other.takedamage)
 	{
@@ -5085,6 +5110,8 @@ void() W_Attack =
 	local float  r;//, tc;
 	//local entity tcool;
 	//local string st;
+
+	SwitchFromCamera(#FALSE); // September 2020
 
 	if (!W_CheckNoAmmo ())
 		return;
@@ -6661,6 +6688,8 @@ void() ImpulseCommands =
 		else
 			sprint(self, #PRINT_HIGH,"You currently have no mini-turrets up!\n");
 	}
+	else if (self.impulse == #IMPULSE_CAMLOOK) // September 2020
+		CameraSwitchView();
 	else
 		DeadImpulses();
 
@@ -7037,6 +7066,19 @@ void() W_WeaponFrame =
 		SA_ClearChargeMeter();
 	}
 
+	#ifdef COMMAND_CENTER
+	if (self.is_cameraviewing && !ceasefire)
+	{
+		CC_Display();
+
+		if (self.impulse > 0 && self.impulse < 11)
+			CC_Input(self.impulse);
+	}
+	else
+	{
+
+	#endif
+
 	if (self.current_menu > 0)
 	{
 		Player_Menu();		
@@ -7060,6 +7102,14 @@ void() W_WeaponFrame =
 		}
 	}
 
+	#ifdef COMMAND_CENTER
+	}
+	#endif
+
+	if (self.impulse != 0)
+	if (self.impulse != #IMPULSE_CAMLOOK)
+		SwitchFromCamera(#FALSE); // Return to normal view on any impulse! September 2020
+
 	//WK 10/10/7 Fixed sticky grens in the proper fashion -- by having a set of commands that can trigger before attack_finished
 	//Handled is true if the function handled the impulse
 	if (self.impulse != 0)
@@ -7070,7 +7120,7 @@ void() W_WeaponFrame =
 		return;
 	}
 
-	// STAL backport: before the WK cooldown check, as modern Prozac
+	// STAL backport: before WK's cooldown check, as modern Prozac
 	// October 2020
 	if (time > self.meleeattack && self.button0 && self.tfstate & #TFSTATE_RELOADING && self.playerclass != #PC_UNDEFINED)
 	{
@@ -7140,6 +7190,8 @@ void() W_WeaponFrame =
 
 				if (vlen(tv) <= #WEAP_SNIPER_RIFLE_MAX_MOVE)
 				{
+					SwitchFromCamera(#FALSE); // Return to normal view on sniper dot creation! September 2020
+					
 					// create the laser sight
 					SniperSight_Create(0);
 					self.heat = time; // damage done // PZ - 50 -> time (Randomer's charge-up fix)
@@ -7166,6 +7218,12 @@ void() W_WeaponFrame =
 		}
 		else if (self.current_weapon == #WEAP_ASSAULT_CANNON)
 		{
+			if (self.is_cameraviewing) // Return to normal view! September 2020
+			{
+				SwitchFromCamera(#FALSE); 
+				self.flags = self.flags | #FL_ONGROUND;
+			}
+
 			// STAL: barrel is in forced spin-down. Refuse here rather than in
 			// W_Attack so the 4 cells it charges to spool up aren't wasted.
 			if (self.ac_locked)
@@ -7242,6 +7300,9 @@ void() T_DaedalusTouch =
 
 	head = findradius(self.origin, #BOUNCE);	
 	while (head) {
+		#ifndef CAMLOOK_DISABLED
+		head = SwitchDummieInList(head); // STAL backport: modern Prozac acts on the stand-in's player
+		#endif
 		//Conc
 		if (head.takedamage && !IsBuilding(head) && head.health > 0)
 		{
@@ -7363,6 +7424,11 @@ void() W_FireMauser =
 		return;
 	
 	org = trace_endpos - v_forward*4;
+
+	#ifndef CAMLOOK_DISABLED
+	if (IsDummie(trace_ent))
+		trace_ent = SwitchDummie(trace_ent);
+	#endif
 
 	if (trace_ent.takedamage)
 	{

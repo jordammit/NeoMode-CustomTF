@@ -10,6 +10,8 @@ void(entity targ, entity attacker) AAGun_Obits;
 #endif
 
 entity(entity targ, entity attacker) ZG_ThrowKiller; // STAL
+void(entity targ, entity attacker) DogKilledSomething;
+void(entity targ, entity attacker) DogFraggedBySomething;
 
 void(entity targ, entity attacker) ClientObituary =
 {
@@ -28,9 +30,30 @@ void(entity targ, entity attacker) ClientObituary =
 
 	// Neo mode: handles death events
 	if (neo) Neo_deathThink(targ, attacker);
+
+	// February 2021
+	#ifdef WARLOCK_EXTRAINFO
+	if (IsMonsterSpecial(attacker, #FALSE))//(IsMonsterNonArmy(attacker))
+	{
+		attacker.frags = attacker.frags + 1;
+	}
+	#endif
+	// End February 2021
 	
 	rnum = random();
 		
+	if (attacker.classname == "monster_dog")
+	{
+		DogKilledSomething(targ, attacker);
+		return;
+	}
+
+	if (targ.classname == "monster_dog")
+	{
+		DogFraggedBySomething(targ, attacker);
+		return;
+	}
+
 	#ifdef AAGUN_ENABLED
 	if (attacker.classname == "trigger_control")//"item_aagun")
 	{
@@ -119,7 +142,8 @@ void(entity targ, entity attacker) ClientObituary =
 		if (deathmsg==#DMSG_CYBERNET)
 		{
 			local string tst;			 
-			tst=GetBuildingName(attacker);
+			//tst=GetBuildingName(attacker); // fixed below this <-- FIXME: Doesn't get thru the ent of the machine
+			tst = BuildingNameForClassname(lastbrokenhax_deviceclassname);
 			
 			if (rnum < 0.4)
 			{
@@ -134,7 +158,7 @@ void(entity targ, entity attacker) ClientObituary =
 			else
 			{
 				bprint (#PRINT_MEDIUM, targ.netname);
-				bprint (#PRINT_MEDIUM, " wastes his life hacking a \n");
+				bprint (#PRINT_MEDIUM, " wastes his life hacking a ");
 				bprint (#PRINT_MEDIUM, tst);
 				bprint (#PRINT_MEDIUM, "\n");
 			}
@@ -143,6 +167,15 @@ void(entity targ, entity attacker) ClientObituary =
 				return;
 		}
 		
+		// April 2022
+		if (deathmsg == #DMSG_CAMLENS)
+		{
+			bprint(#PRINT_MEDIUM,targ.netname," eyes are electrified from a security camera\n");
+			Give_Frags_Out(targ, targ, -1, 0, 1, 1, targ, targ);
+			return;
+		}
+		// End April 2022
+
 		if (deathmsg==#DMSG_ANTIHACK)
 		{
 			local string tst;			 
@@ -288,7 +321,28 @@ void(entity targ, entity attacker) ClientObituary =
 			}
 			else if ((!Teammate(targ, attacker.real_owner)) || attacker.real_owner.team_no < 1)
 			{
-				if ( rnum > 0.6)
+				if (deathmsg == #DMSG_FISHSHOCK)
+				{
+					if (rnum < 0.5)
+					{
+						bprint(#PRINT_MEDIUM,targ.netname);
+						bprint(#PRINT_MEDIUM," is underwater electrocuted by ");
+						bprint(#PRINT_MEDIUM,attacker.real_owner.netname);
+						bprint(#PRINT_MEDIUM,"'s piranha, ");
+						bprint(#PRINT_MEDIUM,attacker.netname);
+						bprint(#PRINT_MEDIUM,"\n");
+					}
+					else
+					{
+						bprint(#PRINT_MEDIUM,targ.netname);
+						bprint(#PRINT_MEDIUM," enjoys wet electrocution by the piranha ");
+						bprint(#PRINT_MEDIUM,attacker.netname);
+						bprint(#PRINT_MEDIUM," (");
+						bprint(#PRINT_MEDIUM,attacker.real_owner.netname);
+						bprint(#PRINT_MEDIUM,")\n");
+					}
+				}
+				else if ( rnum > 0.6) // STAL backport: bitten, our lines not re-indented
 				{
 					bprint (#PRINT_MEDIUM, targ.netname);
 					bprint (#PRINT_MEDIUM, " was eaten by the piranha ");
@@ -368,7 +422,14 @@ void(entity targ, entity attacker) ClientObituary =
 			} 
 			else if ((!Teammate(targ, attacker.real_owner)) || attacker.real_owner.team_no < 1)
 			{
-				if ( rnum > 0.6)
+				if (deathmsg == #DMSG_SCRAG_EXPLOSION) // STAL backport: ours sets no DMSG_SCRAG_ACID
+				{
+					if (rnum < 0.6)
+						bprint(#PRINT_MEDIUM, targ.netname, " did not take ",attacker.real_owner.netname, "'s scrag, ", attacker.netname, " seriously enough\n");
+					else
+						bprint(#PRINT_MEDIUM, targ.netname, " explodes with the projectile of ", attacker.real_owner.netname, "'s scrag ", attacker.netname, "\n");
+				}
+				else if ( rnum > 0.6)
 				{
 					bprint (#PRINT_MEDIUM, targ.netname);
 					bprint (#PRINT_MEDIUM, " was nullified by the scrag ");
@@ -613,6 +674,24 @@ void(entity targ, entity attacker) ClientObituary =
 				bprint (#PRINT_MEDIUM, attacker.real_owner.netname);
 				bprint (#PRINT_MEDIUM, ")\n");
 			}			 
+			else if (deathmsg == #DMSG_SNG) 
+			{
+				bprint (#PRINT_MEDIUM, targ.netname);
+				bprint (#PRINT_MEDIUM, " is perforated by the gremlin ");
+				bprint (#PRINT_MEDIUM, attacker.netname);
+				bprint (#PRINT_MEDIUM, "'s (");
+				bprint (#PRINT_MEDIUM, attacker.real_owner.netname);
+				bprint (#PRINT_MEDIUM, ") Super Nailgun\n");
+			}
+			else if (deathmsg == #DMSG_GREMLINJUMP)
+			{
+				bprint (#PRINT_MEDIUM, targ.netname);
+				bprint (#PRINT_MEDIUM, " is jump-assaulted by ");
+				bprint (#PRINT_MEDIUM, attacker.netname);
+				bprint (#PRINT_MEDIUM, " (");
+				bprint (#PRINT_MEDIUM, attacker.real_owner.netname);
+				bprint (#PRINT_MEDIUM, ")\n");
+			}
 			else // default death and melee
 			{
 				bprint (#PRINT_MEDIUM,targ.netname);
@@ -914,6 +993,7 @@ void(entity targ, entity attacker) ClientObituary =
 			bprint (#PRINT_MEDIUM, attacker.owner.netname);
 			bprint (#PRINT_MEDIUM, "\n");
 
+			if (attacker.owner.classname != "monster_dog")
 			if (!Teammate(targ, attacker.owner) || attacker.owner.team_no < 1)
 				Give_Frags_Out(attacker.owner, attacker.owner, 1, 0, 1, 1, attacker, targ);
 			return;
@@ -925,6 +1005,7 @@ void(entity targ, entity attacker) ClientObituary =
 			bprint (#PRINT_MEDIUM, targ.netname);
 			bprint (#PRINT_MEDIUM, "'s telefrag\n");
 
+			if (attacker.owner.classname != "monster_dog")
 			Give_Frags_Out(targ, targ, -1, 1, 1, 1, attacker, targ);
 			return;
 		}
@@ -1069,6 +1150,8 @@ void(entity targ, entity attacker) ClientObituary =
 					deathstring = " is erased by his own bombing raid\n";
 				else if (deathmsg == #DMSG_HOVER) //WK
 					deathstring = " dies from uncomfortable boots\n";
+				else if (deathmsg == #DMSG_CAMCONFLICT)
+					deathstring = " had a bad posture while viewing through a camera\n";
 				else if (deathmsg == #DMSG_LIGHTNING)
 					deathstring = " electrocutes himself\n";
 				else if (deathmsg == #DMSG_STORM)

@@ -488,6 +488,17 @@ void() tdeath_touch =
 	if (other.classname == "building_teleporter" && other.tf_items & #NIT_TURRET)
 		return;
 
+	#ifndef CAMLOOK_DISABLED
+	if (IsDummie(other))
+		other = SwitchDummie(other);
+	#endif
+
+	if (self.owner.classname == "monster_dog")
+	{
+		TF_T_Damage(other, self, self, other.health + 100, #TF_TD_DIRECT | #TF_TD_FORCEGIB | #TF_TD_FORCEDEATH | #TF_TD_NO_INVUL, #TF_TD_OTHER);
+		return;
+	}
+
 // frag anyone who teleports in on top of an invincible player
    if (other.classname == "player")
    {

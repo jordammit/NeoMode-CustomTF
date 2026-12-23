@@ -331,6 +331,9 @@ void() NapalmGrenadeExplode =
 	
 	while (head)
 	{
+		#ifndef CAMLOOK_DISABLED
+		head = SwitchDummieInList(head); // STAL backport: modern Prozac acts on the stand-in's player
+		#endif
 		if (head.takedamage && head.health > 0)
 		{
 			deathmsg = #DMSG_NAPALM;
@@ -664,6 +667,11 @@ void() Flamer_stream_touch =
 
 	if (other != world)
 	{
+		#ifndef CAMLOOK_DISABLED
+		if (IsDummie(other))
+			other = SwitchDummie(other);
+		#endif
+
 		if (other.takedamage == #DAMAGE_AIM && other.health > 0)
 		{
 
@@ -949,6 +957,9 @@ void() T_IncendiaryTouch =
 	
 	while (head)
 	{
+		#ifndef CAMLOOK_DISABLED
+		head = SwitchDummieInList(head); // STAL backport: modern Prozac acts on the stand-in's player
+		#endif
 		if (head.takedamage && head.health > 0)
 		{
 			//WK 2-2-09 Explosive shots now fire minor incendiary rockets

@@ -642,6 +642,9 @@ void() EMPGrenadeExplode =
 	te = findradius(self.origin, 240);
 	while (te)
 	{	
+		#ifndef CAMLOOK_DISABLED
+		te = SwitchDummieInList(te); // STAL backport: modern Prozac acts on the stand-in's player
+		#endif
 		if (!CanDamage(te,self)) // OfN
 		{
 			SUB_Null();
@@ -716,7 +719,7 @@ void() EMPGrenadeExplode =
 			}
 		}
 		// Backpack/Player?
-		else if ((te.classname == "player" && te.health > 0) || (te.classname=="monster_army") || (te.classname=="monster_gremlin") || (te.touch == BackpackTouch))
+		else if ((te.classname == "player" && te.health > 0 && te.is_cameraviewing == #FALSE) || (te.classname=="monster_army") || (te.classname=="monster_gremlin") || (te.touch == BackpackTouch))
 		{
 			expsize = 0;
 			// calculate explosion size
@@ -863,7 +866,7 @@ void() TeamFortress_EngineerBuild =
 	if (self.is_building == 0)
 	{
 		// Check to see if they've got enuf metal to build anything
-		if (self.ammo_cells < #BUILD_COST_CAMERA && self.has_dispenser == #FALSE && self.has_sentry == #FALSE && self.has_tesla == #FALSE && self.has_camera == #FALSE && self.has_teleporter == #FALSE && self.has_sensor == #FALSE && self.has_fieldgen == #FALSE)
+		if (self.ammo_cells < #BUILD_COST_CAMERA && self.has_dispenser == #FALSE && self.has_sentry == #FALSE && self.has_tesla == #FALSE && !(self.has_camera & 1) && self.has_teleporter == #FALSE && self.has_sensor == #FALSE && self.has_fieldgen == #FALSE)
 		{
 			#ifdef CPRINT_FIXES
 			MidPriorityCenterPrint(self, "You don't have enough metal to \nbuild anything.\n\n","","","","","","");
@@ -1104,9 +1107,14 @@ void(float objtobuild, float devicenum) TeamFortress_Build =
 	{
 		dremove(newmis);
 
-		if (self.has_camera)
+		if (self.has_camera & 1)
 		{
 			sprint(self, #PRINT_HIGH, "You can only have one security camera.\nTry dismantling your old one.\n");
+			return;
+		}
+		if (self.neo_camjump) // STAL: Neo used up his camera this life
+		{
+			sprint(self, #PRINT_HIGH, "You already used your free Matrix glitch this life.\n");
 			return;
 		}
 		if (!(self.tf_items & #NIT_SECURITY_CAMERA))

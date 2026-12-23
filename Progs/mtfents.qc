@@ -648,11 +648,12 @@ void() func_glass =
 
 //============================================================
 // Dummy spawn functions for unsupported megaTF crap
-
+#ifndef DOG_INCLUDED
 void() monster_dog =
 {
 	UnsupMegaTF();	  
 };
+#endif
 
 /*void() monster_turret =
 {
@@ -664,10 +665,12 @@ void() monster_fish =
 	UnsupMegaTF();
 };
 
+#ifndef ZOMBIE_INCLUDED
 void() monster_zombie =
 {
 	UnsupMegaTF();
 };
+#endif
 
 void() effect_lightning =
 {
@@ -1072,6 +1075,8 @@ void() MTF_TurretFire1 =
 };
 void() MTF_TurretFire2 =
 {
+	local float isdum; // STAL backport: cpqccx sees only the last call of an expression
+
 	self.think = MTF_TurretFire1;
 	self.nextthink = time + 0.1;
 
@@ -1118,8 +1123,8 @@ void() MTF_TurretFire2 =
 	if (trace_ent)
 	if (trace_ent.takedamage && trace_ent.health > 0)
 	{
-		//if (trace_ent.classname == "player" || IsMonster(trace_ent) || IsDummie(trace_ent))
-		if (trace_ent.classname == "player" || IsMonster(trace_ent)) // STAL backport: no camlook.qc
+		isdum = IsDummie(trace_ent);
+		if (trace_ent.classname == "player" || IsMonster(trace_ent) || isdum)
 		{
 			dist = vlen(self.origin - trace_ent.origin);
 			factordmg = 1 - (dist / rangef);

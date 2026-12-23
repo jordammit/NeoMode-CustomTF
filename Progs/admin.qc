@@ -126,7 +126,7 @@ void() Admin_Kick_Cycle =
 	
 	if (te == world) 
 	{
-		sprint(self, #PRINT_HIGH, "No Clients Found! ¨end of list©\n");
+		sprint(self, #PRINT_PRIVATE, "No Clients Found! ¨end of list©\n");
 		self.admin_kick=world;
 	} 
 	else
@@ -135,20 +135,20 @@ void() Admin_Kick_Cycle =
 		//sprint(self, #PRINT_HIGH, "You can type ëéãë or âáî to throw them out. Type çåô again to select someone else.");
 
 		if (self.admin_kick.classname == "spec")
-			sprint(self, #PRINT_HIGH, "Ãìéåîô ¨Spectator©: ");
+			sprint(self, #PRINT_PRIVATE, "Ãìéåîô ¨Spectator©: ");
 		else
-			sprint(self, #PRINT_HIGH, "Ãìéåîô: ");
+			sprint(self, #PRINT_PRIVATE, "Ãìéåîô: ");
 
-		sprint(self, #PRINT_HIGH, self.admin_kick.netname);
-		sprint(self, #PRINT_HIGH, " selected ¨");
+		sprint(self, #PRINT_PRIVATE, self.admin_kick.netname);
+		sprint(self, #PRINT_PRIVATE, " selected ¨");
 
 		st = ftos(getuid(self.admin_kick));
 		st = colstr(st,#COLSTR_NUMBER);
 		
-		sprint(self, #PRINT_HIGH, "ÕóåòÉÄº",st," ÉĞº"); 
+		sprint(self, #PRINT_PRIVATE, "ÕóåòÉÄº",st," ÉĞº"); 
 		st = infokey(self.admin_kick,"ip");
 		st = colstr(st,#COLSTR_NUMBER);
-		sprint(self,#PRINT_HIGH,st,"©\n");
+		sprint(self,#PRINT_PRIVATE,st,"©\n");
 	}
 };
 void() Admin_Kick_Person =
@@ -351,6 +351,8 @@ void(float targetteam) Admin_Assign =
 			RPrint("\n");
 		}
 			
+		SwitchMeFromCamera(self.admin_kick);
+		
 		ArmyRatingLeave(self.admin_kick);
 
 		local entity oself;
@@ -759,7 +761,8 @@ float(float inp) GoodCeasefireImpulse =
 	inp == #IMPULSE_VOTEMAP ||
 	inp == #IMPULSE_VOTEYES ||
 	inp == #IMPULSE_VOTENO ||
-	inp == #IMPULSE_TESTRANGE) //- OfN -
+	inp == #IMPULSE_TESTRANGE ||
+	inp == #IMPULSE_CAMLOOK) //- OfN -
 		return #TRUE;
 
 	return #FALSE;
@@ -816,34 +819,34 @@ void(float none, float isadmin) PrintAdmins =
 		if (te.is_connected)
 		{
 			if (!counter)
-				sprint(self,#PRINT_HIGH,"Current admins logged on serverº\n");
+				sprint(self,#PRINT_PRIVATE,"Current admins logged on serverº\n");
 			
 			counter = counter + 1;
 
 			tmps = ftos(counter);
 			tmps = colstr(tmps,#COLSTR_NUMBER);
 			
-			sprint(self,#PRINT_HIGH,tmps);
-			sprint(self,#PRINT_HIGH,"º ");
-			sprint(self,#PRINT_HIGH,te.netname);
+			sprint(self,#PRINT_PRIVATE,tmps);
+			sprint(self,#PRINT_PRIVATE,"º ");
+			sprint(self,#PRINT_PRIVATE,te.netname);
 
 			if (isadmin || self.admin_flag)
 			{
 				tmps = ftos(getuid(te));
 				tmps = colstr(tmps,#COLSTR_NUMBER);
 
-				sprint(self, #PRINT_HIGH, " ¨ÕóåòÉÄº",tmps," ÉĞº"); 
+				sprint(self, #PRINT_PRIVATE, " ¨ÕóåòÉÄº",tmps," ÉĞº"); 
 				tmps = infokey(te,"ip");
 				tmps = colstr(tmps,#COLSTR_NUMBER);
-				sprint(self,#PRINT_HIGH,tmps,"©\n");
+				sprint(self,#PRINT_PRIVATE,tmps,"©\n");
 			}
 			else
 			{
-				sprint(self,#PRINT_HIGH," ¨UserIDº");
+				sprint(self,#PRINT_PRIVATE," ¨UserIDº");
 			
 				tmpf = getuid(te);
 				tmps = ftos(tmpf);
-				sprint(self,#PRINT_HIGH,tmps,"©\n");
+				sprint(self,#PRINT_PRIVATE,tmps,"©\n");
 			}
 		}
 
@@ -857,34 +860,34 @@ void(float none, float isadmin) PrintAdmins =
 		if (te.is_connected)
 		{
 			if (!counter)
-				sprint(self,#PRINT_HIGH,"Current admins logged on serverº\n");
+				sprint(self,#PRINT_PRIVATE,"Current admins logged on serverº\n");
 			
 			counter = counter + 1;
 
 			tmps = ftos(counter);
 			tmps = colstr(tmps,#COLSTR_NUMBER);
 			
-			sprint(self,#PRINT_HIGH,tmps);
-			sprint(self,#PRINT_HIGH,"º ");
-			sprint(self,#PRINT_HIGH,te.netname);
-			sprint(self,#PRINT_HIGH," ¨spectator©");
+			sprint(self,#PRINT_PRIVATE,tmps);
+			sprint(self,#PRINT_PRIVATE,"º ");
+			sprint(self,#PRINT_PRIVATE,te.netname);
+			sprint(self,#PRINT_PRIVATE," ¨spectator©");
 			
 			if (isadmin || self.admin_flag)
 			{
 				tmps = ftos(getuid(te));
 				tmps = colstr(tmps,#COLSTR_NUMBER);
 
-				sprint(self, #PRINT_HIGH, " ¨ÕóåòÉÄº",tmps," ÉĞº"); 
+				sprint(self, #PRINT_PRIVATE, " ¨ÕóåòÉÄº",tmps," ÉĞº"); 
 				tmps = infokey(te,"ip");
 				tmps = colstr(tmps,#COLSTR_NUMBER);
-				sprint(self,#PRINT_HIGH,tmps,"©\n");
+				sprint(self,#PRINT_PRIVATE,tmps,"©\n");
 			}
 			else
 			{
-				sprint(self,#PRINT_HIGH," ¨UserIDº");
+				sprint(self,#PRINT_PRIVATE," ¨UserIDº");
 				tmpf = getuid(te);
 				tmps = ftos(tmpf);
-				sprint(self,#PRINT_HIGH,tmps,"©\n");
+				sprint(self,#PRINT_PRIVATE,tmps,"©\n");
 			}
 		}
 
@@ -892,7 +895,7 @@ void(float none, float isadmin) PrintAdmins =
 	}	 
 
 	if (!counter && none)
-		sprint(self,#PRINT_HIGH,"No admins currently logged on server.\n");
+		sprint(self,#PRINT_PRIVATE,"No admins currently logged on server.\n");
 };
 
 //========================================================================
@@ -907,7 +910,7 @@ void(string text) NotifyAdmins =
 	{			 
 		if (te.admin_flag)
 		if (te.is_connected)
-			sprint(te,#PRINT_HIGH,text);
+			sprint(te,#PRINT_PRIVATE,text);
 
 		te = find(te, classname, "player");
 	}
@@ -917,7 +920,7 @@ void(string text) NotifyAdmins =
 	{			 
 		if (te.admin_flag)
 		if (te.is_connected)
-			sprint(te,#PRINT_HIGH,text);
+			sprint(te,#PRINT_PRIVATE,text);
 
 		te = find(te, classname, "spec");
 	}
@@ -933,14 +936,14 @@ void(string s1, string s2, string s3, string s4, string s5, string s6, string s7
 		if (te.admin_flag)
 		if (te.is_connected)
 		{
-			sprint(te,#PRINT_HIGH,s1);			  
-			sprint(te,#PRINT_HIGH,s2);
-			sprint(te,#PRINT_HIGH,s3);
-			sprint(te,#PRINT_HIGH,s4);
-			sprint(te,#PRINT_HIGH,s5);
-			sprint(te,#PRINT_HIGH,s6);
-			sprint(te,#PRINT_HIGH,s7);
-			sprint(te,#PRINT_HIGH,s8);
+			sprint(te,#PRINT_PRIVATE,s1);			  
+			sprint(te,#PRINT_PRIVATE,s2);
+			sprint(te,#PRINT_PRIVATE,s3);
+			sprint(te,#PRINT_PRIVATE,s4);
+			sprint(te,#PRINT_PRIVATE,s5);
+			sprint(te,#PRINT_PRIVATE,s6);
+			sprint(te,#PRINT_PRIVATE,s7);
+			sprint(te,#PRINT_PRIVATE,s8);
 		}
 
 		te = find(te, classname, "player");
@@ -952,14 +955,14 @@ void(string s1, string s2, string s3, string s4, string s5, string s6, string s7
 		if (te.admin_flag)
 		if (te.is_connected)
 		{
-			sprint(te,#PRINT_HIGH,s1);			  
-			sprint(te,#PRINT_HIGH,s2);
-			sprint(te,#PRINT_HIGH,s3);
-			sprint(te,#PRINT_HIGH,s4);
-			sprint(te,#PRINT_HIGH,s5);
-			sprint(te,#PRINT_HIGH,s6);
-			sprint(te,#PRINT_HIGH,s7);
-			sprint(te,#PRINT_HIGH,s8);
+			sprint(te,#PRINT_PRIVATE,s1);			  
+			sprint(te,#PRINT_PRIVATE,s2);
+			sprint(te,#PRINT_PRIVATE,s3);
+			sprint(te,#PRINT_PRIVATE,s4);
+			sprint(te,#PRINT_PRIVATE,s5);
+			sprint(te,#PRINT_PRIVATE,s6);
+			sprint(te,#PRINT_PRIVATE,s7);
+			sprint(te,#PRINT_PRIVATE,s8);
 		}
 
 		te = find(te, classname, "spec");
@@ -1021,7 +1024,7 @@ float(entity user, string str) Admin_Tell =
 		if (admin.is_connected)
 		{
 			numadmins = numadmins + 1;
-			sprint(admin,#PRINT_HIGH,"To Admins (",user.netname,"): ",st,"\n");
+			sprint(admin,#PRINT_PRIVATE,"To Admins (",user.netname,"): ",st,"\n");
 			stuffcmd(admin,"play misc/talk\n");
 		}
 		
@@ -1036,7 +1039,7 @@ float(entity user, string str) Admin_Tell =
 		if (admin.is_connected)
 		{
 			numadmins = numadmins + 1;
-			sprint(admin,#PRINT_HIGH,"To Admins (",user.netname,"): ",st,"\n");
+			sprint(admin,#PRINT_PRIVATE,"To Admins (",user.netname,"): ",st,"\n");
 			stuffcmd(admin,"play misc/talk\n");
 		}
 		
@@ -1047,7 +1050,7 @@ float(entity user, string str) Admin_Tell =
 
 	if (!user.admin_flag && numadmins > 0)
 	{
-		sprint(user,#PRINT_HIGH,"To Admins (",user.netname,"): ",st,"\n");
+		sprint(user,#PRINT_PRIVATE,"To Admins (",user.netname,"): ",st,"\n");
 		stuffcmd(user,"play misc/talk\n");
 	}
 
@@ -1058,17 +1061,17 @@ float(entity user, string str) Admin_Tell =
 	dprint("\n");
 
 	if (!numadmins)
-		sprint(user,#PRINT_HIGH,"No admins logged in server currently!\n");
+		sprint(user,#PRINT_PRIVATE,"No admins logged in server currently!\n");
 	else
 	{
 		if (numadmins == 1)
-			sprint(user,#PRINT_HIGH,"Û admin reading thisİ\n");
+			sprint(user,#PRINT_PRIVATE,"Û admin reading thisİ\n");
 		else
 		{
 			st = ftos(numadmins);
 			st = colstr(st,#COLSTR_NUMBER);
 
-			sprint(user,#PRINT_HIGH,"Û",st," admins reading thisİ\n");			  
+			sprint(user,#PRINT_PRIVATE,"Û",st," admins reading thisİ\n");			  
 		}
 	}
 
@@ -1253,19 +1256,19 @@ void() Admin_Check =
 		if (!HasValidAdminTarget(self))
 			return;
 
-		sprint(self,#PRINT_HIGH,"Ÿ Ãìéåîô Éîæïòíáôéïî Ãèåãëó: Ÿ\n");
+		sprint(self,#PRINT_PRIVATE,"Ÿ Ãìéåîô Éîæïòíáôéïî Ãèåãëó: Ÿ\n");
 		tmpf = getuid(self.admin_kick);
 		st = ftos(tmpf);
 		st = colstr(st,#COLSTR_NUMBER);
-		sprint(self, #PRINT_HIGH,"Îáíå: ",self.admin_kick.netname,"\nÕóåòÉÄ: ",st," œ ÉĞ: ");
+		sprint(self, #PRINT_PRIVATE,"Îáíå: ",self.admin_kick.netname,"\nÕóåòÉÄ: ",st," œ ÉĞ: ");
 		st = infokey(self.admin_kick,"ip");
 		st = colstr(st,#COLSTR_NUMBER);
-		sprint(self, #PRINT_HIGH,st,"\nÃìáéíåä: ");
+		sprint(self, #PRINT_PRIVATE,st,"\nÃìáéíåä: ");
 		st = GetClientDescription(self.admin_kick);
-		sprint(self, #PRINT_HIGH,st,"\nŸ\n");
+		sprint(self, #PRINT_PRIVATE,st,"\nŸ\n");
 	}
 	else
-		sprint(self, #PRINT_HIGH, "No target client selected!\n");
+		sprint(self, #PRINT_PRIVATE, "No target client selected!\n");
 };
 
 //==================================================
@@ -1293,4 +1296,45 @@ void() Admin_Use =
 
 	bprint( #PRINT_HIGH, "The admin ", self.netname, " forces a ", objectName, " to ", objectAction, "\n" );
 	UseObject( trace_ent );
+};
+
+//==============================================================================================================================
+// Private messages (May 2023) not to confuse with the "public" general to all admins "tell" command
+
+float(entity theAdmin, entity targ) HasValidAdminTarget3 =
+{
+    if (targ.classname != "player" && targ.classname != "spec") 
+	{
+        sprint(theAdmin, #PRINT_HIGH, "No user selected!\n");
+        return #FALSE;
+    }
+
+    if (!targ.is_connected) 
+	{
+        sprint(theAdmin, #PRINT_HIGH, "User has disconnected!\n");
+        return #FALSE;
+    }
+
+    return #TRUE;
+};
+
+void(entity targ, string textmsg) Admin_Private =
+{
+	// Check if valid target, and report if not
+	if (!HasValidAdminTarget3(self, targ))
+		return;
+
+	if (targ == self)
+	{
+		sprint(self,#PRINT_HIGH,"You can't private message yourself!\n");
+		return;
+	}
+
+	textmsg = colstr(textmsg, #COLSTR_RED);
+
+	sprint(self, #PRINT_PRIVATE, "Ğòéöáôå to ", targ.netname, "º ", textmsg, "\n");
+	sprint(targ, #PRINT_PRIVATE, "Ğòéöáôå from ", self.netname, "º ", textmsg, "\n");
+
+	stuffcmd2(self, "play misc/talk\n");
+	stuffcmd2(targ, "play misc/talk\n");
 };

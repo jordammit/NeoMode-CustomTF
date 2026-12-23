@@ -725,7 +725,7 @@ void(float inp) PrintCuTF_Menu_Help =
 		else if (inp == 2)
 			st = ConstructCuTF_Menu_ItemDesc("Dispenser",place,"Buildable ammo/armor supply item.\n");
 		else if (inp == 3)
-			st = ConstructCuTF_Menu_ItemDesc("Security Camera",place,"Deployable camera, can be looked from.\n"); // STAL: no Command Center
+			st = ConstructCuTF_Menu_ItemDesc("Security Camera",place,"Deployable camera, can be looked from, and gives Command Center access.\n");
 		else if (inp == 4)
 			st = ConstructCuTF_Menu_ItemDesc("Field Generator",place,"Placeable force field generators.\n");
 		else if (inp == 5)

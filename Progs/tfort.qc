@@ -365,6 +365,7 @@ void() TeamFortress_ChangeClass =
 	//WK Give them invincibility if they are a normal class or bought it
     //STAL 26/05/06: No RG for stock classes when Neo Mode is enabled (already 
     //disabled in custom menu for custom playerclasses)
+	if (!respawnguard_off) // Late November 2021
 	if (self.playerclass >= #PC_SCOUT && self.playerclass <= #PC_RANDOM && !neo) {
 		self.items = self.items | #IT_INVULNERABILITY; // prozac 48cddff: was + not |
 		self.invincible_time = 1;
@@ -715,6 +716,9 @@ if (!invis_only)
 			ac = ftos(ceil(self.demon_one.max_health));
 			sprint (self, #PRINT_HIGH, ac);
 			sprint (self, #PRINT_HIGH, " HP\n");
+
+			if (self.demon_one.#monster_type == #MONSTER_GREMLIN) // Gremlin monster type
+				GremlinInventory(self.demon_one);
 		}
 
 		if (self.demon_two)
@@ -733,6 +737,9 @@ if (!invis_only)
 			ac = ftos(ceil(self.demon_two.max_health));
 			sprint (self, #PRINT_HIGH, ac);
 			sprint (self, #PRINT_HIGH, " HP\n");
+
+			if (self.demon_two.#monster_type == #MONSTER_GREMLIN) // Gremlin monster type
+				GremlinInventory(self.demon_two);
 		}
 
 		if (self.demon_three)
@@ -751,6 +758,9 @@ if (!invis_only)
 			ac = ftos(ceil(self.demon_three.max_health));
 			sprint (self, #PRINT_HIGH, ac);
 			sprint (self, #PRINT_HIGH, " HP\n");
+
+			if (self.demon_three.#monster_type == #MONSTER_GREMLIN) // Gremlin monster type
+				GremlinInventory(self.demon_three);
 		}
 	}
 
@@ -889,7 +899,7 @@ if (!invis_only)
 			tg = find(tg, classname, "building_sensor");
 		}
 	}
-	if (self.has_camera)
+	if (self.has_camera & 1)
 	{
 		tg = find(world, classname, "building_camera");
 		while (tg)
@@ -1239,6 +1249,9 @@ void() TeamFortress_PrimeGrenade =
 		sprint(self,#PRINT_HIGH,"You can't throw grens while fully invisible\n");
 		return;
 	}
+	#ifndef CAMLOOK_DISABLED
+	SwitchMeFromCamera(self);
+	#endif
 
 	// If you've already primed a grenade, return
 	if ((self.tfstate & #TFSTATE_GRENPRIMED) || (self.tfstate & #TFSTATE_GRENTHROWING))
@@ -1785,7 +1798,7 @@ void(entity p) TeamFortress_SetSpeed =
 	// - OfN -//
 	//-------------------------------------------------------------------------//
 	// STOP THAT SILLY DAMN BUGS, SPY SLIDING ETC.. !!!!!!!!!!!!!!!!!!!!!!!!! -//
-	if (p.is_feigning || p.is_haxxxoring || p.is_detpacking || p.is_building)
+	if (p.is_feigning || p.is_haxxxoring || p.is_detpacking || p.is_building || p.is_cameraviewing) // September 2020 added cameraviewing
 		p.tfstate = p.tfstate | #TFSTATE_CANT_MOVE;
 	// - STAL
 	// Cannibal (Gorge) can't move while eating

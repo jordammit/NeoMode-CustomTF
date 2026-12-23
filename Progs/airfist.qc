@@ -241,6 +241,9 @@ void() launch_horn =
 
   while (e)
   {
+  	#ifndef CAMLOOK_DISABLED
+  	e = SwitchDummieInList(e); // STAL backport: modern Prozac acts on the stand-in's player
+  	#endif
 	// This is the exclusion code.	It excludes everything that is "Illegal" to
 	// move. eg. doors.
 

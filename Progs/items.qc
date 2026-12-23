@@ -1800,6 +1800,18 @@ void() BackpackTouch =
 
 	if (other.classname != "player")
 	{
+		if (other.classname == "monster_gremlin") // STAL backport: modern Prozac's MonsterTouch lines
+		{
+			other.ammo_shells = other.ammo_shells + ceil(self.ammo_shells);
+			other.ammo_nails = other.ammo_nails + ceil(self.ammo_nails);
+			other.ammo_rockets = other.ammo_rockets + ceil(self.ammo_rockets);
+			other.ammo_cells = other.ammo_cells + ceil(self.ammo_cells);
+			sound (other, #CHAN_ITEM, "weapons/lock4.wav", 1, #ATTN_NORM);
+			dremove(self);
+			BoundGremlinAmmo(other);
+			sprint(other.real_owner,#PRINT_MEDIUM,"Your gremlin ",other.netname," picks some ammo!\n");
+			return;
+		}
 		if (other.classname != "monster_army") 
 			return;
 

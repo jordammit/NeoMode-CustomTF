@@ -1,3 +1,6 @@
+#define SCRAG_SPECIAL_RADIUSDMG   130
+#define SCRAG_SPECIALFALL_CHANCE  0.5//1//0.5 // February 2023
+
 
 /*
 ==============================================================================
@@ -192,27 +195,124 @@ FAST ATTACKS
 ==============================================================================
 */
 
+//=============================================================================
+// May 2021 - Special projectile using hellknight spike model that explodes
+
+void() WizSpecialFireTouch =
+{
+	if (pointcontents(self.origin) == #CONTENT_SKY)
+	{
+		dremove(self);
+		return;
+	}
+
+	SpawnKnightSpikeHit(self.origin);
+	
+	if (self.owner.health <= 0)
+	{
+		dremove(self);
+		return;
+	}
+
+	deathmsg = #DMSG_SCRAG_EXPLOSION;
+
+#ifndef MONSTERS_NODMG
+	T_RadiusDamageEx(self, self.owner, #SCRAG_SPECIAL_RADIUSDMG, world, 0, #TF_TD_EXPLOSION, #TRD_STANDARD);
+#endif
+
+	deathmsg = 0; // April 2023
+
+	StdExplosion(self.origin);
+	dremove(self);
+};
+
+void(entity wiz) WizSpecialFire =
+{
+	if (wiz.health <= 0)
+		return;
+
+	MuzzleFlash(wiz);
+
+	sound (wiz, #CHAN_WEAPON, "wizard/wattack.wav", 1, #ATTN_NORM);
+
+	local vector dir;
+
+	dir = wiz.enemy.origin - wiz.origin;
+	dir = normalize(dir);
+
+	// February 2024 - Lead dir
+	local vector lead_dir, final_dir; local float mspeed;
+
+	mspeed = (600 + random()*600 + wiz.#monster_level*400);
+	lead_dir = LeadShot(wiz.origin, wiz.enemy.origin, wiz.enemy.velocity, mspeed);
+	final_dir = InterpolateDirs(dir, lead_dir, random());
+	// End February 2024
+
+	newmis = spawn();
+	newmis.owner = wiz;
+	newmis.takedamage = #DAMAGE_NO;
+	newmis.solid = #SOLID_TRIGGER;
+	newmis.movetype = #MOVETYPE_FLYMISSILE;
+
+	setsize(newmis,'0 0 0','0 0 0');
+	setorigin(newmis, wiz.origin);
+	setmodel(newmis,"progs/k_spike.mdl");
+
+	newmis.think = SUB_Remove;
+	newmis.nextthink = time + 4.5;
+
+	newmis.touch = WizSpecialFireTouch;
+
+	//newmis.velocity = dir * (600 + random()*600 + wiz.#monster_level*400);
+	newmis.velocity = final_dir * mspeed;//(600 + random()*600 + wiz.#monster_level*400);
+	newmis.angles = vectoangles (final_dir);//(dir);
+};
+
 void() Wiz_FastFire =
 {
 	local vector		vec;
 	local vector		dst;
 
+	// Late May 2021
+	if (self.owner.#monster_level > random())
+	{
+		if (DistanceBetween(self.owner, self.enemy) > 300)
+		{
+			WizSpecialFire(self.owner);
+			dremove(self);
+			return;
+		}
+	}
+
 	if (self.owner.health > 0)
 	{
 		//self.owner.effects = self.owner.effects | #EF_MUZZLEFLASH;
-		MuzzleFlash(self.owner);
+        MuzzleFlash(self.owner);
 
 		makevectors (self.enemy.angles);	
 		dst = self.enemy.origin - 13*self.movedir;
 	
 		vec = normalize(dst - self.origin);
+
+
+		// February 2024 - Lead dir
+		local vector lead_dir, final_dir; local float mspeed;
+
+		mspeed = (600 + random()*600);
+		lead_dir = LeadShot(self.owner.origin, self.enemy.origin, self.enemy.velocity, mspeed);
+		final_dir = InterpolateDirs(vec, lead_dir, random());
+		// End February 2024
+
 		sound (self, #CHAN_WEAPON, "wizard/wattack.wav", 1, #ATTN_NORM);
-		launch_spike (self.origin, vec);
-		newmis.velocity = vec*(600 + 600 * random() ); //- Was 600
+		//launch_spike (self.origin, vec);
+		//newmis.velocity = vec*(600 + 600 * random() ); //- Was 600
+		launch_spike (self.origin, final_dir);
+		newmis.velocity = final_dir * mspeed;
+
 		newmis.owner = self.owner;
 		newmis.classname = "wizspike";
 		setmodel (newmis, "progs/w_spike.mdl");
-		setsize (newmis, #VEC_ORIGIN, #VEC_ORIGIN); 	
+		setsize (newmis, #VEC_ORIGIN, #VEC_ORIGIN);		
 	}
 
 	remove (self);
@@ -341,6 +441,8 @@ void()	wiz_pain2	=[	$pain2, 	wiz_pain3	] {};
 void()	wiz_pain3	=[	$pain3, 	wiz_pain4	] {};
 void()	wiz_pain4	=[	$pain4, 	wiz_run1	] {};
 
+void() WizStomp;
+
 void()	wiz_death1	=[	$death1,		wiz_death2	] {
 
 self.velocity_x = -200 + 400*random();
@@ -350,16 +452,83 @@ self.flags = self.flags - (self.flags & #FL_ONGROUND);
 sound (self, #CHAN_VOICE, "wizard/wdeath.wav", 1, #ATTN_MONSTERDIE);
 };
 void()	wiz_death2	=[	$death2,		wiz_death3	] {};
-void()	wiz_death3	=[	$death3,		wiz_death4	]{self.solid = #SOLID_NOT;};
+void()	wiz_death3	=[	$death3,		wiz_death4	]{
+//	self.solid = #SOLID_NOT;
+	#ifdef AGENT_SCRAG_FALL
+	
+	if (random() <= #SCRAG_SPECIALFALL_CHANCE)
+	{
+		self.movetype = #MOVETYPE_BOUNCE;
+		self.flags = self.flags - (self.flags & #FL_ONGROUND);
+		self.touch = WizStomp;
+		self.has_holo = 0;
+		self.has_fieldgen = time + 3;
+	}
+	else
+	{
+		self.has_fieldgen = -1;
+		self.solid = #SOLID_NOT;
+	}
+	#else
+	self.solid = #SOLID_NOT; // Original code
+	#endif
+};
 void()	wiz_death4	=[	$death4,		wiz_death5	] {};
 void()	wiz_death5	=[	$death5,		wiz_death6	] {};
 void()	wiz_death6	=[	$death6,		wiz_death7	] {};
 void()	wiz_death7	=[	$death7,		wiz_death8	] {};
 void()	wiz_death8	=[	$death8,		wiz_death8	] 
 {
-	//self.nextthink = time + 40 + 40*random(); 
-	//self.think = SUB_Remove;
-	MonsterCorpse();
+    #ifndef AGENT_SCRAG_FALL
+	MonsterCorpse(); // Original code
+	
+	#else
+
+	if (self.has_fieldgen == -1)
+		MonsterCorpse();
+	else if (time > self.has_fieldgen || self.velocity == '0 0 0')
+	{
+		self.solid = #SOLID_NOT;
+		MonsterCorpse();
+	}
+	#endif
+};
+
+//===========================================================================================
+// All credit to Agent for the animation idea, bouncing death
+
+void(float volsamp) WizStompSnd =
+{
+	volsamp = bound(0, volsamp, 1);
+
+	sound(self, #CHAN_BODY, "demon/dland2.wav", volsamp, #ATTN_NORM);
+};
+
+void() WizStomp =
+{
+	if (CheckForPlatMove()) // June 2023 - Reusing this, was conceived for grenades (see comment below)
+		return;
+	
+	if (other != world) // TOCHECK: Is this enough, for not repeating sounds on ramps or elevators plats? Should we do like with grenades touch functions?
+		return;
+
+	if (self.has_holo == 0)
+	{
+		wiz_death5();
+		WizStompSnd(0.85);
+	}
+	else if (self.has_holo == 1)
+	{
+		wiz_death6();
+		WizStompSnd(0.7);
+	}
+	else
+	{
+		wiz_death7();
+		WizStompSnd(0.5);
+	}
+
+	self.has_holo = self.has_holo + 1;
 };
 
 void() wiz_die =
@@ -432,11 +601,18 @@ void() Wiz_Missile =
 
 void() Wiz_Precache =
 {
-	precache_model ("progs/wizard.mdl");
+#ifdef SCRAG_COLORED
+	precache_model ("progs/tf_wiz2.mdl");
+#else
+    precache_model ("progs/wizard.mdl");
+#endif
 	//precache_model ("progs/tf_wiz.mdl");
 
 	precache_model ("progs/h_wizard.mdl");
 	precache_model ("progs/w_spike.mdl");
+
+	//setmodel (newmis, "progs/k_spike.mdl");
+	precache_model2 ("progs/k_spike.mdl"); // Late May 2021
 
 	precache_sound ("wizard/hit.wav");		// used by c code
 	precache_sound ("wizard/wattack.wav");

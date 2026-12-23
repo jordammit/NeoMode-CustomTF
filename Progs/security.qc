@@ -175,12 +175,14 @@ float() Security_Camera_FindFakeTarget =
 void() Security_Camera_Pain =
 {
 	sound (self, #CHAN_WEAPON, "weapons/cambeep.wav", 1, #ATTN_NORM);
+	SwitchMeFromCamera(self.real_owner);
 };
 //======
 void() Security_Camera_Die =
 {
 	sprint(self.real_owner, #PRINT_HIGH, "Your security camera was destroyed.\n");
-	self.real_owner.has_camera = #FALSE;
+	SwitchMeFromCamera(self.real_owner);
+	self.real_owner.has_camera = self.real_owner.has_camera - (self.real_owner.has_camera & 1);//#FALSE;
 
 //	ThrowGib("progs/tgib1.mdl", -70);
 //	ThrowGib("progs/tgib2.mdl", -70);
@@ -236,7 +238,7 @@ void() Security_Camera_Spawn =
 	else
 	{
 	self.ammo_cells = self.ammo_cells - #BUILD_COST_CAMERA;
-	self.has_camera = #TRUE;
+	self.has_camera = self.has_camera | 1;//#TRUE;
 	newmis = spawn();
 	newmis.movetype = #MOVETYPE_BOUNCE;
 	setsize (newmis, '0 0 0', '0 0 0');
@@ -271,6 +273,72 @@ void() Security_Camera_Spawn =
 	W_SetCurrentAmmo();
 	}
 };
+//==========
+// STAL: TRUE if a player fits on top of a camera at org (walls only: the rest gets telefragged)
+float(vector org) CameraJumpRoomClear =
+{
+	tracebox(org + #CAMERA_JUMP_OFS, #VEC_HULL_MIN, #VEC_HULL_MAX, org + #CAMERA_JUMP_OFS, #TRUE, world);
+	if (trace_startsolid || trace_allsolid)
+		return #FALSE;
+
+	return #TRUE;
+};
+
+// STAL: moves a landing camera to the nearest spot, up to 24 units aside and 48 down, with room on top
+void() CameraMakeJumpRoom =
+{
+	local vector best, test, ofs;
+	local float bestlen, ix, iy, iz, len, clear;
+
+	clear = CameraJumpRoomClear(self.origin);
+	if (clear)
+		return;
+
+	bestlen = 9999;
+	iz = 0;
+	while (iz <= 4)
+	{
+		iy = -2;
+		while (iy <= 2)
+		{
+			ix = -2;
+			while (ix <= 2)
+			{
+				ofs = '0 0 0';
+				ofs_x = ix * 12;
+				ofs_y = iy * 12;
+				ofs_z = iz * -12;
+				len = vlen(ofs);
+
+				if (len < bestlen)
+				{
+					test = self.origin + ofs;
+					if (pointcontents(test) == #CONTENT_EMPTY)
+					{
+						traceline(self.origin, test, #TL_BSP_ONLY, self);
+						if (trace_fraction == 1)
+						{
+							clear = CameraJumpRoomClear(test);
+							if (clear)
+							{
+								best = test;
+								bestlen = len;
+							}
+						}
+					}
+				}
+
+				ix = ix + 1;
+			}
+			iy = iy + 1;
+		}
+		iz = iz + 1;
+	}
+
+	if (bestlen < 9999)
+		self.origin = best;
+};
+
 //========
 void() SecurityCameraTossTouch = 
 {
@@ -294,6 +362,18 @@ void() SecurityCameraTossTouch =
 		self.origin = self.origin - '16 0 0';
 	if (pointcontents(self.origin + '1 0 0') == #CONTENT_SOLID)
 		self.origin = self.origin + '16 0 0';
+
+	// September 2020
+	if (pointcontents(self.origin + '0 0 16')==#CONTENT_SOLID)
+	{
+		self.origin = self.origin - '0 0 5.5';
+		self.has_teleporter = #TRUE;
+	}
+	else
+		self.has_teleporter = #FALSE;
+
+	CameraMakeJumpRoom(); // STAL: room on top for Neo's jump, on every camera
+
 	setorigin (self, self.origin);
 	if (pointcontents(self.origin) == #CONTENT_SKY || pointcontents(self.origin + '0 0 2') == #CONTENT_SKY || pointcontents(self.origin) == #CONTENT_SOLID)
 	{
@@ -316,5 +396,11 @@ void() SecurityCameraTossTouch =
 	self.think = Security_Camera_Idle;
 	self.nextthink = time + 1;
 
+	self.pos3 = self.angles; // September 2020 - Initialize angles for viewing thru cam for the first time
+
+	self.has_sentry = #TRUE; // April 2022
+
 	CheckIfSelfInNonValid(Security_Camera_Die_Param); // Modern prozac - no leg traps with security camera
+
+	UpdateVulnerability(self); // April 2022
 };

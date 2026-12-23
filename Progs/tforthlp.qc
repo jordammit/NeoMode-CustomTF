@@ -83,7 +83,7 @@ void() TeamFortress_MOTD =
 			sprint(self, #PRINT_HIGH, "\n\n\n");*/
 
 //CH prints customTF version.  Edit in messages.qc
-		PrintProzacIntro();
+		PrintProzacIntro(#TRUE);
 
 		self.current_menu = #MENU_INTRO;
 		self.menu_count = #MENU_REFRESH_RATE;
@@ -199,6 +199,10 @@ void() AliasTimer = {
 		TeamFortress_Alias("airstrike", #IMPULSE_AIRSTRIKE, 0); // August 2020
 		TeamFortress_Alias("buildmini", #IMPULSE_BUILDMINI, 0); // April 2021
 		TeamFortress_Alias("delmini", #IMPULSE_DELMINI, 0); // April 2021
+		
+		#ifndef CAMLOOK_DISABLED
+		TeamFortress_Alias("camlook", #IMPULSE_CAMLOOK, 0); // September 2020
+		#endif
 		
 
 		#ifdef ALIASES_TEST

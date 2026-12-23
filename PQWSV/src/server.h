@@ -995,6 +995,7 @@ void SV_MVDEasyRecord_f (void);
 
 void SV_MVDStop (int reason, qbool mvdonly);
 void SV_MVDStop_f (void);
+void SV_MVDAutoRecord_Check (void); // STAL
 qbool SV_MVDWritePackets (int num);
 void SV_MVD_SendInitialGamestate(mvddest_t *dest);
 qbool SV_MVD_Record (mvddest_t *dest, qbool mapchange);

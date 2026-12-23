@@ -512,7 +512,10 @@ void() TeamFortress_SpyUndercoverThink =
 	local string st;
 
 	if (!(self.owner.cutf_items & #CUTF_SPY_KIT)) //WK
+	{
+		dremove(self); // March 2022 - Missing dremove?
 		return;
+	}
 
 	if (self.owner.is_undercover == 2)
 	{
@@ -760,7 +763,10 @@ void() GasGrenadeMakeGas =
 	te = findradius(self.origin, 200);
 	while (te != world)
 	{
-		if (te.classname == "player" && te.deadflag == #DEAD_NO && te.health > 0)
+		#ifndef CAMLOOK_DISABLED
+		te = SwitchDummieInList(te); // STAL backport: modern Prozac acts on the stand-in's player
+		#endif
+		if (te.classname == "player" && te.deadflag == #DEAD_NO && te.health > 0 && !te.is_cameraviewing)
 		{
 			//Dont affect those with gas masks or invincible or biosuits
 			if (!(te.tf_items & #NIT_SCUBA || te.invincible_finished > time || te.radsuit_finished > time)) //WK
@@ -982,6 +988,10 @@ void() T_TranqDartTouch =
 	// hit something that bleeds
 	if (other.takedamage)
 	{
+		#ifndef CAMLOOK_DISABLED
+		if (IsDummie(other))
+			other = SwitchDummie(other);
+		#endif
 		//WK Make sure they aren't immune
 		if (!(other.tf_items & #NIT_SCUBA || other.invincible_finished > time || other.radsuit_finished > time))
 		{

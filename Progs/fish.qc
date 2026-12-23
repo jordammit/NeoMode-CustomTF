@@ -18,6 +18,23 @@ $frame swim18
 $frame pain1 pain2 pain3 pain4 pain5 pain6 pain7 pain8 
 $frame pain9 
 
+//===============================================================//
+// Fish settings for the shock attack                            //
+//===============================================================//
+
+#define FISH_SHOCK_RADIUSDMG 2048//1200
+
+#define FISH_SHOCK_MINDAMAGE 64//25
+#define FISH_SHOCK_MAXDAMAGE 512//500
+
+#define FISH_SHOCK_MINDIST   256//384//512 // 256
+#define FISH_SHOCK_MAXDIST   1280// 1680 // 1024//500
+
+#define FISH_SHOCK_MINRATE   2
+#define FISH_SHOCK_MAXRATE   4
+
+//===============================================================//
+
 void() swimmonster_start;
 
 void() fish_stand1	=[		$swim1, fish_stand2 ] {ai_stand();};
@@ -251,7 +268,11 @@ void() monster_fish =
 
 void() Fish_Precache =
 {
-	precache_model ("progs/fish.mdl");
+	#ifdef FISH_COLORED
+	precache_model ("progs/fisht.mdl");
+	#else
+    precache_model ("progs/fish.mdl");
+	#endif
 
 	precache_sound ("fish/death.wav");
 	precache_sound ("fish/bite.wav");
@@ -313,5 +334,203 @@ void() fish_toss15 =[	   $swim15, fish_toss16 ] {fish_toss();};
 void() fish_toss16 =[	   $swim16, fish_toss17 ] {fish_toss();};
 void() fish_toss17 =[	   $swim17, fish_toss18 ] {fish_toss();};
 void() fish_toss18 =[	   $swim18, fish_toss1 ] {fish_toss();};
+
+//August 2020 
+
+void(entity fish, float radiusdmg) T_RadiusUnderwaterShockDamage;
+
+void() fish_AI_shock =
+{
+	enemy_yaw = vectoyaw(self.enemy.origin - self.origin);
+	self.ideal_yaw = enemy_yaw;
+	ChangeYaw ();
+
+	if (random() < 0.25)
+		MuzzleFlash(self);
+};
+
+void() fish_shock1 =[$swim1,fish_shock2] {
+	sound (self, #CHAN_WEAPON, "weapons/guerset.wav", 1, #ATTN_NORM);
+	#ifdef FISH_COLORED
+	if (self.team_no == 1)
+		self.effects = #EF_BRIGHTLIGHT | #EF_BLUE;
+    else if (self.team_no == 2)
+		self.effects = #EF_BRIGHTLIGHT | #EF_RED;
+	else if (self.team_no == 3)
+		self.effects = #EF_BRIGHTLIGHT | #EF_YELLOW;
+	else
+		self.effects = #EF_BRIGHTLIGHT | #EF_TEAL;
+	#else
+	self.effects = #EF_BRIGHTLIGHT | #EF_TEAL; // October 2020 - Added EF_TEAL
+	#endif
+};
+void() fish_shock2 =[$swim2,fish_shock3] {fish_AI_shock();};
+void() fish_shock3 =[$swim3,fish_shock4] {fish_AI_shock();};
+void() fish_shock4 =[$swim4,fish_shock5] {fish_AI_shock();};
+void() fish_shock5 =[$swim5,fish_shock6] {fish_AI_shock();};
+void() fish_shock6 =[$swim6,fish_shock7] {fish_AI_shock();};
+void() fish_shock7 =[$swim7,fish_shock8] {fish_AI_shock();};
+void() fish_shock8 =[$swim8,fish_shock9] {fish_AI_shock();};
+void() fish_shock9 =[$swim9,fish_shock10] {fish_AI_shock();};
+void() fish_shock10 =[$swim10,fish_shock11] {fish_AI_shock();};
+void() fish_shock11 =[$swim11,fish_shock12] {fish_AI_shock();};
+void() fish_shock12 =[$swim12,fish_shock13] {fish_AI_shock();};
+void() fish_shock13 =[$swim13,fish_shock14] {fish_AI_shock();};
+void() fish_shock14 =[$swim14,fish_shock15] {fish_AI_shock();};
+void() fish_shock15 =[$swim15,fish_shock16] {fish_AI_shock();};
+void() fish_shock16 =[$swim16,fish_shock17] {fish_AI_shock();};
+void() fish_shock17 =[$swim17,fish_shock18] {fish_AI_shock();};
+void() fish_shock18 =[$swim18,fish_run1] {
+
+	fish_AI_shock();
+	
+	self.effects = 0;
+	sound (self, #CHAN_WEAPON, "misc/null.wav", 1, #ATTN_NORM);
+	
+	//if (!StillValidEnemy(self.enemy))
+	//	return;
+
+	T_RadiusUnderwaterShockDamage(self, #FISH_SHOCK_RADIUSDMG);
+};
+
+float() FishCheckAttack =
+{
+	// below copied from CheckAttack() 
+	local vector	spot1, spot2;	
+	local entity	targ;
+	local float		chance;
+
+	targ = self.enemy;
+	
+// see if any entities are in the way of the shot
+	spot1 = self.origin + self.view_ofs;
+	spot2 = targ.origin + targ.view_ofs;
+
+	traceline (spot1, spot2, #TL_ANY_SOLID, self);
+
+	if (trace_ent != targ)
+		return #FALSE;		// don't have a clear shot
+			
+
+	/*if (trace_inopen && trace_inwater)
+		return #FALSE;			// sight line crossed contents*/
+	if (targ.waterlevel < 1 && targ.classname == "player")
+		return #FALSE; // added august
+
+	if (enemy_range == #RANGE_MELEE)
+	{	// melee attack
+		if (self.th_melee)
+		{
+			self.th_melee ();
+			return #TRUE;
+		}
+	}
+	
+// missile attack
+	if (!self.th_missile)
+		return #FALSE;
+		
+	if (time < self.attack_finished)
+		return #FALSE;
+		
+	if (enemy_range == #RANGE_FAR)
+		return #FALSE;
+		
+	if (enemy_range == #RANGE_MELEE)
+	{
+		chance = 0.9;
+		self.attack_finished = 0;
+	}
+	else if (enemy_range == #RANGE_NEAR)
+	{
+		if (self.th_melee)
+			chance = 0.2;
+		else
+			chance = 0.4;
+	}
+	else if (enemy_range == #RANGE_MID)
+	{
+		if (self.th_melee)
+			chance = 0.05;
+		else
+			chance = 0.1;
+	}
+	else
+		chance = 0;
+
+	if (random () < chance)
+	{
+		self.th_missile ();
+        Attack_Finished(#FISH_SHOCK_MINRATE + (#FISH_SHOCK_MAXRATE - #FISH_SHOCK_MINRATE) * random());
+		return #TRUE;
+	}
+
+	return #FALSE;
+};
+
+void(entity fish, float radiusdmg) T_RadiusUnderwaterShockDamage =
+{
+	local entity te, oself;
+	local float dist;
+	local float tdmg;
+	local float factordmg;
+
+	te = world;
+
+	oself = self;
+
+	self = fish; // For StillValidEnemy...
+
+	te = findradius(fish.origin, radiusdmg);
+
+	while (te)
+	{
+		if (te.classname == "player" || te.classname == "monster_fish" || te.classname == "monster_wizard")
+		if (StillValidEnemy(te)) // Basic checks (Warning: USES 'self'!)
+		
+		#ifndef MAD_MONSTERS
+		if (!Teammate(te, fish.real_owner)) // STAL backport: our Teammate(a, b)
+		if (te.undercover_team != fish.real_owner.team_no)
+		#endif
+		
+		if (te.classname != "player" || te.waterlevel > 0) // January 2021
+		if (visible3(te,fish))
+		{
+			dist = vlen(fish.origin - te.origin);
+
+			if (dist > #FISH_SHOCK_MAXDIST)
+				dist = #FISH_SHOCK_MAXDIST;
+			else if (dist < #FISH_SHOCK_MINDIST)
+				dist = #FISH_SHOCK_MINDIST;
+
+			factordmg = 1 - ((dist - #FISH_SHOCK_MINDIST) / (#FISH_SHOCK_MAXDIST - #FISH_SHOCK_MINDIST));
+
+			tdmg = #FISH_SHOCK_MINDAMAGE + (#FISH_SHOCK_MAXDAMAGE - #FISH_SHOCK_MINDAMAGE) * factordmg;
+
+			WriteByte (#MSG_BROADCAST, #SVC_TEMPENTITY);
+			WriteByte (#MSG_BROADCAST, #TE_LIGHTNING2);
+			WriteEntity (#MSG_BROADCAST, fish);
+			WriteCoord (#MSG_BROADCAST, fish.origin_x);
+			WriteCoord (#MSG_BROADCAST, fish.origin_y);
+			WriteCoord (#MSG_BROADCAST, fish.origin_z);
+			WriteCoord (#MSG_BROADCAST, te.origin_x);
+			WriteCoord (#MSG_BROADCAST, te.origin_y);
+			WriteCoord (#MSG_BROADCAST, te.origin_z);
+			multicast (fish.origin, #MULTICAST_PVS);
+
+			sound (te, #CHAN_WEAPON, "weapons/lhit.wav", 1, #ATTN_NORM);
+
+			deathmsg = #DMSG_FISHSHOCK;
+
+			TF_T_Damage(te, fish, fish, tdmg, #TF_TD_DIRECT, #TF_TD_ELECTRICITY);
+		}		
+
+		te = te.chain;
+	}
+
+	deathmsg = 0; // Reset deathmessage
+
+	self = oself; // Restore self
+};
 
 //TODO: void PiranhaElectric() with checks for start of electricity charge, sets lits on fish and gets called EVERYWHERE

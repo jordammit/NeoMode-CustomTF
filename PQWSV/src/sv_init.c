@@ -45,6 +45,7 @@ int fofs_visibility;
 int fofs_hide_players;
 int fofs_teleported;
 int fofs_vw_plainmodel, fofs_vw_plainskin, fofs_vw_plainview; // STAL
+int fofs_cl_zext; // STAL
 int fofs_fx_greenblue; // STAL
 int fofs_customize;
 
@@ -377,6 +378,7 @@ void SV_SpawnServer(char *mapname, qbool devmap, char* entityfile, qbool loading
 	fofs_vw_plainmodel = ED_FindFieldOffset ("vw_plainmodel"); // STAL: vweps without ZQ_VWEP
 	fofs_vw_plainskin = ED_FindFieldOffset ("vw_plainskin");
 	fofs_vw_plainview = ED_FindFieldOffset ("vw_plainview");
+	fofs_cl_zext = ED_FindFieldOffset ("cl_zext"); // STAL: idle players to observer
 	fofs_fx_greenblue = ED_FindFieldOffset ("fx_greenblue"); // STAL: FTE has no EF_GREEN (2)
 
 	// STAL: DP_SV_CUSTOMIZEENTITYFORCLIENT calls QC bytecode directly, so

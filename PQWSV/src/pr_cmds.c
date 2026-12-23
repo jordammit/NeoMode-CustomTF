@@ -283,6 +283,14 @@ void PF_sprint (void)
 
 	client = &svs.clients[entnum-1];
 
+	// May 2023 - Added PRINT_PRIVATE handling
+	if (level == PRINT_PRIVATE)
+	{
+		SV_ClientPrintf2(client, PRINT_HIGH, "%s", s); //svclientprintf2 doesn't write to MVD
+		return; // Skip spectator mirroring too.. so return
+	}
+	// End May 2023
+
 	SV_ClientPrintf (client, level, "%s", s);
 
 	//bliP: spectator print ->

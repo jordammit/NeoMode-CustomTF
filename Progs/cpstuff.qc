@@ -39,6 +39,12 @@ void (float startup) UpdateInfos =
 		allow_debug = 0;
 	}
 
+	st = infokey(world, "no_teamscore"); // April 2021
+	if (st == "1" || st =="on")
+		no_teamscore = 1;
+	else if (st == "0" || st == "off")
+		no_teamscore = 0;
+
 	st = infokey(world, "bodyque_size"); //
 	bodyque_size = stof(st);
 	if (bodyque_size < 4)
@@ -222,11 +228,24 @@ void (float startup) UpdateInfos =
 	else
 		spec_menu = 1;
 
+	st = infokey(world, "camlook"); // September 2020
+	if (st == "0" || st =="off")
+		camlook = 0;
+	else
+	    camlook = 1;
+
 	st = infokey(world, "multifrag"); // September 2020
 	if (st == "0" || st =="off")
 		multifrag = 0;
 	else
 	    multifrag = 1;
+
+	// 2020 June - Vote settings
+	st = infokey(world, "specs_vote"); //
+	if (st == "0" || st =="off") // STAL backport: on by default here
+		specs_vote = 0;
+	else
+	    specs_vote = 1;
 
 	// Gets amount of money 
 	st = infokey(world, "m");
@@ -802,8 +821,32 @@ string(entity themonster) GetMonsterName =
 		return "piranha";
 	if (themonster.classname == "monster_gremlin")
 		return "gremlin";
+
+	if (themonster.classname == "monster_dog")
+        return "dog";
 	
 	return "unknown monster";
+};
+
+string(float monstertype) GetMonsterNameByType =
+{
+    if (monstertype == #MONSTER_SCRAG)
+        return "scrag";
+    if (monstertype == #MONSTER_SHAMBLER)
+        return "shambler";
+    if (monstertype == #MONSTER_DEMON)
+        return "fiend";
+    if (monstertype == #MONSTER_ARMY)
+        return "army soldier";
+    if (monstertype == #MONSTER_FISH)
+        return "piranha";
+    if (monstertype == #MONSTER_GREMLIN)
+        return "gremlin";
+
+	if (monstertype == #MONSTER_DOG)
+		return "dog";
+    
+    return "unknown monster";
 };
 
 void(entity themonster) MonsterDie =
@@ -842,6 +885,30 @@ string(entity thebuilding) GetBuildingName =
 		return "base turret";
 
 	return "unknown machine";
+};
+
+string(string classn) BuildingNameForClassname =
+{
+	if (classn == "building_dispenser")
+        return "dispenser";
+    if (classn == "building_sentrygun")
+        return "sentry gun";
+    if (classn == "building_tesla")
+        return "tesla coil";
+    if (classn == "building_sensor")
+        return "motion sensor";
+    if (classn == "building_camera")
+        return "security camera";
+    if (classn == "building_teleporter")
+        return "teleporter";
+    if (classn == "building_fieldgen")
+        return "field generator";
+	if (classn == "building_miniturret") // April 2021
+		return "mini-turret";
+	if (classn == "monster_turret") // March 2022
+		return "base turret";
+
+    return "unknown machine";
 };
 
 // soldiers don't target unoffensive buildings, or cloaked teslas!
@@ -1643,6 +1710,59 @@ void() PrintResults =
 	PlayFinalCrowdReactions(TeamFortress_TeamGetWinner());
 };
 
+//=========================================================================
+// Returns the volune a crowd valuation extreme reaction should sound
+
+float(float score) GetVolumeForCrowdReaction =
+{
+	local float retval;
+
+	if (score <= #VALUATION_MAXSCORE_FOR_BOO) // Boo! Get outta here pal!
+	{
+		local float portion; 
+		local float srange;
+		
+		srange = fabs((#VALUATION_MAXSCORE_FOR_BOO)-(#VALUATION_MINSCORE_FOR_BOO));
+
+		if (score <= #VALUATION_MINSCORE_FOR_BOO)
+			portion = 0 - 1;
+		else if (score >= #VALUATION_MAXSCORE_FOR_BOO)
+			portion = 0;
+		else
+			portion = (score - (#VALUATION_MAXSCORE_FOR_BOO))/srange;
+
+		retval = #CROWD_SND_VOLUME_MIN - (#CROWD_SND_VOLUME_MAX - #CROWD_SND_VOLUME_MIN)*(portion);  
+	}
+	else if (score >= #VALUATION_MINSCORE_FOR_OVATION) // Ovation! Great!
+	{
+		local float portion; 
+		local float srange;
+		
+		srange = fabs((#VALUATION_MAXSCORE_FOR_OVATION)-(#VALUATION_MINSCORE_FOR_OVATION));
+
+		if (score <= #VALUATION_MINSCORE_FOR_OVATION)
+			portion = 0;
+		else if (score >= #VALUATION_MAXSCORE_FOR_OVATION)
+			portion = 0 - 1;
+		else
+			portion = (0 - 1) - (score - (#VALUATION_MAXSCORE_FOR_OVATION))/srange;
+
+		retval = #CROWD_SND_VOLUME_MIN - (#CROWD_SND_VOLUME_MAX - #CROWD_SND_VOLUME_MIN)*(portion);  		
+	}
+	else
+		return 0; // Shouldn't happen
+
+	//================ DEBUG ==============================//
+	#ifdef CROWDY_TEST
+	local string tstr;
+	tstr = ftos(retval);
+	sprint(self,#PRINT_HIGH,"Volume is \"",tstr,"\"\n");
+	#endif
+	//================ DEBUG ==============================//
+
+	return retval;
+};
+
 //=============================================================================================
 // Plays an ovation sound for winning team players and boo for losers at match end
 
@@ -2161,7 +2281,7 @@ void(float broadcastmsg) PrintGameSettings =
 
 	st = strcat(st,"\nÅîöéòïîíåîô: ");
 
-	if (!(storm | earthquake | daytime | runes))
+	if (!(storm | earthquake | daytime | runes | no_teamscore))
 		st = strcat(st,"Standard World");
 	else
 	{
@@ -2229,6 +2349,24 @@ void(float broadcastmsg) PrintGameSettings =
 			temp = colstr(temp,#COLSTR_NUMBER);
 			st = strcat(st,temp);
 			st = strcat(st,"ðð©");
+
+			first = #FALSE; // STAL backport: keeps the next line apart
+		}
+
+		// third step printing (due to strcat limit)
+		if (broadcastmsg)
+			bprint(#PRINT_HIGH,st);
+		else
+			sprint(self,#PRINT_HIGH,st);
+
+		st = "";
+
+		if (no_teamscore != 0)
+		{
+			if (first)
+				st = strcat(st,"Team óãïòå disabled");
+			else
+				st = strcat(st,"\n             Team óãïòå disabled");
 		}
 	}
 
@@ -2421,6 +2559,8 @@ void(entity player, string st, float action, float predefined) PlayerFinal =
 	self = player;
 
 	self.message = "";
+
+	SwitchFromCamera(#FALSE); // April 2022
 	
 	// Throw gib/head stuff if appropiate only
 	if (!(self.done_custom & #CUSTOM_BUILDING)) // customizing, so nope
@@ -4264,6 +4404,14 @@ void(entity corpse) GibCorpse =
 		ThrowGib ("progs/gib2.mdl", 0,#TRUE,0,#GIB2_KGS,#TRUE);
 		ThrowGib ("progs/gib3.mdl", 0,#TRUE,0,#GIB3_KGS,#TRUE);
 	}
+	// January 2023
+	else if (self.#monster_type == #MONSTER_DOG)
+	{
+		ThrowGib ("progs/gib3.mdl", 0, #TRUE, 0, #GIB3_KGS, #TRUE);
+		ThrowGib ("progs/gib3.mdl", 0, #TRUE, 0, #GIB3_KGS, #TRUE);
+		ThrowGib ("progs/gib3.mdl", 0, #TRUE, 0, #GIB3_KGS, #TRUE);
+		ThrowMonsterHead ("progs/h_dog.mdl", 0);
+	}
 
 	SpawnBloodEx(self.origin,0.66,9);
 
@@ -4315,6 +4463,16 @@ void(entity corpse, float damage, vector where, entity attacker, float directdmg
 		if (corpse.classname == "monster_corpse")
 		{			 
 			dremove(corpse);
+			return;
+		}
+
+		// January 2023 - Dog corpses are specially named as original classname
+		if (corpse.classname == "monster_dog")
+		{
+			corpse.modelindex = modelindex_null;
+			corpse.flags = corpse.flags - (corpse.flags & #FL_FINDABLE_NONSOLID);
+			corpse.#corpseflag = "";
+			corpse.takedamage = #DAMAGE_NO;
 			return;
 		}
 		// If a player and still on the corpse, report his corpse is destroyed and who is gibbing it
@@ -4600,7 +4758,7 @@ float(entity player) IsInDistanceCheck =
 
 void(entity client, string st1, string st2, string st3, string st4, string st5, string st6, string st7) LowPriorityCenterPrint =
 {
-	if (client.current_menu > #MENU_DEFAULT) // STAL: no is_cameraviewing field (prozac also skips while viewing a camera)
+	if (client.current_menu > #MENU_DEFAULT || (client.is_cameraviewing && client.current_menu != 0))
 		return;
 
 	CenterPrint7(client, st1, st2, st3, st4, st5, st6, st7);
@@ -5350,7 +5508,7 @@ entity() GetSuitableForHoming =
 			if (!UndercoverTeammate(head, self)) // Spies check
 			if (!HasJobAndBits(head, #JOB_THIEF, #JOB_ACTIVE | #JOB_FULL_HIDE))
 			if (!head.is_feigning) // Players feigning, ignored
-			//if (!head.is_cameraviewing) // STAL backport: no is_cameraviewing field
+			if (!head.is_cameraviewing)
 			if (visible(head))
 				validtarg = #TRUE;
 		}
@@ -5781,4 +5939,74 @@ void( entity object ) UseObject = {
 
 		self = oself;
 	}
+};
+
+//========================================================================================================================
+// Returns TRUE if the suposed map name is actually a bsp model, not a valid map
+
+float(string themap) IsBmodelBSP =
+{
+	if (themap == "bfort" || themap == "rfort" || themap == "b_shell1" || themap == "b_shell0" || themap == "b_nail1" || themap == "b_nail0" || themap == "b_rock1" || themap == "b_rock0" || themap == "b_batt1" || themap == "b_batt0" || themap == "b_bh100" || themap == "b_bh10" || themap == "b_bh25" || themap == "b_explob" || themap == "b_exbox2")
+		return #TRUE;
+
+	return #FALSE;
+};
+
+//==============================================================================================================================
+// Checks/compares client through all connected IP's to disallow voting from the same
+
+float(entity clientc) IsSuspicious =
+{
+	local entity te;
+	local string tip, ipscan;
+
+	tip = infokey(clientc, "ip");
+	
+	if (tip == "")
+		return #FALSE;
+
+	tip = makestr(tip);
+
+	te = find(world, classname, "player");
+
+	while (te)
+	{
+		if (te.is_connected)
+		if (te != clientc)
+		{
+			ipscan = infokey(te, "ip");
+
+			if (tip == ipscan)
+			{
+				delstr(tip);
+				return #TRUE;
+			}
+		}
+
+		te = find(te, classname, "player");
+	}
+
+	// Spectators
+	te = find(world, classname, "spec");
+
+	while (te)
+	{
+		if (te.is_connected)
+		if (te != clientc)
+		{
+			ipscan = infokey(te, "ip");
+
+			if (tip == ipscan)
+			{
+				delstr(tip);
+				return #TRUE;
+			}
+		}
+
+		te = find(te, classname, "spec");
+	}
+
+	// Passed all checks - Client valid to vote
+	delstr(tip);
+	return #FALSE;
 };

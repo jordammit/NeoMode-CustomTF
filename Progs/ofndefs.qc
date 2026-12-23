@@ -71,7 +71,7 @@
 // UNIMPLEMENTED STUFF DISABLERS                     //
 //#define GREMLIN_NOTDONE // <-- Disables gremlin
 //#define FISH_NOTDONE // <-- Disables piranha
-#define CAMLOOK_DISABLED // STAL backport: no camlook.qc yet
+//#define CAMLOOK_DISABLED // <-- Disables the camera looking feature
 
 //===================================================//
 // Dispensable visual/sound/gameplay stuff enablers  //
@@ -92,10 +92,25 @@
 #define IDABLE_CORPSES           // <-- Allows corpses to be ID'ed
 #define IDABLE_TFITEMS           // <-- Allows tf items to be ID'ed
 #define IDABLE_RUNES             // <-- Allows runes to be ID'ed
+#define SCRAG_COLORED              // <-- Uses the team-skinned colored scrag model
+#define DOG_INCLUDED               // <-- Enables compilation of the dog monster, ala megatf, although no megatf code was used for it
+#define ZOMBIE_INCLUDED            // <-- Enables compilation, mostly for crucified ones.. (see zombie.qc)
+#define AGENT_SCRAG_FALL           // <-- Makes a random alternate falling scrag death animation, thanks to agent, it's his work
+#define WARLOCK_EXTRAINFO          // <-- Counts stats for all monsters (non army) and displays it in the warlock monster menu
+#define HEALTH_BARS                // <-- Displays health bars on warlock and army menus, for monsters and soldiers respectively
+#define SHAMBLER_COLORED           // <-- Usage of the shambler colored skins model
+#define GREMLIN_COLORED            // <-- Usage of the gremlin colored skins model
+#define FIEND_COLORED              // <-- Usage of the fiend colored skins model
+#define FISH_COLORED               // <-- Usage of the fish colored skins model
+#define SPRITE_BINARY_HACKING      // <-- Enables the 1/0 binary towards device when hacking (thanks to OMC or whoever came up with the idea)
+#define HACK_COLOR_SPRITE          // <-- Uses color sprites for hacking binary animations
 #define CPRINT_FIXES             // <-- Definitive measures to erase Centerprint blinks once and for all
 #define TEAM_FINALCROWD_REACTION // <-- If defined players get a sample played depending if their team won or lost at matches ending
+#define CROWDY_SOUNDS            // <-- Plays a boo or ovation wav with the game score command
+#define COMMAND_CENTER             // <-- Enables the "Command Center" basically menus and features when looking through the camera
 #define AGENT_SCORE_STUFF        // <-- Adds a damage dealt to enemy sorted list at the end of match, thanks to Agent for the idea! 
 #define CLIENT_TEXTCOLORS        // <-- Disable this if you don't want the mod to use client coloured text features at all
+#define SUMMONS_TEXTCOLOR          // <-- Displays a shade of purple depending on level of summon, on summon act
 #define ENABLE_CUSTOM_MENU_HELP  // <-- Allows users to enter "help-mode" on class customizing menus
 #define MULTIFRAG_ENABLED        // <-- Enables the multifrag scoring sounds and messages, if defined
 #define STATUSBAR_TEAMSCORE_FLASH  // <-- Makes the status bar team scores flash when increased
@@ -143,7 +158,7 @@
 #define WAYPOINT_LIFE         240 // 120 after this amount of seconds any unused waypoint will be removed
 #define MAXAMMO_CELLS         300 //WK Was 275 // was 320 // Engineer max is set on defs.qc PC_ENGINNER_XX
 #define SENTRY_UNLOCKTIME       2.5 // (must be greater than 1.1) time for the sentries to begin to rotate after they have no target (+/- 1 second)
-#define HAX_UNSTABLEDIST      300 // distance at which enemy hacks take longer cause of "unstable connection"
+// Deprecated - #define HAX_UNSTABLEDIST      300 // distance at which enemy hacks take longer cause of "unstable connection"
 #define WAYPOINT_AI_LIFE       10 // life for grunty ai created waypoints - last seen enemy mark
 #define ATTN_MONSTERDIE         #ATTN_NONE // #ATTN_NORM
 #define MINE_SCANRATE           0.1 //WK 5-15-08 0.2 WK 8/4/7 0.6 // mines look again for nearby enemy after this time - it was 1 which caused high ping players to not trigger mines sometimes walking around them fast
@@ -232,6 +247,17 @@
 
 //#define TEAM_MINE_REPORTS
 
+// Valuation definitions -----------------------------------------------------------------------//
+#define VALUATION_MAXSCORE_FOR_BOO       -4 // Critical value, below or equal to this is "lame"
+#define VALUATION_MINSCORE_FOR_BOO      -20 // Only taken to calc the max sample volume
+#define VALUATION_MAXSCORE_FOR_OVATION  100 // Only taken to calc the max sample volume
+#define VALUATION_MINSCORE_FOR_OVATION   50 // Critical value, above or equal to this is "cool"
+#define CROWD_SND_VOLUME_MAX    3
+#define CROWD_SND_VOLUME_MIN    2
+#define CROWD_COOL_ABOVE       #VALUATION_MINSCORE_FOR_OVATION
+#define CROWD_LAME_BELOW       #VALUATION_MAXSCORE_FOR_BOO
+//-----------------------------------------------------------------------------------------------//
+
 // field generator ranges
 #define FIELDGEN_RANGE          285 // 275 - max distance between the two generators to work
 #define FIELDGEN_HACKEDRANGE    475 // 450 - hacked generator distance
@@ -309,7 +335,15 @@
 #define CORPSE_HP_GREMLIN  220//330//440//220
 #define CORPSE_HP_SHAMBLER 340//510//680//340
 #define CORPSE_HP_ARMY     #CORPSE_HP_PLAYER
+#define CORPSE_HP_DOG      160
 #endif
+
+#define PLAYER_GIB_BELOWTHIS  -40 // Used to set ARMY soldiers gib threshold too. Monsters gib ones defined in "Warlock.qc"
+
+#define NOPHS_ADD_MONSTERDIE #CHAN_NO_PHS_ADD// March 2023
+#define NAIL_SPEED          2000 // STAL backport: using CuTF 09 launch_spike's speed, 1800 in modern Prozac
+#define warlockgone    lastwalk
+#define GREM_INITAMMO_FACT 0.75 //3/4 of initial load of ammo, for initialized gremlins
 
 #define MAX_CORPSE_BLOOD   15
 
@@ -410,6 +444,9 @@
 #define STRFLAG_CORPSE             "corpse"
 #define STRFLAG_STORM_TARGET       "strmtrgt"
 #define STRFLAG_EARTHQUAKE_TARGET  "eqtarget"
+#define STRFLAG_DUMMIE             "dume"
+
+#define CAMERA_JUMP_OFS  '0 0 35' // STAL: where the Neo lands on his camera
 #define STRFLAG_MACHINE            "flgmchn" // April 2022
 
 //------------------------------------------------------------------//
@@ -418,6 +455,7 @@
 
 #define runes     runes_owned 
 #define mapflags  has_holo
+#define OfNTriggerMsg undercover_name
 
 #define monster_type  increase_team3
 #define monster_level increase_team4
@@ -432,6 +470,8 @@
 #define monsterflag     message
 #define corpseflag      message
 #define machineflag     message // April 2022
+
+#define dummieflag     b_b
 
 #define corpse_HP      if_group_is_removed
 
@@ -458,9 +498,9 @@
 
 // OfN - Possible map bit flags on world.#mapflags field
 #define MAPFLAG_WATERVISED  1
-#define MAPFLAG_SHOULDRAIN  2
-#define MAPFLAG_SHOULDSNOW  4
-#define MAPFLAG_FOG         8
+#define MAPFLAG_NOTEAMSCORE 2 // works - Makes to ignore team score increase in normal player frags
+#define MAPFLAG_GUARDOFF    4 // works - Disables spawn guard for the map
+#define MAPFLAG_OBSERVER    8 // STAL: does nothing yet? observer_move not ported
 #define MAPFLAG_STORM       16
 #define MAPFLAG_EARTHQUAKE  32
 #define MAPFLAG_DAYTIME     64
@@ -468,9 +508,7 @@
 #define MAPFLAG_NOCUSTOM    256
 #define MAPFLAG_NOSTOCK     512
 #define MAPFLAG_NOEXTRAS    1024
-#define MAPFLAG_STOCKFREE   2048
-#define MAPFLAG_OBSERVER    4096
-#define MAPFLAG_NOTEAMSCORE 8192
+#define MAPFLAG_NOSTATS     2048 // Added April 2025 - Disables stat logging for the map with this bitflag
 
 // Client types - Mirror any changes with cpqwsv source code!!
 #define CLTYPE_DEFAULT    1
@@ -560,4 +598,16 @@
     #ifndef USE_CORPSE_CODE
         #define USE_CORPSE_CODE
     #endif
+#endif
+
+#ifndef SPRITE_BINARY_HACKING
+	#ifdef HACK_COLOR_SPRITE
+		#undef HACK_COLOR_SPRITE
+	#endif
+#endif
+
+#ifndef CLIENT_TEXTCOLORS
+	#ifdef SUMMONS_TEXTCOLOR
+		#undef SUMMONS_TEXTCOLOR
+	#endif
 #endif

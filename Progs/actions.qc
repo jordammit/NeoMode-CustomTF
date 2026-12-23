@@ -200,6 +200,14 @@ void(float inAuto) TeamFortress_ID =
 	//else
 	//	spacer = "\n\n\n\n\n\n\n";
 
+	#ifndef CAMLOOK_DISABLED
+	if (trace_ent.classname == "player" && trace_ent.is_cameraviewing)
+		return;
+
+	if (IsDummie(trace_ent))
+		trace_ent = trace_ent.real_owner;
+	#endif
+
 	if (trace_ent != world && trace_ent.origin != world.origin )
 	{
 		#ifdef IDABLE_CORPSES
@@ -236,6 +244,15 @@ void(float inAuto) TeamFortress_ID =
 					else
 						centerprint(self, spacer, "This thing isn't alive\n\nIt smells badly though");
 				}
+
+				return;
+			}
+			else if (trace_ent.classname == "monster_dog")
+			{
+				if (Teammate(self, trace_ent))
+					centerprint(self, spacer, "Our dead pet dog\n\n",trace_ent.netname);
+				else
+					centerprint(self, spacer, "Repulsive enemy hound corpse");
 
 				return;
 			}
@@ -309,6 +326,23 @@ void(float inAuto) TeamFortress_ID =
 				centerprint(self,"Εξενω Mine");
 			return;
 		}*/
+
+		if (trace_ent.classname == "monster_dog" && trace_ent.health > 0)
+		{
+			st = ftos(ceil(trace_ent.health));
+			cls = ftos(ceil(trace_ent.max_health));
+
+			self.StatusRefreshTime = time + 1.5; // STAL backport: CuTF 09 ID delay
+			spacer = "\n\n\n\n\n\n\n";
+
+			if (Teammate(trace_ent, self))
+				centerprint(self, spacer, "Our trained dog companion\n\n",trace_ent.netname,"\n\nHealth: ", st, "/", cls);
+			else
+				centerprint(self, spacer, "Abominable enemy hound\n\n",trace_ent.netname,"\n\nHealth: ", st, "/", cls);
+
+			return;
+		}
+
 		if (trace_ent.classname == "player" && trace_ent.health > 0)
 		{
 			self.StatusRefreshTime = time + 1.5;

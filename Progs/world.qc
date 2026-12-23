@@ -566,6 +566,15 @@ void() worldspawn =
 	// PZ - AGR sounds
 	if (agr) AGR_precacheSounds();
 
+	#ifdef CROWDY_SOUNDS
+	precache_sound("crowd/boo.wav");
+	precache_sound("crowd/ovation.wav");
+	#endif
+	
+	#ifdef SPRITE_BINARY_HACKING
+	precache_model("progs/binary3.spr");
+	#endif
+
 	// April 2022
 	fraglimit_hit_by = world;
 	

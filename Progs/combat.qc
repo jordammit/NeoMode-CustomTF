@@ -343,6 +343,23 @@ float(entity targ, entity inflictor, entity attacker, float damage, float T_flag
 	if (!targ.takedamage)
 		return #THDIE_NOT_DEAD;
 
+	// September 2020
+	#ifndef CAMLOOK_DISABLED
+	if (targ.classname == "player")
+		SwitchMeFromCamera(targ);
+	#endif
+
+	// September 2020
+	#ifndef CAMLOOK_DISABLED
+	if (targ.classname == "cam_dummie")
+	{
+		local entity tmpe;
+		tmpe = targ.real_owner;
+		SwitchMeFromCamera(targ.real_owner); // September 2020
+		targ = tmpe;		
+	}
+	#endif
+
 	// STAL: a hit on the Deflector shield's front
 	if (targ.classname == "deflector_wall")
 	{
@@ -951,6 +968,9 @@ float(vector place, entity inflictor, entity attacker, float damage, float firep
 	head = findradius(place, radius);
 	while (head)
 	{
+		#ifndef CAMLOOK_DISABLED
+		head = SwitchDummieInList(head); // STAL backport: modern Prozac acts on the stand-in's player
+		#endif
 		//WK Set off all land mines in blast radius
 		if (head.classname == "grenade" && head.netname == "land_mine")
 		{

@@ -1155,8 +1155,9 @@ void(entity Goal, entity Player, entity AP, float addb) Apply_Results =
 
 		Player.lives = Player.lives + Goal.lives;
 		
-		Player.real_frags = Player.real_frags + Goal.frags;
+		if (!no_teamscore) Player.real_frags = Player.real_frags + Goal.frags; // Added IF condition in April 2021
 		if (!(toggleflags & #TFLAG_TEAMFRAGS))
+		if (!no_teamscore) // April 2021
 			Player.frags = Player.real_frags;
 		
 		// Now apply the Playerclass limitations & Redisplay Ammo counts
@@ -1314,7 +1315,8 @@ void (entity Goal, entity Player) RemoveResults =
 	Player.armorvalue = Player.armorvalue - Goal.armorvalue;
 	Player.armorclass = Player.armorclass - (Player.armorclass & Goal.armorclass);
 	
-	Player.real_frags = Player.real_frags - Goal.frags;
+	if (!no_teamscore) // STAL backport: Apply_Results gave none
+		Player.real_frags = Player.real_frags - Goal.frags;
 	if (!(toggleflags & #TFLAG_TEAMFRAGS))
 		Player.frags = Player.real_frags;
 

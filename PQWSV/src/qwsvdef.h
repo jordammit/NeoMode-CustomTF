@@ -126,4 +126,11 @@ qbool SV_RetrieveMapIntegration(void);
 
 void QuakeConvertStr(char* str, int mode);
 
+extern cvar_t sv_errorlog;
+extern FILE* error_log_file;
+void SV_WriteToErrorLog(char* msg);
+void SV_StartErrorLog(void);
+void SV_EndErrorLog(char* err_name, char* map_name);
+// End May 2023
+
 #endif /* !__QWSVDEF_H__ */

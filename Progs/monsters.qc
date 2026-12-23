@@ -57,6 +57,31 @@ float (entity targ, entity check) visible2 =
 };
 
 //- OfN - Used for haxxx and sentrygun targetting
+float (entity targ, entity check) visible3 =
+{
+	local vector	spot1, spot2;
+	
+	spot1 = check.origin + check.view_ofs;
+	spot2 = targ.origin + targ.view_ofs;
+	traceline (spot1, spot2, #TL_BSP_ONLY, check);	// see through other monsters
+	
+	if (check.classname == "monster_fish" && targ.classname == "player")
+	{
+		if (targ.waterlevel < 1)
+			return #FALSE;
+	}
+	else
+	{		
+		if (trace_inopen && trace_inwater)
+			return #FALSE;			// sight line crossed contents
+	}
+
+	if (trace_fraction == 1 && trace_endpos == spot2) //CH just extra check
+		return #TRUE;
+
+	return #FALSE;
+};
+
 float (entity targ, entity check) visible2x =
 {
 	local vector	spot1, spot2;
@@ -76,6 +101,33 @@ float (entity targ, entity check) visible2x =
 	
 	if (trace_inopen && trace_inwater)
 		return #FALSE;			// sight line crossed contents
+
+	if (trace_fraction == 1)
+		return #TRUE;
+	return #FALSE;
+};
+
+// OfN - Used for haxx visibility
+
+float (entity targ, entity check) visible5 =
+{
+	local vector	spot1, spot2;
+	
+	spot1 = check.origin + check.view_ofs;
+	spot2 = targ.origin + targ.view_ofs;
+	
+    if (check.classname == "building_sentrygun")
+    {
+        if (check.tf_items & #NIT_TURRET)
+            spot1 = check.origin + check.view_ofs - '0 0 20';
+        else
+            spot1 = check.origin + check.view_ofs + '0 0 20';
+    }
+
+    traceline (spot1, spot2, #TL_BSP_ONLY, check);	// see through other monsters
+	
+	//if (trace_inopen && trace_inwater)
+	//	return #FALSE;			// sight line crossed contents
 
 	if (trace_fraction == 1)
 		return #TRUE;
@@ -572,6 +624,9 @@ void() monster_death_use =
 
 //============================================================================
 
+void(entity tmonster) RestoreWarlockFromFailedSummon;
+void(entity tsold) RestoreArmyFromFailedTeleport;
+
 void() walkmonster_start_go =
 {
 //	local entity	etemp;
@@ -650,6 +705,11 @@ void() walkmonster_start_go =
 				}*/
 
 				//kill_his_demons(self.real_owner);
+				if (self.classname == "monster_army") // STAL backport: GetJobTypeForMonster in modern Prozac
+					RestoreArmyFromFailedTeleport(self);
+				else
+					RestoreWarlockFromFailedSummon(self); // March 2023
+
 				KillSoul(self.real_owner,self.increase_team1);
 				return;
 			}
@@ -703,6 +763,14 @@ void() walkmonster_start_go =
 
 		self.goalentity = world;
 	}
+
+	// January 2023
+	if (self.classname == "monster_dog")
+	{
+		self.pos1 = self.origin;
+		self.oldorigin = self.angles;
+	}
+	// End January 2023
 
 // spread think times so they don't all happen at same time
 	self.nextthink = self.nextthink + random()*0.5;
@@ -835,17 +903,25 @@ void() swimmonster_start =
 void() MonsterDead =
 {
 	self.th_die = SUB_Null;
-	self.classname = "monster_corpse";
+	if (self.classname != "monster_dog")
+		self.classname = "monster_corpse";
 	SpawnBloodEx(self.origin,0.75,9);
 };
 
 //============================================================================
 // Sets corpse removal time and flags the entity for corpse damage
 
+void() DogCorpse;
+
 void() MonsterCorpse =
 {
-	self.nextthink = time + #MIN_CORPSE_TIME + (#MAX_CORPSE_TIME - #MIN_CORPSE_TIME)*random();	
-	self.think = SUB_Remove;
+    if (self.classname != "monster_dog")
+	{
+		self.nextthink = time + #MIN_CORPSE_TIME + (#MAX_CORPSE_TIME - #MIN_CORPSE_TIME)*random();	
+		self.think = SUB_Remove;
+	}
+	else
+		DogCorpse();
 	
 	#ifdef GIBABLE_CORPSES
 	if (self.#monster_type == #MONSTER_SCRAG)
@@ -860,6 +936,9 @@ void() MonsterCorpse =
 		MakeCorpse(self,#CORPSE_HP_SHAMBLER);
 	else if (self.#monster_type == #MONSTER_ARMY)
 		MakeCorpse(self,#CORPSE_HP_ARMY);
+	// January 2023
+	else if (self.#monster_type == #MONSTER_DOG)
+        MakeCorpse(self, #CORPSE_HP_DOG);	
 	else 
 		MakeCorpse(self,200); // Shouldnt happen, if it does, bug
 	#endif

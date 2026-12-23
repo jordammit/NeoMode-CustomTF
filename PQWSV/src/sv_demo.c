@@ -46,6 +46,8 @@ cvar_t	sv_demoPrefix		= {"sv_demoPrefix",		""};
 cvar_t	sv_demoSuffix		= {"sv_demoSuffix",		""};
 cvar_t	sv_demotxt			= {"sv_demotxt",		"1"};
 cvar_t	sv_onrecordfinish	= {"sv_onRecordFinish", ""};
+cvar_t	sv_demoAutoRecord	= {"sv_demoAutoRecord", "1"}; // STAL
+cvar_t	sv_demoNameFormat	= {"sv_demoNameFormat", ""}; // STAL: empty = the old automatic names
 
 cvar_t	sv_ondemoremove		= {"sv_onDemoRemove",	""};
 cvar_t	sv_demoRegexp		= {"sv_demoRegexp",		"\\.mvd(\\.(gz|bz2|rar|zip))?$"};
@@ -1668,6 +1670,60 @@ void SV_MVD_Record_f (void)
 	SV_MVD_Record (SV_InitRecordFile(name), false);
 }
 
+// STAL: sv_demoNameFormat builds the automatic name: %D date (YYYYMMDD), %T time (HHMM), %M map,
+// %N the old automatic name, %% a percent sign
+static void SV_MVDFormatName (char *name, size_t size)
+{
+	char out[MAX_DEMO_NAME], oldname[MAX_DEMO_NAME], one[2];
+	const char *f;
+	date_t date;
+
+	if (!sv_demoNameFormat.string[0])
+		return;
+
+	strlcpy(oldname, name, sizeof(oldname));
+	SV_TimeOfDay(&date, "%Y%m%d");
+	out[0] = 0;
+	one[1] = 0;
+	for (f = sv_demoNameFormat.string; *f; f++)
+	{
+		if (*f != '%' || !f[1])
+		{
+			one[0] = *f;
+			strlcat(out, one, sizeof(out));
+			continue;
+		}
+		f++;
+		switch (*f)
+		{
+		case 'D':
+			strlcat(out, va("%04d%02d%02d", date.year, date.mon + 1, date.day), sizeof(out));
+			break;
+		case 'T':
+			strlcat(out, va("%02d%02d", date.hour, date.min), sizeof(out));
+			break;
+		case 'M':
+			strlcat(out, sv.mapname, sizeof(out));
+			break;
+		case 'N':
+			strlcat(out, oldname, sizeof(out));
+			break;
+		case '%':
+			strlcat(out, "%", sizeof(out));
+			break;
+		default: // not ours: kept as typed
+			one[0] = '%';
+			strlcat(out, one, sizeof(out));
+			one[0] = *f;
+			strlcat(out, one, sizeof(out));
+			break;
+		}
+	}
+
+	if (out[0])
+		strlcpy(name, out, size);
+}
+
 /*
 ====================
 SV_MVDEasyRecord_f
@@ -1732,6 +1788,8 @@ void SV_MVDEasyRecord_f (void)
 				snprintf (name, sizeof(name), "ffa_%s(%d)", sv.mapname, i);
 			}
 		}
+
+		SV_MVDFormatName(name, sizeof(name)); // STAL: sv_demoNameFormat
 	}
 
 	// <-
@@ -1768,6 +1826,81 @@ void SV_MVDEasyRecord_f (void)
 
 //============================================================
 
+// STAL: autorecord: a demo starts at 2 players, stops when all leave
+static qbool demo_autostarted, demo_autopending;
+static double demo_autonext;
+static int demo_autoheld = -1; // STAL: svs.spawncount of the map a hand stop held autorecord off on
+float KK_Global_Float(const char* str);
+
+void SV_MVDAutoRecord_Check (void)
+{
+	int i, players;
+	client_t *cl;
+
+	if (realtime < demo_autonext)
+		return;
+	demo_autonext = realtime + 1;
+
+	if (demo_autopending) // our easyrecord ran since the last check
+		demo_autostarted = sv.mvdrecording;
+	else if (!sv.mvdrecording)
+		demo_autostarted = false; // map change, size cap or a hand stop
+	demo_autopending = false;
+
+	if (sv.state != ss_active)
+		return;
+
+	players = 0;
+	for (i = 0, cl = svs.clients; i < MAX_CLIENTS; i++, cl++)
+		if (cl->state == cs_spawned && !cl->spectator && !cl->isBot)
+			players++;
+
+	if (sv.mvdrecording)
+	{
+		if (demo_autostarted && !players)
+		{
+			SV_MVDStop_f ();
+			demo_autostarted = false;
+		}
+		return; // a hand-started demo is never stopped here
+	}
+
+	if (!sv_demoAutoRecord.value || players < 2)
+		return;
+	if (demo_autoheld == svs.spawncount)
+		return; // held off by a hand stop until the next map
+#ifdef USE_PR2
+	if (!sv_vm)
+#endif
+	if (KK_Global_Float("intermission_running") > 0)
+		return; // no few-second demo of the scoreboard
+
+	Cbuf_AddText ("easyrecord\n");
+	demo_autopending = true;
+	demo_autonext = realtime + 10; // a failed start isn't retried every second
+}
+
+// STAL: stop and cancel typed by hand (console, rcon) also hold autorecord off until the next map
+static void SV_MVDAutoRecord_Hold (void)
+{
+	if (!sv_demoAutoRecord.value)
+		return;
+	demo_autoheld = svs.spawncount;
+	Con_Printf ("Demo autorecord is off until the next map.\n");
+}
+
+static void SV_MVDStopHand_f (void)
+{
+	SV_MVDStop_f ();
+	SV_MVDAutoRecord_Hold ();
+}
+
+static void SV_MVD_CancelHand_f (void)
+{
+	SV_MVD_Cancel_f ();
+	SV_MVDAutoRecord_Hold ();
+}
+
 static void MVD_Init (void)
 {
 	int p, size = DEMO_CACHE_MIN_SIZE;
@@ -1790,6 +1923,8 @@ static void MVD_Init (void)
 	Cvar_Register (&sv_ondemoremove);
 	Cvar_Register (&sv_demotxt);
 	Cvar_Register (&sv_demoExtraNames);
+	Cvar_Register (&sv_demoAutoRecord); // STAL
+	Cvar_Register (&sv_demoNameFormat); // STAL
 	Cvar_Register (&sv_demoRegexp);
 	Cvar_Register (&sv_silentrecord);
 
@@ -1824,17 +1959,17 @@ void SV_MVDInit (void)
 	// but mods use it like that already, so we keep it for backward compatibility.
 	Cmd_AddCommand ("record",			SV_MVD_Record_f);
 	Cmd_AddCommand ("easyrecord",		SV_MVDEasyRecord_f);
-	Cmd_AddCommand ("stop",				SV_MVDStop_f);
+	Cmd_AddCommand ("stop",				SV_MVDStopHand_f); // STAL: was SV_MVDStop_f
 #endif
 	// that how thouse commands should be called.
 	Cmd_AddCommand ("sv_demorecord",	SV_MVD_Record_f);
 	Cmd_AddCommand ("sv_demoeasyrecord",SV_MVDEasyRecord_f);
-	Cmd_AddCommand ("sv_demostop",		SV_MVDStop_f);
+	Cmd_AddCommand ("sv_demostop",		SV_MVDStopHand_f); // STAL: was SV_MVDStop_f
 
 	// that one does not clashes with client, but keep name for backward compatibility.
-	Cmd_AddCommand ("cancel",			SV_MVD_Cancel_f);
+	Cmd_AddCommand ("cancel",			SV_MVD_CancelHand_f); // STAL: was SV_MVD_Cancel_f
 	// that how thouse commands should be called.
-	Cmd_AddCommand ("sv_democancel",	SV_MVD_Cancel_f);
+	Cmd_AddCommand ("sv_democancel",	SV_MVD_CancelHand_f); // STAL: was SV_MVD_Cancel_f
 	// this ones prefixed OK.
 	Cmd_AddCommand ("sv_lastscores",	SV_LastScores_f);
 	Cmd_AddCommand ("sv_demolist",		SV_DemoList_f);

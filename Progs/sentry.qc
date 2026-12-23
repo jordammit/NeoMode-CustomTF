@@ -77,7 +77,7 @@ void()	lvl1_sentry_stand =[ $lvl1_stand1,	lvl1_sentry_stand ] {RemoveGlow(); Sen
 void()	lvl1_sentry_atk1 =[ $lvl1_shoot1,	lvl1_sentry_atk3 ] 
 {
 	ai_face();
-	if (self.enemy == world || (self.has_fieldgen > time && self.enemy.classname == "holo") || ((self.enemy.health <= 0 && self.enemy.classname!="holo") || (self.enemy.has_holo == 0 && self.enemy.classname == "holo")) || /* !visible(self.enemy) || */ self.enemy.is_connected == #FALSE) //CH
+	if (self.enemy == world || (self.has_fieldgen > time && self.enemy.classname == "holo") || ((self.enemy.health <= 0 && self.enemy.classname!="holo" && self.enemy.classname != "cam_dummie") || (self.enemy.has_holo == 0 && self.enemy.classname == "holo")) || /* !visible(self.enemy) || */ (self.enemy.is_connected == #FALSE  && self.enemy.classname!="cam_dummie")) //CH
 		lvl1_sentry_stand();
 	else if (self.ammo_shells <= 0)
 		lvl1_sentry_stand();
@@ -99,7 +99,7 @@ void()	lvl2_sentry_stand=	[  $lvl2_stand1,	lvl2_sentry_stand ] {RemoveGlow(); Se
 void()	lvl2_sentry_atk1 =	[	$lvl2_shoot1,	lvl2_sentry_atk2	] 
 {
 	ai_face();
-	if (self.enemy == world || (self.has_fieldgen > time && self.enemy.classname == "holo") || ((self.enemy.health <= 0 && self.enemy.classname!="holo") || (self.enemy.has_holo == 0 && self.enemy.classname == "holo")) || /* !visible(self.enemy) || */ self.enemy.is_connected == #FALSE) //CH
+	if (self.enemy == world || (self.has_fieldgen > time && self.enemy.classname == "holo") || ((self.enemy.health <= 0 && self.enemy.classname!="holo" && self.enemy.classname != "cam_dummie") || (self.enemy.has_holo == 0 && self.enemy.classname == "holo")) || /* !visible(self.enemy) || */ (self.enemy.is_connected == #FALSE  && self.enemy.classname!="cam_dummie")) //CH
 		lvl2_sentry_stand();
 	else if (self.ammo_shells <= 0)
 		lvl2_sentry_stand();
@@ -126,7 +126,7 @@ void()	lvl3_sentry_stand=	[	$lvl3_stand1,	lvl3_sentry_stand ] {RemoveGlow(); Sen
 void()	lvl3_sentry_atk1 =	[	$lvl3_shoot1,	lvl3_sentry_atk2  ] 
 {
 	ai_face();
-	if (self.enemy == world || (self.has_fieldgen > time && self.enemy.classname == "holo") || ((self.enemy.health <= 0 && self.enemy.classname!="holo") || (self.enemy.has_holo == 0 && self.enemy.classname == "holo")) || /* !visible(self.enemy) || */ self.enemy.is_connected == #FALSE) //CH
+	if (self.enemy == world || (self.has_fieldgen > time && self.enemy.classname == "holo") || ((self.enemy.health <= 0 && self.enemy.classname!="holo" && self.enemy.classname != "cam_dummie") || (self.enemy.has_holo == 0 && self.enemy.classname == "holo")) || /* !visible(self.enemy) || */ (self.enemy.is_connected == #FALSE  && self.enemy.classname!="cam_dummie")) //CH
 		lvl3_sentry_stand();
 	else if (self.ammo_shells <= 0 && self.ammo_rockets <= 0)
 		lvl3_sentry_stand();
@@ -152,7 +152,7 @@ void()	lvl3_sentry_atk3 =[ $lvl3_stand1,	lvl3_sentry_atk1	]
 void()	lvl3_sentry_atk4 =	[	$lvl3_stand1,	lvl3_sentry_atk5  ] 
 {
 	ai_face();
-	if (self.enemy == world || (self.has_fieldgen > time && self.enemy.classname == "holo") || ((self.enemy.health <= 0 && self.enemy.classname!="holo") || (self.enemy.has_holo == 0 && self.enemy.classname == "holo")) || /* !visible(self.enemy) || */ self.enemy.is_connected == #FALSE) //CH
+	if (self.enemy == world || (self.has_fieldgen > time && self.enemy.classname == "holo") || ((self.enemy.health <= 0 && self.enemy.classname!="holo" && self.enemy.classname != "cam_dummie") || (self.enemy.has_holo == 0 && self.enemy.classname == "holo")) || /* !visible(self.enemy) || */ (self.enemy.is_connected == #FALSE  && self.enemy.classname!="cam_dummie")) //CH
 		lvl3_sentry_stand();
 	else if (self.ammo_shells <= 0 && self.ammo_rockets <= 0)
 		lvl3_sentry_stand();
@@ -443,6 +443,67 @@ float() Sentry_FindTarget =
 		} // while
 
 	} //monster scanning
+
+	// April 2022 revamped - September 2020 - DUMMIE's for cameras
+	#ifndef CAMLOOK_DISABLED
+	if (!gotone && camlook) //if no player or monster target found lets scan for camera looking dummies..
+	{
+		local entity te;
+
+		te = find(world, #dummieflag, #STRFLAG_DUMMIE);
+
+		while (te != world && gotone == #FALSE)
+		{
+			gotone = #TRUE;
+
+			if (!IsEnemyDummie(te,self))//Teammate(self.real_owner.team_no,te.real_owner.team_no))
+				gotone = #FALSE;
+			else if ( (!(self.tf_items & #NIT_TURRET) && !visible2x(self,te)) || ((self.tf_items & #NIT_TURRET) && !visible2(self,te)))
+				gotone = #FALSE;
+			else
+			{
+				r = rangesentry(te);
+
+				//WK Hack, turret should be able to see in all directions...
+				if (!(self.tf_items & #NIT_TURRET)) {
+
+					if (r == #RANGE_NEAR)
+					{
+						if (!infront (te))
+							gotone = #FALSE;
+					}
+					else if (r == #RANGE_MID)
+					{
+						if (!infront (te))
+							gotone = #FALSE;
+					}
+					else if (r == #RANGE_FAR) //- OfN - Sentries with enhanced circuits can shot at far range
+					{
+						if (!(self.all_active & #IMPROVED_FOUR) || !infront (te))
+							gotone = #FALSE;
+					}
+				}
+				else //- OfN - a turretized sentry gun...
+				{
+					if (r == #RANGE_FAR && !(self.all_active & #IMPROVED_FOUR))
+						gotone = #FALSE;
+				}
+
+				//- OfN ----------------//
+				if (r == #RANGE_VERYFAR)
+					gotone = #FALSE;
+				//----------------------//
+
+			}
+
+			if (gotone)
+				client=te;
+
+			te = find(te, #dummieflag, #STRFLAG_DUMMIE);
+		}
+	}
+	#endif
+	// END September 2020
 
 	//if no player or monsters found lets scan for possible holo fakes.. (if has improved circuits no scan for holos)
 	if (!gotone && !(self.all_active & #IMPROVED_FOUR)) 

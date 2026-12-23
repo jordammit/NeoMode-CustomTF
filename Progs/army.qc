@@ -254,7 +254,38 @@ void(entity soul, float currentsoul) Menu_Army1 =
 			st5 = "\n\n.. Ôáãôéãáì   .. Òåóåòöå\n\n®® Detonate soldier brain\n\n.. Îïôèéîç               \n";
 #endif
 
-		CenterPrint7(self, soul.undercover_name, soul.netname,"\n\n", st2, st3,st4,st5);			 
+
+		// February 2021
+		local string tmpstr;
+		tmpstr = strcat("\n\n",soul.undercover_name);
+
+		// February 2021
+		#ifdef HEALTH_BARS
+		// Draw HP bar
+		local string tmp, tmp2;
+		tmp = "\nHPº ";
+		tmp2 = FormatSliderBar(15,soul.health/soul.max_health); // was 14 originally, the bar length...
+		st5 = strcat(st5,tmp);
+		st5 = strcat(st5,tmp2);
+
+		tmp2 = ftos(rint((soul.health/soul.max_health)*100));
+
+		local float strlength;
+		strlength = strlen(tmp2);
+		if (strlength == 3)
+			st5 = strcat(st5," ");
+		else if (strlength == 2)
+			st5 = strcat(st5,"  ");
+		else
+			st5 = strcat(st5,"   ");
+
+		st5 = strcat(st5, tmp2);
+		st5 = strcat(st5,"¥\n\n");
+		#endif // HEALTH_BARS
+
+		CenterPrint7(self, tmpstr, soul.netname,"\n\n", st2, st3,st4,st5);
+
+		//CenterPrint7(self, soul.undercover_name, soul.netname,"\n\n", st2, st3,st4,st5);
 		return;
 	}
 	else // so.. soul == world
@@ -513,7 +544,35 @@ void(entity soul, float currentsoul) Menu_Army2 =
 	st7=ftos(floor(soul.max_health));
 	st7 = strcat(st7,"  Ëéììó: ");
 	tmp = ftos(soul.frags);
+	tmp = colstr(tmp,#COLSTR_NUMBERV); // February 2021
 	st7 = strcat(st7,tmp);
+
+	// February 2021
+	#ifdef HEALTH_BARS
+	// Draw HP bar
+	local string tmp2;
+	tmp = "\n\nHPº ";
+	tmp2 = FormatSliderBar(15,soul.health/soul.max_health); // was 14 originally, the bar length...
+	st7 = strcat(st7,tmp);
+	st7 = strcat(st7,tmp2);
+
+	tmp2 = ftos(rint((soul.health/soul.max_health)*100));
+
+	local float strlength;
+	strlength = strlen(tmp2);
+	if (strlength == 3)
+		st7 = strcat(st7," ");
+	else if (strlength == 2)
+		st7 = strcat(st7,"  ");
+	else
+		st7 = strcat(st7,"   ");
+
+	st7 = strcat(st7, tmp2);
+	st7 = strcat(st7,"¥\n\n");
+	#endif // HEALTH_BARS
+
+	// February 2021
+	st = strcat("\n\n",st);
 
 	CenterPrint7(self,st,st2,st3,st4,st5,st6,st7);
 };
@@ -1116,6 +1175,24 @@ void(float inp, entity soul, float currentsoul) Menu_Army_Input1 =
 };
 
 
+//======================================================================================================
+// March 2023 - Restore instant teleport status in case of beaming into a wall
+
+void(entity tsold) RestoreArmyFromFailedTeleport =
+{
+	local entity te; // STAL backport: RemoveArmyTimer() inline, delay_time in our reserve numbers
+
+	if (tsold.increase_team1 > 2) // STAL: RTD's helper soldier is no Army reserve
+		return;
+	if (!HasJob(tsold.real_owner, #JOB_ARMY))
+		return;
+
+	te = GetArmyTimer(tsold.real_owner);
+	if (te != world)
+		dremove(te);
+	tsold.real_owner.delay_time = ArmySummonSlot(tsold.real_owner, tsold.increase_team1) + 1;
+};
+
 float(float slot) TeleSoldier =
 {
 	// STAL multiskill: a Warlock monster may hold the slot
@@ -1266,7 +1343,7 @@ float(float slot) TeleSoldier =
 
 	newmis.aura = 0;
 	newmis.tfstate = 0;
-	newmis.all_active = 1; // Default priority of reports is "most"
+	newmis.all_active = 0;//October 2023 now it's 0 which is all //1; // Default priority of reports is "most"
 
 	GetRank(newmis); // needed for army menu first update
 

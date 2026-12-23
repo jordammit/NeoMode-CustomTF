@@ -4,6 +4,7 @@ void(entity Goal, entity AP) DoGoalWork;
 void(entity Goal, entity AP) DoGroupWork;
 
 void() SUB_Null = {};
+float() SUB_NullRet = {return #FALSE;};
 
 void() SUB_Remove = {dremove(self);};
 

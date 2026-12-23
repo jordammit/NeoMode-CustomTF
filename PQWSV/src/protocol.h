@@ -388,6 +388,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define	PRINT_MEDIUM		1
 #define	PRINT_HIGH			2
 #define	PRINT_CHAT			3	// also go to chat buffer
+#define PRINT_PRIVATE       4 // OfN - May 2023 - Sprints from mod using this level, won't write to mvd-demos
 
 //
 // temp entity events

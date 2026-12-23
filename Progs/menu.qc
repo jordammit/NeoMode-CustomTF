@@ -1530,7 +1530,7 @@ void() Menu_Engineer =
 			line3 = "                                  \n";
 	}
 
-	if (self.has_camera == #TRUE)
+	if (self.has_camera & 1)//== #TRUE)
 		line4 = "®® Destroy Security Camera       \n"; //CH impulse 4 for both
 	else if (self.ammo_cells >= #BUILD_COST_CAMERA && self.tf_items & #NIT_SECURITY_CAMERA)
 		line4 = ".. Launch Security Camera        \n";
@@ -1751,7 +1751,7 @@ void(float inp) Menu_Engineer_Input =
 	}
 	else if (inp == 4)
 	{
-		if (!self.has_camera)
+		if (!(self.has_camera & 1))
 			TeamFortress_Build(#BUILD_SECURITY_CAMERA,0);
 		else
 		{
@@ -2210,19 +2210,78 @@ void(float inp) Menu_BuildingFragUpgrade_Input =
 
 void() Menu_EngineerFix_SentryGun =
 {
+	// ADDED APRIL 2021 -----------------------------//
+	local string st1, st2, st3, tempstr;
+
+	st1 = GetDeviceHealthBar(self.building);
+
+	st2 = "Killsº ";
+	tempstr = ftos(self.building.frags);
+	tempstr = colstr(tempstr,#COLSTR_NUMBERV);
+	st2 = strcat(st2,tempstr);
+
+	st2 = strcat(st2,"  Statusº ");
+	
+	if (self.building.enemy)
+		tempstr = "Attacking\n\n";
+	else
+		tempstr = "Idling   \n\n";
+
+	if (self.building.ammo_shells <= 0 && self.building.ammo_rockets <= 0)
+		tempstr = "No ammo  \n\n";
+	else if (!self.building.enemy && self.building.ammo_shells <= 0)
+		tempstr = "No shells\n\n";
+
+	if (self.#cprint_fx & 1)
+		tempstr = colstr(tempstr,#COLSTR_RED);
+
+	st2 = strcat(st2, tempstr);
+
+	st3 = "Éîóôáììåä Åøôåîóéïîó:   \n\n";
+
+	if (self.building.all_active == 0)
+		st3 = strcat(st3,"No enhancements yet   ");
+	else
+	{
+		if (self.building.all_active & #IMPROVED_ONE)
+			st3 = strcat(st3, "Increased ammo capacity \n");
+							   
+		if (self.building.all_active & #IMPROVED_TWO)
+		{
+			if (self.building.all_active & #IMPROVED_FIVE)
+			{
+				if (self.building.all_active & #IMPROVED_SIX)
+					st3 = strcat(st3, "ìåöåì  ICE protection  \n");
+				else
+					st3 = strcat(st3, "ìåöåì  ICE protection  \n");
+			}
+			else
+				st3 = strcat(st3, "ìåöåì  ICE protection  \n");
+		}
+
+		if (self.building.all_active & #IMPROVED_THREE)
+			st3 = strcat(st3, "Enhanced armor structure\n");
+		
+		if (self.building.all_active & #IMPROVED_FOUR)
+			st3 = strcat(st3, "Enhanced device circuits\n");
+	}
+
+	self.#cprint_fx = self.#cprint_fx + 1;
+	// END OF APRIL 2021 ----------------------------//
+	
 	if (self.building.weapon < 4 && self.ammo_cells >= #BUILD_COST_SENTRYGUN) //WK 1/15/8 Was < 3
 	{
 		if (!(self.tf_items & #NIT_TURRET)) // TODO: Action --> OfteN's sentry gun
-			CenterPrint(self, "Áãôéïî:                            \n\n.. Put Ammo into Sentry Gun    \n.. Upgrade Sentry Gun          \n.. Repair Sentry Gun           \n\n.. Îïôèéîç                     \n\n.. Dismantle Sentry Gun        \n.. Rotate Clockwise            \n.. Rotate Counter-Clockwise    \n");
+			CenterPrint4(self, "Áãôéïî:                            \n\n.. Put Ammo into Sentry Gun    \n.. Upgrade Sentry Gun          \n.. Repair Sentry Gun           \n\n.. Îïôèéîç                     \n\n.. Dismantle Sentry Gun        \n.. Rotate Clockwise            \n.. Rotate Counter-Clockwise    ",st1,st2,st3);
 		else
-			CenterPrint(self, "Áãôéïî:                            \n\n.. Put Ammo into Sentry Gun    \n.. Upgrade Sentry Gun          \n.. Repair Sentry Gun           \n\n.. Îïôèéîç                     \n\n.. Dismantle Sentry Gun        \n.. Rotate Clockwise            \n.. Rotate Counter-Clockwise    \n.. Create Turret               \n");
+			CenterPrint4(self, "Áãôéïî:                            \n\n.. Put Ammo into Sentry Gun    \n.. Upgrade Sentry Gun          \n.. Repair Sentry Gun           \n\n.. Îïôèéîç                     \n\n.. Dismantle Sentry Gun        \n.. Rotate Clockwise            \n.. Rotate Counter-Clockwise    \n.. Create Turret               ",st1,st2,st3);
 	}
 	else
 	{
 		if (!(self.tf_items & #NIT_TURRET))
-			CenterPrint(self, "Áãôéïî:                            \n\n.. Put Ammo into Sentry Gun    \n.. Repair Sentry Gun           \n\n.. Îïôèéîç                     \n\n.. Dismantle Sentry Gun        \n.. Rotate Clockwise            \n.. Rotate Counter-Clockwise    \n");
+			CenterPrint4(self, "Áãôéïî:                            \n\n.. Put Ammo into Sentry Gun    \n.. Repair Sentry Gun           \n\n.. Îïôèéîç                     \n\n.. Dismantle Sentry Gun        \n.. Rotate Clockwise            \n.. Rotate Counter-Clockwise    ",st1,st2,st3);
 		else
-			CenterPrint(self, "Áãôéïî:                            \n\n.. Put Ammo into Sentry Gun    \n.. Repair Sentry Gun           \n\n.. Îïôèéîç                     \n\n.. Dismantle Sentry Gun        \n.. Rotate Clockwise            \n.. Rotate Counter-Clockwise    \n.. Create Turret               \n");
+			CenterPrint4(self, "Áãôéïî:                            \n\n.. Put Ammo into Sentry Gun    \n.. Repair Sentry Gun           \n\n.. Îïôèéîç                     \n\n.. Dismantle Sentry Gun        \n.. Rotate Clockwise            \n.. Rotate Counter-Clockwise    \n.. Create Turret               ",st1,st2,st3);
 	}
 };
 
@@ -2517,7 +2576,7 @@ void(float inp) Menu_EngineerFix_Camera_Input =
 		sprint(self, #PRINT_HIGH, "You dismantle the Security Camera.\n");
 //CH will give you half of cost + max of 20
 		self.ammo_cells = self.ammo_cells + (#BUILD_COST_CAMERA * 0.5) + floor(self.building.health / 40);
-		self.building.real_owner.has_camera = #FALSE;
+		self.building.real_owner.has_camera = self.building.real_owner.has_camera - (self.building.real_owner.has_camera & 1);//#FALSE;
 
 #ifdef QUAKE_WORLD
 		if (Teammate(self.building.real_owner, self) && teamplay != 0 && self.building.real_owner != self) { //Boot em if they dismantle too many
@@ -2982,10 +3041,68 @@ void() Menu_EngineerFix_Tesla =
 {
 	local string l1,l2;
 
-	l1 = Return_Colored_Num(self.building.has_sentry);
-	l2 = ".. Upgrade Voltage           ­ 1u\n.. Upgrade Amperage          ­ 1u\n.. Upgrade Power Supply      ­ 1u\n.. Add Spy Detector          ­ 4u\n.. Upgrades from frags       ­ 3u\n.. Tinker                        \n.. Repair and Recharge           \n.. Dismantle                     \n.. Îïôèéîç                       \n\n.. Misc Upgrades  \n";
+	// ADDED APRIL 2021 -----------------------------//
+	local string st1, st2, st3, tempstr;
+
+	st1 = GetDeviceHealthBar(self.building);
+
+	st2 = "Killsº ";
+	tempstr = ftos(self.building.frags);
+	tempstr = colstr(tempstr,#COLSTR_NUMBERV);
+	st2 = strcat(st2,tempstr);
+
+	st2 = strcat(st2,"  Statusº ");
 	
-	  CenterPrint4(self, "Tesla Íïäéæéãáôéïî Ìáâ: ",l1, " Upgrades Left\n\nŸ Normal Tesla Upgrades Ÿ\n\n" ,l2);
+	if (self.building.waitmax)
+		tempstr = "Attacking\n\n";
+	else
+		tempstr = "Idling   \n\n";
+
+	if (self.building.ammo_cells <= 0)
+		tempstr = "No cells \n\n";
+
+	if (self.#cprint_fx & 1)
+		tempstr = colstr(tempstr,#COLSTR_RED);
+
+	st2 = strcat(st2, tempstr);
+
+	st3 = "Éîóôáììåä Åøôåîóéïîó:   \n\n";
+
+	if (self.building.all_active == 0)
+		st3 = strcat(st3,"No enhancements yet   ");
+	else
+	{
+		if (self.building.all_active & #IMPROVED_ONE)
+			st3 = strcat(st3, "Increased cells capacity\n");
+							   
+		if (self.building.all_active & #IMPROVED_TWO)
+		{
+			if (self.building.all_active & #IMPROVED_FIVE)
+			{
+				if (self.building.all_active & #IMPROVED_SIX)
+					st3 = strcat(st3, "ìåöåì  ICE protection  \n");
+				else
+					st3 = strcat(st3, "ìåöåì  ICE protection  \n");
+			}
+			else
+				st3 = strcat(st3, "ìåöåì  ICE protection  \n");
+		}
+
+		if (self.building.all_active & #IMPROVED_THREE)
+			st3 = strcat(st3, "Enhanced armor structure\n");
+		
+		if (self.building.all_active & #IMPROVED_FOUR)
+			st3 = strcat(st3, "Enhanced device circuits\n");
+	}
+
+	self.#cprint_fx = self.#cprint_fx + 1;
+	// END OF APRIL 2021 ----------------------------//
+
+	l1 = Return_Colored_Num(self.building.has_sentry);
+	l2 = ".. Upgrade Voltage           ­ 1u\n.. Upgrade Amperage          ­ 1u\n.. Upgrade Power Supply      ­ 1u\n.. Add Spy Detector          ­ 4u\n.. Upgrades from frags       ­ 3u\n.. Tinker                        \n.. Repair and Recharge           \n.. Dismantle                     \n.. Îïôèéîç                       \n\n.. Misc Upgrades  ";
+	
+	  //CenterPrint4(self, "Tesla Íïäéæéãáôéïî Ìáâ: ",l1, " Upgrades Left\n\nŸ Normal Tesla Upgrades Ÿ\n\n" ,l2);
+	CenterPrint7(self, "Tesla Íïäéæéãáôéïî Ìáâ: ",l1, " Upgrades Left\n\nŸ Normal Tesla Upgrades Ÿ\n\n" ,l2, st1, st2, st3);
 
 };
 void(float inp) Menu_EngineerFix_Tesla_Input =
@@ -3119,11 +3236,69 @@ void() Menu_EngineerFix_Tesla2 =
 {
 	local string l1,l2;
 
+	// ADDED APRIL 2021 -----------------------------//
+	local string st1, st2, st3, tempstr;
+
+	st1 = GetDeviceHealthBar(self.building);
+
+	st2 = "Killsº ";
+	tempstr = ftos(self.building.frags);
+	tempstr = colstr(tempstr,#COLSTR_NUMBERV);
+	st2 = strcat(st2,tempstr);
+
+	st2 = strcat(st2,"  Statusº ");
+	
+	if (self.building.waitmax)
+		tempstr = "Attacking\n\n";
+	else
+		tempstr = "Idling   \n\n";
+
+	if (self.building.ammo_cells <= 0)
+		tempstr = "No cells \n\n";
+
+	if (self.#cprint_fx & 1)
+		tempstr = colstr(tempstr,#COLSTR_RED);
+
+	st2 = strcat(st2, tempstr);
+
+	st3 = "Éîóôáììåä Åøôåîóéïîó:   \n\n";
+
+	if (self.building.all_active == 0)
+		st3 = strcat(st3,"No enhancements yet   ");
+	else
+	{
+		if (self.building.all_active & #IMPROVED_ONE)
+			st3 = strcat(st3, "Increased cells capacity\n");
+							   
+		if (self.building.all_active & #IMPROVED_TWO)
+		{
+			if (self.building.all_active & #IMPROVED_FIVE)
+			{
+				if (self.building.all_active & #IMPROVED_SIX)
+					st3 = strcat(st3, "ìåöåì  ICE protection  \n");
+				else
+					st3 = strcat(st3, "ìåöåì  ICE protection  \n");
+			}
+			else
+				st3 = strcat(st3, "ìåöåì  ICE protection  \n");
+		}
+
+		if (self.building.all_active & #IMPROVED_THREE)
+			st3 = strcat(st3, "Enhanced armor structure\n");
+		
+		if (self.building.all_active & #IMPROVED_FOUR)
+			st3 = strcat(st3, "Enhanced device circuits\n");
+	}
+
+	self.#cprint_fx = self.#cprint_fx + 1;
+	// END OF APRIL 2021 ----------------------------//
+
 	l1 = Return_Colored_Num(self.building.has_tesla);
 	//l2 = ".. Cloaking Tesla            ­ 2u";
-	l2 = ".. Kevlar Armor              ­ 1u\n.. Blast Armor               ­ 1u\n.. Asbestos Armor            ­ 1u\n.. Make TeslaTurret(tm)      ­ 1u\n.. Improved Targeting System ­ 1u\n.. Cloaking Device           ­ 1u\n.. Repair and Recharge           \n.. Dismantle                     \n.. Îïôèéîç                       \n\n.. Normal Upgrades\n";
+	l2 = ".. Kevlar Armor              ­ 1u\n.. Blast Armor               ­ 1u\n.. Asbestos Armor            ­ 1u\n.. Make TeslaTurret(tm)      ­ 1u\n.. Improved Targeting System ­ 1u\n.. Cloaking Device           ­ 1u\n.. Repair and Recharge           \n.. Dismantle                     \n.. Îïôèéîç                       \n\n.. Normal Upgrades";
 	//l2 = ".. Kevlar Armor              ­ 1u\n.. Blast Armor               ­ 1u\n.. Asbestos Armor            ­ 1u\n.. Make TeslaTurret(tm)      ­ 1u\n.. Improved Targeting System ­ 1u\n\n.. Repair and Recharge           \n.. Dismantle                     \n.. Îïôèéîç                       \n\n.. Normal Upgrades\n";
-	CenterPrint4(self, "Tesla Íïäéæéãáôéïî Ìáâ: ",l1, " Upgrades Left\n\n€‚ Misc Tesla Upgrades €‚\n\n" ,l2);
+	//CenterPrint4(self, "Tesla Íïäéæéãáôéïî Ìáâ: ",l1, " Upgrades Left\n\n€‚ Misc Tesla Upgrades €‚\n\n" ,l2);
+	CenterPrint7(self, "Tesla Íïäéæéãáôéïî Ìáâ: ",l1, " Upgrades Left\n\n€‚ Misc Tesla Upgrades €‚\n\n" ,l2,st1,st2,st3);
 };
 void(float inp) Menu_EngineerFix_Tesla_Input2 =
 {

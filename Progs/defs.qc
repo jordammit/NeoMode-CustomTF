@@ -460,6 +460,7 @@ void		end_sys_fields; 		// flag for structure dumping
 #define PRINT_MEDIUM	 1		// death messages
 #define PRINT_HIGH		 2		// critical messages
 #define PRINT_CHAT		 3		// also goes to chat console
+#define PRINT_PRIVATE	 4		// OfN - May 2023 - Doesn't write to mvd demos
 
 // multicast sets
 #define MULTICAST_ALL	 0		// every client
@@ -1094,6 +1095,9 @@ float(entity targ, entity inflictor) CanDamage;
 .float		is_malfunctioning;	//- SB/OfN For buildings and cyberaug players to determine if screwed up
 .float		is_abouttodie;		// Oh no I am a martyr and about to die
 //.float		is_cameraviewing;	// We're gazing out of the camera
+.float		is_cameraviewing;	// We're gazing out of the camera - re-Enabled on September 2020
+.float		neo_camjump;	// STAL: Neo jumped to his camera this life
+.float		neo_welcome_time;	// STAL: when the class menu first showed the welcome line
 
 .float		is_killed;			 // avoids stack overflow on killed() ?? (only skips killed() for buildings)
 .float		option; 			// - OfN - used for megatf effect_random_sound support, and for camera/sensor build-destroy overflow control
@@ -1405,12 +1409,20 @@ float sniper_factor;
 
 float no_punish;
 float no_votemap;
+float specs_vote; // STAL backport: on unless set to 0 or off
 
 float no_bright;
 float no_flog; // January 2023 - localinfo no_flog 1 turns extended frag logging off
 float stats_off_formap; // April 2025 - admin "no_flog": no frag logging for the rest of the map
+float no_teamscore; // April 2021 - goal points don't go into the scorer's own frags
+float respawnguard_off; // November 2021 - map flag, no spawn guard
 .float real_kills; // January 2024 - kills of enemies this game (counted even with no_flog)
 .float playertime; // time the player connected (end-game stats time column)
+.float spec_options; // STAL backport: own field, kept in parm24
+.float() spec_inspect; // STAL backport: th_die in modern Prozac, a void() field here
+string lastbrokenhax_deviceclassname;
+string(string classn) BuildingNameForClassname;
+string(float blen, float val) FormatSliderBar;
 void(entity attacker, entity targ, float toadd) LogFragEx;
 void() GetLastValidFLog;
 string(float numfraglog) GetFragLogFilename;
@@ -1636,6 +1648,7 @@ float		rj; 				// Rocket Jump Modifier
 #define IMPULSE_CLASSINFO 244 // January 2024
 #define IMPULSE_BUILDMINI       198 // April 2021
 #define IMPULSE_DELMINI         220 // April 2021
+#define IMPULSE_CAMLOOK         199 // September 2020
 
 // December 2023
 #define IMPULSE_DROP1    241
@@ -1948,6 +1961,7 @@ float		rj; 				// Rocket Jump Modifier
 
 .float cutf2_flags; // STAL backport: states, not items (no career save)
 #define CUTF2_HELPENABLED       4
+#define CUTF2_SUSPICIOUS       32 // June 2023 - Suspicious ip for vote-cheat, so can't vote
 
 .float cutf3_items; // STAL: Nail/Rail upgrades, career parm17
 #define CUTF3_HEAT_NAILS        1 // STAL: Heat Seeking for nails
@@ -2826,6 +2840,8 @@ float light_damage; //WK Armor more expensive, damage at 75%
 float prematch; //WK Jello water! If this is true, you bounce on water
 float bounty;	//WK Bounty system off/on
 float custom_money;   // WK Set starting money
+float money_peak;     // STAL: most class money this map, money votes only pay above it
+float voted_money;    // STAL: class money raised by a vote, 0 if none
 float team_with_flag; // CG steal4d who has flag code
 float friends1_mask;  // KK masks of friendly teams, code for > 2 team maps
 float friends2_mask;
@@ -2890,6 +2906,7 @@ float current_timelimit; // August 2020
 float launching_newmap;
 void(entity player, string thesound, float vol) PlayClientSoundEx;
 void(string thesound, float vol) BroadcastSoundEx;
+float(entity clientc) IsSuspicious; // June 2023
 string() GetTimeLeftFormatted;
 
 #define DMSG_SHOTGUN			1
@@ -2975,6 +2992,11 @@ string() GetTimeLeftFormatted;
 #define DMSG_ENF_LASER          84 // March 2022
 #define DMSG_PLASMAGUN          86
 #define DMSG_ZG_THROW           87 // STAL: thrown by Neo-owned zg gun
+#define DMSG_SCRAG_EXPLOSION    88 // May 2021 (STAL: 81 in modern Prozac)
+#define DMSG_FISHSHOCK          89 // August 2020 (STAL: 77 in modern Prozac)
+#define DMSG_GREMLINJUMP        90 // STAL: 78 in modern Prozac
+#define DMSG_CAMLENS            91 // April 2022 (STAL: 83 in modern Prozac)
+#define DMSG_CAMCONFLICT        92 // April 2022 (STAL: 84 in modern Prozac)
 
 //Defs for objects a spikeshooter can spawn  Misc.qc
 #define SPAWNFLAG_SUPERSPIKE	1 
@@ -2983,6 +3005,15 @@ string() GetTimeLeftFormatted;
 #define SPAWNFLAG_TFROCKET	4
 #define SPAWNFLAG_TFGRENADE 8
 #define SPAWNFLAG_TFFLAME	16
+
+// For all OfN Map Triggers
+#define SPAWNFLAG_BFCLIENT 1 // For OfN Triggers - Backflashes client screen on activation
+#define SPAWNFLAG_ONLYTARG 2 // For OfN Triggers - Only target, ignore touch
+#define SPAWNFLAG_PLAYER   4 // For OfN Triggers - Only triggered by players
+
+// For trigger_broadcast_sound
+#define SPAWNFLAG_SPECTOO  4194304 // For trigger_broadcast_sound - Play to specs too
+#define SPAWNFLAG_ONLYONE  8388608 // For trigger_broadcast_sound - Sound only from activating client, not broadcast
 
 void(entity pl, string s1) CenterPrint;
 void(entity pl, string s1, string s2) CenterPrint2;
@@ -3022,6 +3053,10 @@ void(entity client, float ammount) BackFlash;
 #define VOTE_NEXTMAP_AGR	6 // PZ - AGR mode
 #define VOTE_SWITCHMAP_AGR	7 // PZ - AGR mode
 #define VOTE_USEOBJECT		8	// Gizmo - similar to admin use - STAL: was 4 in prozac coop, changed to 8 for neo
+#define VOTE_TIMELIMIT		9
+#define VOTE_EXTEND			10
+#define VOTE_SHRINK			11
+#define VOTE_MISC			12
 
 // punish types
 //WK Not used... #define PUNISH_NONE		 0
@@ -3053,6 +3088,13 @@ void(entity client, float ammount) BackFlash;
 #define VOTESNEEDED_MAP 	0.5
 #define VOTESNEEDED_NEXTMAP 0.5
 #define VOTESNEEDED_USE		0.5
+#define VOTESNEEDED_TIMELIMIT	0.5
+#define VOTESNEEDED_MISC	0.5
+
+#define VOTEDEFAULT_EXTEND  15 // Default minutes to extend, if omitted from the vote issuer
+#define VOTEDEFAULT_SHRINK  5 // STAL: was 15. Default minutes to shrink, if omitted from the vote issuer
+#define VOTEMAX_TIMELIMIT   240 // Maximum minutes to vote as timelimit
+#define MIN_MINUTES_TOTIMECHANGE 1.5 // STAL: was 4. Minutes since map start to be able to start a timelimit changer votes
 
 //#define BAN_VOTED_TIME		0 // permanent ban
 #define BAN_VOTED_TIME		 60 // 60 minutes
@@ -3139,6 +3181,16 @@ float(float targetval, float val) PutFirstNibble;
 float(float targetval, float val) PutSecondNibble;
 float(float nibble1, float nibble2) ConstructFromNibbles;
 float(entity e1, entity e2) DistanceBetween;
+vector(vector org, vector enorg, vector envel, float speedm) LeadShot;
+vector(vector vec1, vector vec2, float value) InterpolateDirs;
+void(vector org) SpawnKnightSpikeHit;
+void(entity caster, vector start, vector end, float ltype) StdLightning;
+string(float monstertype) GetMonsterNameByType;
+void (entity grem) SetGremlinMaxAmmos;
+void(entity grem) GREM_SetInitialLoadout;
+void(entity grem) BoundGremlinAmmo;
+float(float chance) GremlinAttemptWeaponSteal;
+void(entity grem) GremlinInventory;
 float(float passes) PRandom;
 float(float passes) CPRandom;
 float(float val, float numbits) CountBits;
@@ -3156,6 +3208,54 @@ float(entity player) JobFreeSlot;
 void(entity player, float jobslot, float fixedval) JobForceValue;
 float(entity player, float jobslot) GetJobValue;
 float(entity player, float jobslot) GetJobFinished;
+
+float camlook;
+
+// camlook related
+void(entity player) SwitchMeFromCamera;
+float(entity tested, entity tester) IsEnemyDummie;
+entity(entity ent) ResolveEntDummies;
+entity(entity dummie) SwitchDummie;
+float(entity ent) IsDummie;
+entity(entity ent) DummieOwner;
+float(entity ent) IsInCameraView;
+entity(entity ent) SwitchDummieInList; // STAL
+void(float reportit) SwitchFromCamera; // September 2020
+void() CameraSwitchView; // September 2020
+
+// Additional fields for disabled and given stuff
+.float dstuff1;
+.float dstuff2;
+.float dstuff3;
+.float dstuff4;
+.float dstuff5;
+
+.float gstuff1;
+.float gstuff2;
+.float gstuff3;
+.float gstuff4;
+.float gstuff5;
+
+#define BUILDING_NO          0
+#define BUILDING_SENTRY      1
+#define BUILDING_TESLA       2
+#define BUILDING_MINI        3
+#define BUILDING_MAPT        4
+#define BUILDING_FIELDGEN    5
+#define BUILDING_TELEPORTER  6
+#define BUILDING_SENSOR      7
+#define BUILDING_CAMERA      8
+#define BUILDING_DISPENSER   9
+
+float(entity tester) IsBuildingEx;
+void(entity client, vector start, vector end, float ltype) ClientEntLightning;
+
+// Command center global functions
+void(entity cam) CC_Init;
+void() CC_Quit;
+
+void() NeoCameraJump; // STAL
+float(vector org) CameraJumpRoomClear; // STAL
 string(entity p) TeamFortress_GetJobNames;             // "Thief / Warlock": every profession owned (tfort.qc)
 void(entity Viewer, entity p) TeamFortress_PrintJobNames;
 void(float jslot) TeamFortress_PrintSkillTime;          // inventory: one profession's skill timer
@@ -3173,6 +3273,7 @@ float(entity player, float jobkind) GetSpecificJobFinished;
 float(entity player) RestoreOriginalItems;
 
 float(float deviceid) DelMiniTurret; // April 2021
+string(entity device) GetDeviceHealthBar;
 float(entity thing, float army) IsMonsterSpecial;
 string(entity turret) MTF_GetKindTurretDesc; // March 2022
 void(float t_no, string st, string st2, string st3, string st4, string st5, string st6, string st7) teamsprint7; // March 2022

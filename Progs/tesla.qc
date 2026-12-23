@@ -514,7 +514,7 @@ float() Tesla_Fire =
 		return #FALSE;
 	if (self.enemy == self)
 		return #FALSE;
-	if ((self.enemy.health <= 0 && self.enemy.classname!="holo") || (self.enemy.classname=="holo" && self.enemy.has_holo == 0))
+	if ((self.enemy.health <= 0 && self.enemy.classname!="holo" && self.enemy.classname != "cam_dummie") || (self.enemy.classname=="holo" && self.enemy.has_holo == 0))
 		return #FALSE;
 #ifdef QUAKE_WORLD // culled by KK. was QUAKE_WORLD
 	if (ceasefire)
@@ -538,6 +538,9 @@ float() Tesla_Fire =
 			if (HasJobAndBits(self.enemy, #JOB_THIEF, #JOB_ACTIVE | #JOB_FULL_HIDE))
 				return #FALSE;
 		}
+		// September 2020
+		if (self.enemy.is_cameraviewing)
+			return #FALSE;
 	}
 	//CH rechecks if target is out of range,  has a little extra room added.
 	// SB +100 for each one, values were incorrect before
@@ -710,7 +713,7 @@ float() Tesla_Fire =
 	//self.attack_finished = 1;
 
 							   //ofn Holos
-	if ((self.enemy.health <= 0 && self.enemy.classname!="holo") || (self.enemy.classname=="holo" && self.enemy.has_holo == 0) || (self.enemy.classname == "holo" && self.has_fieldgen > time))
+	if ((self.enemy.health <= 0 && self.enemy.classname!="holo" && self.enemy.classname != "cam_dummie") || (self.enemy.classname=="holo" && self.enemy.has_holo == 0) || (self.enemy.classname == "holo" && self.has_fieldgen > time))
 	{
 		self.enemy = world;
 		return #FALSE;
@@ -919,6 +922,13 @@ entity(entity scanner, float scanrange) Tesla_RadiusScan =
 			#else
 				gotatarget = Pharse_Client(head, scanner, 1, 0, 1, 1);
 			#endif
+
+			// September 2020
+			else if (IsEnemyDummie(head,scanner))//head.classname == "cam_dummie") //- OfN
+			{
+				//if (!Teammate(head.real_owner.team_no,scanner.team_no))
+					gotatarget = 1;
+			}
 
 			else if (scanner.tf_items & #NIT_SCANNER && scanner.team_no > 0) //Improved targeter targets monsters and soldiers
 			{
